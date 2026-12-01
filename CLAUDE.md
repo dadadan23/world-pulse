@@ -99,6 +99,11 @@ Closes #160
 - GitHub auto-closes the issues when the PR is merged.
 - The workflow also moves each issue to **"Done"** in the World Pulse! Projects v2 board on merge.
 
+### PRs without a story (owner decisions, 2026-12-01)
+
+- **Dependabot PRs:** the linked-issue check exempts `dependabot[bot]` (see `pr-issue-link.yml`). If a Dependabot PR still needs a link (e.g. before the exemption is on its base), create a `[Task]` issue for it (`type:chore`, `theme:ci`/`priority:p2`) and add `Closes #N` **without asking**. Dependabot keeps updates flowing as long as tests pass and the app works; Dependabot rewrites PR bodies on rebase, so the link may need re-adding.
+- **Everything else (human or agent PRs with no story):** ask the owner before creating an issue to link, then create it and use `Closes #N`.
+
 ### What the workflow does automatically
 
 | PR event | Action |
