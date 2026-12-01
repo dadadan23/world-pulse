@@ -51,6 +51,17 @@ jobs:
             const matches = [...body.matchAll(closingRe)];
             const issueNumbers = [...new Set(matches.map(m => parseInt(m[1], 10)))];
 
+            // Dependabot PRs are automated maintenance (dependency/action bumps) and never
+            // reference a story, and Dependabot rewrites the PR body on every rebase.
+            // Exempt them; human and agent PRs still require a closing keyword.
+            const author = context.payload.pull_request.user?.login || '';
+            if (issueNumbers.length === 0 && author === 'dependabot[bot]') {
+              core.notice('Dependabot PR: linked-issue requirement does not apply.');
+              core.setOutput('has_issues', 'false');
+              core.setOutput('issue_numbers', '[]');
+              return;
+            }
+
             if (issueNumbers.length === 0) {
               // Only block on opened/edited — don't block on closed (merge/no-merge)
               if (['opened', 'edited'].includes(context.payload.action)) {
