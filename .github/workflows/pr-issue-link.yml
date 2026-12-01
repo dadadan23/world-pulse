@@ -51,7 +51,7 @@ jobs:
             const matches = [...body.matchAll(closingRe)];
             const issueNumbers = [...new Set(matches.map(m => parseInt(m[1], 10)))];
 
-            // Dependabot PRs are automated maintenance (dependency/action bumps) and never
+            // (#488) Dependabot PRs are automated maintenance (dependency/action bumps) and never
             // reference a story, and Dependabot rewrites the PR body on every rebase.
             // Exempt them; human and agent PRs still require a closing keyword.
             const author = context.payload.pull_request.user?.login || '';
