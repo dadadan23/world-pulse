@@ -29,6 +29,11 @@ updates:
           - "patch"
     # Version strategy
     versioning-strategy: increase
+    # eslint 10 is blocked until eslint-plugin-react supports it (its latest
+    # peer range tops out at eslint ^9.7). Remove once it publishes support.
+    ignore:
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
 
   # Enable version updates for GitHub Actions
   - package-ecosystem: "github-actions"
