@@ -3,6 +3,14 @@ import { persist } from 'zustand/middleware';
 import type { EventType } from '@shared/types';
 import { SEVERITY_LEVELS } from '@shared/types';
 import { getMode, isModeId, type ModeId } from '../modes/registry';
+import type { LadderLevel } from '../modes/effectCost';
+import { getDisplayTier } from '../quality/displayTier';
+import {
+  effectiveLevel,
+  profileCeiling,
+  sanitizeQualityProfile,
+  type QualityProfile,
+} from '../quality/qualityProfile';
 
 /** Viewer's choices that differ from, or restate, each mode's default. */
 export type ModeOverrides = Partial<Record<ModeId, boolean>>;
@@ -20,6 +28,17 @@ export function sanitizeModeOverrides(value: unknown): ModeOverrides {
 export function selectModeActive(id: ModeId) {
   return (state: { modeOverrides: ModeOverrides }): boolean =>
     state.modeOverrides[id] ?? getMode(id)?.defaultOn ?? false;
+}
+
+/** The one selector effects read to decide how much to draw (SPEC-384 section 6.2). */
+export function selectLadderLevel(state: {
+  qualityProfile: QualityProfile;
+  governorLevel: LadderLevel;
+}): LadderLevel {
+  return effectiveLevel(
+    profileCeiling(state.qualityProfile, getDisplayTier()),
+    state.governorLevel
+  );
 }
 
 export type TickerSpeed = 'slow' | 'normal' | 'fast';
@@ -42,7 +61,11 @@ interface SettingsState {
   audioChimeEnabled: boolean;
   locationOverride: LocationOverride | null;
   modeOverrides: ModeOverrides;
+  qualityProfile: QualityProfile;
+  /** Set by the runtime governor (#435); session only, never persisted. */
+  governorLevel: LadderLevel;
 
+  setQualityProfile: (profile: QualityProfile) => void;
   toggleMode: (id: ModeId) => void;
   muteEventType: (type: EventType) => void;
   unmuteEventType: (type: EventType) => void;
@@ -62,6 +85,10 @@ export const useSettingsStore = create<SettingsState>()(
       audioChimeEnabled: false,
       locationOverride: null,
       modeOverrides: {},
+      qualityProfile: 'auto',
+      governorLevel: 'L0',
+
+      setQualityProfile: (profile) => set({ qualityProfile: profile }),
 
       toggleMode: (id) => {
         const active = selectModeActive(id)(get());
@@ -94,12 +121,15 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'world-pulse-settings',
+      partialize: ({ governorLevel: _session, ...persisted }) => persisted,
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<SettingsState>;
         return {
           ...current,
           ...stored,
           modeOverrides: sanitizeModeOverrides(stored.modeOverrides),
+          qualityProfile: sanitizeQualityProfile(stored.qualityProfile),
+          governorLevel: current.governorLevel,
         };
       },
     }
