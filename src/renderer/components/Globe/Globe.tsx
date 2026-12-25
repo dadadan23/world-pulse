@@ -14,6 +14,7 @@ import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './is
 import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
 import { Terminator } from './Terminator';
 import { EventMarkers } from './EventMarkers';
+import { GlobeFrameLoop } from './GlobeFrameLoop';
 import { useSunDirection } from './sun';
 import { OB_COLORS } from './palette';
 import { useCanvasDpr } from '../../quality/useCanvasDpr';
@@ -750,6 +751,8 @@ export function Globe() {
     >
       <Canvas
         dpr={dpr}
+        // GlobeFrameLoop decides when to draw.
+        frameloop="never"
         camera={{ position: [0, 0.4, 2.6], fov: 45 }}
         style={{ background: 'transparent', width: '100%', height: '100%' }}
         gl={{ antialias: true, alpha: true }}
@@ -773,7 +776,9 @@ export function Globe() {
           {showAurora && <AuroraZones reducedMotion={prefersReducedMotion} />}
           {showCityLabels && <CityLabelsWithTracking />}
         </RotatingGlobe>
+        <GlobeFrameLoop onDemand={prefersReducedMotion} />
         <OrbitControls
+          makeDefault
           enableZoom={true}
           enablePan={false}
           minDistance={1.3}

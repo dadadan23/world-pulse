@@ -240,6 +240,9 @@ For every new effect:
 - Read the preference through `useReducedMotion` / `getReducedMotion`
   (`src/renderer/hooks/useReducedMotion.ts`); CSS uses the matching media query.
 - With reduced motion on, nothing pulses, sweeps, flickers or eases in.
+- The globe is then drawn only when something changes. A new effect that changes the picture from
+  outside the stores (a timer, say) must call `requestGlobeFrame()`
+  (`src/renderer/components/Globe/frameLoop.ts`).
 - On the globe this means no auto-rotation, a jump (not a spin) to the featured
   event, and static marker rings. Severe and featured events keep their outer
   ring. Dragging and zooming still work.
