@@ -29,6 +29,37 @@ async function waitForConnected(page: Page) {
   });
 }
 
+test.describe('Responsive layout - narrow landscape window', () => {
+  test.use({ viewport: { width: 720, height: 560 } });
+
+  test('mode deck stays on screen, clear of the ticker and side columns', async ({ page }) => {
+    await page.goto('/');
+    await waitForConnected(page);
+    const ticker = (await page.getByText('LIVE FEED').boundingBox())!;
+    const columns = await page.locator('.ob-side-column').all();
+    const columnBoxes = await Promise.all(columns.map(async (c) => (await c.boundingBox())!));
+    const chips = await page
+      .getByRole('toolbar', { name: 'Display modes' })
+      .getByRole('button')
+      .all();
+
+    for (const chip of chips) {
+      const box = (await chip.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(720);
+      expect(box.y + box.height).toBeLessThanOrEqual(ticker.y);
+      for (const column of columnBoxes) {
+        const overlaps =
+          box.x < column.x + column.width &&
+          column.x < box.x + box.width &&
+          box.y < column.y + column.height &&
+          column.y < box.y + box.height;
+        expect(overlaps).toBe(false);
+      }
+    }
+  });
+});
+
 for (const viewport of VIEWPORTS) {
   test.describe(`Responsive layout - ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
@@ -69,6 +100,30 @@ for (const viewport of VIEWPORTS) {
 
       // The bottom ticker sits below the left-column widgets, never overlapping them.
       expect(tickerBox!.y).toBeGreaterThanOrEqual(geologicBox!.y + geologicBox!.height);
+    });
+
+    test('mode deck stays on screen, clear of the ticker and side panels', async ({ page }) => {
+      const deck = page.getByRole('toolbar', { name: 'Display modes' });
+      await expect(deck).toBeVisible();
+      const ticker = (await page.getByText('LIVE FEED').boundingBox())!;
+      const chips = await deck.getByRole('button').all();
+      const boxes = await Promise.all(chips.map(async (c) => (await c.boundingBox())!));
+      const panels = await page.locator('.ob-hud-panel').all();
+      const panelBoxes = (await Promise.all(panels.map((p) => p.boundingBox()))).filter(Boolean);
+
+      for (const box of boxes) {
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(ticker.y);
+        for (const panel of panelBoxes) {
+          const overlaps =
+            box.x < panel!.x + panel!.width &&
+            panel!.x < box.x + box.width &&
+            box.y < panel!.y + panel!.height &&
+            panel!.y < box.y + box.height;
+          expect(overlaps).toBe(false);
+        }
+      }
     });
 
     test('introduces no document-level scrollbar', async ({ page }) => {

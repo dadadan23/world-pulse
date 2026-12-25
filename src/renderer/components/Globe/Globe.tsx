@@ -13,19 +13,14 @@ import { CITIES } from './cityData';
 import { lonToGlobeRotationY, shortestAngleDiff } from './globeRotation';
 import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './issGroundTrack';
 import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
+import { Terminator } from './Terminator';
+import { useSunDirection } from './sun';
+import { OB_COLORS } from './palette';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { selectModeActive, useSettingsStore } from '../../store/useSettingsStore';
 import type { Event, ISSEvent, AuroraEvent } from '@shared/types';
 
 const GLOBE_RADIUS = 1;
-
-// Oblivion color palette for 3D elements
-const OB_COLORS = {
-  cyan: '#00D4FF',
-  cyanDim: '#00D4FF',
-  amber: '#FF8C42',
-  danger: '#FF3D3D',
-  atmosphere: '#00D4FF',
-  stars: '#C8E6F0',
-};
 
 const ATMOSPHERE_VERTEX_SHADER = `
 varying float vFresnel;
@@ -41,7 +36,7 @@ void main() {
 
   float fresnel = 1.0 - clamp(dot(worldNormal, viewDirection), 0.0, 1.0);
   vFresnel = pow(fresnel, uPower);
-  vSun = clamp(dot(worldNormal, normalize(uSunDirection)) * 0.5 + 0.5, 0.0, 1.0);
+  vSun = clamp(dot(normalize(normal), normalize(uSunDirection)) * 0.5 + 0.5, 0.0, 1.0);
 
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
@@ -66,40 +61,15 @@ void main() {
 }
 `;
 
-const SUN_DIRECTION = new THREE.Vector3(0.6, 0.6, 0.5).normalize();
-
-function usePrefersReducedMotion(): boolean {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setPrefersReducedMotion(media.matches);
-
-    update();
-
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', update);
-      return () => media.removeEventListener('change', update);
-    }
-
-    media.addListener(update);
-    return () => media.removeListener(update);
-  }, []);
-
-  return prefersReducedMotion;
-}
-
 function AtmosphereLayer({
   scale,
   opacity,
   power,
   intensity,
   reducedMotion,
+  sun,
 }: {
+  sun: THREE.Vector3;
   scale: number;
   opacity: number;
   power: number;
@@ -123,11 +93,11 @@ function AtmosphereLayer({
           uPower: { value: power },
           uIntensity: { value: intensity },
           uPulseAmplitude: { value: reducedMotion ? 0 : 0.05 },
-          uSunDirection: { value: SUN_DIRECTION.clone() },
+          uSunDirection: { value: sun },
           uTime: { value: 0 },
         },
       }),
-    [opacity, power, intensity, reducedMotion]
+    [opacity, power, intensity, reducedMotion, sun]
   );
 
   useEffect(() => {
@@ -149,7 +119,7 @@ function AtmosphereLayer({
 }
 
 /** Multi-layer Fresnel atmosphere: inner soft glow + outer diffuse haze. */
-function Atmosphere({ reducedMotion }: { reducedMotion: boolean }) {
+function Atmosphere({ reducedMotion, sun }: { reducedMotion: boolean; sun: THREE.Vector3 }) {
   return (
     <group>
       <AtmosphereLayer
@@ -158,6 +128,7 @@ function Atmosphere({ reducedMotion }: { reducedMotion: boolean }) {
         power={2.2}
         intensity={0.95}
         reducedMotion={reducedMotion}
+        sun={sun}
       />
       <AtmosphereLayer
         scale={1.095}
@@ -165,6 +136,7 @@ function Atmosphere({ reducedMotion }: { reducedMotion: boolean }) {
         power={3.4}
         intensity={0.8}
         reducedMotion={reducedMotion}
+        sun={sun}
       />
     </group>
   );
@@ -875,9 +847,8 @@ uniform vec3 uSunDirection;
 
 void main() {
   // Points sit directly on the globe surface, so the normalized local position
-  // doubles as the surface normal at that point.
-  vec3 worldNormal = normalize(mat3(modelMatrix) * normalize(position));
-  float sunDot = dot(worldNormal, normalize(uSunDirection));
+  // doubles as the surface normal; the sun direction is in the same globe space.
+  float sunDot = dot(normalize(position), normalize(uSunDirection));
   vNightFactor = smoothstep(0.15, -0.15, sunDot);
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = 64.0 / -mvPosition.z;
@@ -901,7 +872,7 @@ void main() {
 const NIGHT_LIGHT_RADIUS_MULT = 1.0015;
 
 /** Warm light points at major-city locations (PRD Story C), visible only on the globe's night side. */
-function NightLights() {
+function NightLights({ sun }: { sun: THREE.Vector3 }) {
   const positions = useMemo(() => {
     const arr = new Float32Array(CITIES.length * 3);
     CITIES.forEach((city, i) => {
@@ -923,10 +894,10 @@ function NightLights() {
         fragmentShader: CITY_LIGHT_FRAGMENT_SHADER,
         uniforms: {
           uColor: { value: new THREE.Color(OB_COLORS.amber) },
-          uSunDirection: { value: SUN_DIRECTION.clone() },
+          uSunDirection: { value: sun },
         },
       }),
-    []
+    [sun]
   );
 
   useEffect(() => () => material.dispose(), [material]);
@@ -963,10 +934,44 @@ function CityLabelsWithTracking() {
   );
 }
 
+/** Everything lit by the sun. Lives inside the rotating group, so day stays on geography. */
+function SunLitEarth({
+  reducedMotion,
+  showGraticule,
+  showTerminator,
+}: {
+  reducedMotion: boolean;
+  showGraticule: boolean;
+  showTerminator: boolean;
+}) {
+  const sun = useSunDirection();
+  const lightRef = useRef<THREE.DirectionalLight>(null);
+
+  useFrame(() => {
+    lightRef.current?.position.copy(sun).multiplyScalar(5);
+  });
+
+  return (
+    <>
+      <directionalLight ref={lightRef} intensity={0.8} color={OB_COLORS.cyan} />
+      <EarthSphere />
+      <NightLights sun={sun} />
+      {showGraticule && <Graticule />}
+      {showTerminator && <Terminator sun={sun} radius={GLOBE_RADIUS * 1.004} />}
+      <Atmosphere reducedMotion={reducedMotion} sun={sun} />
+    </>
+  );
+}
+
 /** Main Globe component - fills its container (100vw x 100vh from Dashboard) */
 export function Globe() {
   const [isInteracting, setIsInteracting] = useState(false);
-  const prefersReducedMotion = usePrefersReducedMotion();
+  const prefersReducedMotion = useReducedMotion();
+  const showTerminator = useSettingsStore(selectModeActive('terminator'));
+  const showCityLabels = useSettingsStore(selectModeActive('cityLabels'));
+  const showGraticule = useSettingsStore(selectModeActive('graticule'));
+  const showIssTrack = useSettingsStore(selectModeActive('issTrack'));
+  const showAurora = useSettingsStore(selectModeActive('aurora'));
 
   const handlePointerDown = useCallback(() => setIsInteracting(true), []);
   const handlePointerUp = useCallback(() => {
@@ -986,20 +991,22 @@ export function Globe() {
       >
         {/* Lighting */}
         <ambientLight intensity={0.5} />
-        <directionalLight position={[5, 5, 5]} intensity={0.8} color={OB_COLORS.cyan} />
         <hemisphereLight args={['#102030', '#000000', 0.3]} />
+        {/* Dim viewer-side fill keeps the night side navy rather than flat grey */}
+        <directionalLight position={[5, 5, 5]} intensity={0.35} color={OB_COLORS.cyan} />
 
         <Stars reducedMotion={prefersReducedMotion} />
         <RotatingGlobe isPaused={isInteracting}>
-          <EarthSphere />
-          <NightLights />
-          <Graticule />
-          <Atmosphere reducedMotion={prefersReducedMotion} />
+          <SunLitEarth
+            reducedMotion={prefersReducedMotion}
+            showGraticule={showGraticule}
+            showTerminator={showTerminator}
+          />
           <HomeBeacon />
           <EventMarkers reducedMotion={prefersReducedMotion} />
-          <IssOrbitArcLayer />
-          <AuroraZones reducedMotion={prefersReducedMotion} />
-          <CityLabelsWithTracking />
+          {showIssTrack && <IssOrbitArcLayer />}
+          {showAurora && <AuroraZones reducedMotion={prefersReducedMotion} />}
+          {showCityLabels && <CityLabelsWithTracking />}
         </RotatingGlobe>
         <OrbitControls
           enableZoom={true}

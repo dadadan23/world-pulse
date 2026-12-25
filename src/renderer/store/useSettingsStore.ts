@@ -2,6 +2,25 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { EventType } from '@shared/types';
 import { SEVERITY_LEVELS } from '@shared/types';
+import { getMode, isModeId, type ModeId } from '../modes/registry';
+
+/** Viewer's choices that differ from, or restate, each mode's default. */
+export type ModeOverrides = Partial<Record<ModeId, boolean>>;
+
+/** Drop unknown ids and non-boolean values from persisted data. */
+export function sanitizeModeOverrides(value: unknown): ModeOverrides {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const clean: ModeOverrides = {};
+  for (const [id, on] of Object.entries(value)) {
+    if (isModeId(id) && typeof on === 'boolean') clean[id] = on;
+  }
+  return clean;
+}
+
+export function selectModeActive(id: ModeId) {
+  return (state: { modeOverrides: ModeOverrides }): boolean =>
+    state.modeOverrides[id] ?? getMode(id)?.defaultOn ?? false;
+}
 
 export type TickerSpeed = 'slow' | 'normal' | 'fast';
 
@@ -22,7 +41,9 @@ interface SettingsState {
   severityThreshold: number;
   audioChimeEnabled: boolean;
   locationOverride: LocationOverride | null;
+  modeOverrides: ModeOverrides;
 
+  toggleMode: (id: ModeId) => void;
   muteEventType: (type: EventType) => void;
   unmuteEventType: (type: EventType) => void;
   toggleEventTypeMuted: (type: EventType) => void;
@@ -40,6 +61,12 @@ export const useSettingsStore = create<SettingsState>()(
       severityThreshold: DEFAULT_SEVERITY_THRESHOLD,
       audioChimeEnabled: false,
       locationOverride: null,
+      modeOverrides: {},
+
+      toggleMode: (id) => {
+        const active = selectModeActive(id)(get());
+        set({ modeOverrides: { ...get().modeOverrides, [id]: !active } });
+      },
 
       muteEventType: (type) => {
         const { mutedEventTypes } = get();
@@ -67,6 +94,14 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'world-pulse-settings',
+      merge: (persisted, current) => {
+        const stored = (persisted ?? {}) as Partial<SettingsState>;
+        return {
+          ...current,
+          ...stored,
+          modeOverrides: sanitizeModeOverrides(stored.modeOverrides),
+        };
+      },
     }
   )
 );
