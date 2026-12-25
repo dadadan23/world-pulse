@@ -132,7 +132,10 @@ export function Callout({ ref }: { ref?: Ref<CalloutHandle> }) {
             <polyline ref={line} fill="none" stroke="currentColor" strokeWidth="1" />
           </svg>
           <div ref={box} className="ob-callout-box">
-            <div className="ob-label">{content.severity}</div>
+            {/* .ob-label sets its own colour; this line takes the severity colour. */}
+            <div className="ob-label" style={{ color: 'inherit' }}>
+              {content.severity}
+            </div>
             <div className="ob-label text-ob-text">
               {content.kind} {'//'} {content.headline}
             </div>
