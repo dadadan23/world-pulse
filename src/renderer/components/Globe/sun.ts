@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getReducedMotion } from '../../hooks/useReducedMotion';
 import { getSolarPosition } from '../../utils/solarPosition';
+import { requestGlobeFrame } from './frameLoop';
 
 const SUN_UPDATE_MS = 60_000;
 /** Steps below this are invisible on the soft terminator and are applied at once. */
@@ -46,6 +47,7 @@ export function useSunDirection(): THREE.Vector3 {
   useEffect(() => {
     const timer = setInterval(() => {
       target.current = currentSunDirection();
+      requestGlobeFrame();
     }, SUN_UPDATE_MS);
     return () => clearInterval(timer);
   }, []);

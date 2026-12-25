@@ -3,7 +3,6 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useAppStore } from '../../store/useAppStore';
-import { useVisibleEvents } from '../../hooks/useVisibleEvents';
 import { createEarthTextures } from './textureRenderer';
 import { latLonToVector3 } from './projection';
 import { ne110mCoastlineSource } from './geoJsonCoastlineSource';
@@ -14,12 +13,14 @@ import { lonToGlobeRotationY, shortestAngleDiff } from './globeRotation';
 import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './issGroundTrack';
 import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
 import { Terminator } from './Terminator';
+import { EventMarkers } from './EventMarkers';
+import { GlobeFrameLoop } from './GlobeFrameLoop';
 import { useSunDirection } from './sun';
 import { OB_COLORS } from './palette';
 import { useCanvasDpr } from '../../quality/useCanvasDpr';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { selectModeActive, useSettingsStore } from '../../store/useSettingsStore';
-import type { Event, ISSEvent, AuroraEvent } from '@shared/types';
+import type { ISSEvent, AuroraEvent } from '@shared/types';
 
 const GLOBE_RADIUS = 1;
 
@@ -175,172 +176,8 @@ function EarthSphere() {
   );
 }
 
-/** Get marker color based on severity */
-function getMarkerColor(severity?: number, isFeatured?: boolean): string {
-  if (isFeatured) return OB_COLORS.amber;
-  if (severity === undefined) return OB_COLORS.cyan;
-  if (severity >= 7) return OB_COLORS.danger;
-  if (severity >= 4) return OB_COLORS.amber;
-  return OB_COLORS.cyan;
-}
-
-/** Duration of the marker spawn-in expand+fade, in seconds (PRD R8.4: 300ms). */
-const MARKER_ENTRY_DURATION_S = 0.3;
-/** Starting scale fraction for the spawn-in "expand" effect (grows to 1.0). */
-const MARKER_ENTRY_START_SCALE = 0.3;
-
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
-}
-
-/** A single event marker on the globe surface */
-function EventMarker({
-  event,
-  isFeatured,
-  onClick,
-  reducedMotion,
-}: {
-  event: Event;
-  isFeatured: boolean;
-  onClick: () => void;
-  reducedMotion: boolean;
-}) {
-  const ref = useRef<THREE.Mesh>(null);
-  const materialRef = useRef<THREE.MeshBasicMaterial>(null);
-  // Captured on the marker's first rendered frame so the spawn-in animation
-  // times from when this specific marker mounted, not from canvas start.
-  const spawnClockTimeRef = useRef<number | null>(null);
-  const position = useMemo(() => {
-    if (!event.location) return new THREE.Vector3(0, 0, 0);
-    return latLonToVector3(event.location.lat, event.location.lon, GLOBE_RADIUS * 1.01);
-  }, [event.location]);
-
-  const color = getMarkerColor(event.severity, isFeatured);
-
-  useFrame(({ clock }) => {
-    if (!ref.current) return;
-
-    if (spawnClockTimeRef.current === null) {
-      spawnClockTimeRef.current = clock.elapsedTime;
-    }
-    const age = clock.elapsedTime - spawnClockTimeRef.current;
-    const entryT = reducedMotion ? 1 : Math.min(1, age / MARKER_ENTRY_DURATION_S);
-    const entryEase = easeOutCubic(entryT);
-    const entryScale = MARKER_ENTRY_START_SCALE + (1 - MARKER_ENTRY_START_SCALE) * entryEase;
-
-    const pulseScale = isFeatured ? 1 + Math.sin(clock.elapsedTime * 3) * 0.3 : 1;
-    ref.current.scale.setScalar(pulseScale * entryScale);
-    if (materialRef.current) materialRef.current.opacity = entryEase;
-  });
-
-  const size = isFeatured ? 0.025 : 0.015;
-
-  return (
-    <mesh
-      ref={ref}
-      position={position}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      <sphereGeometry args={[size, 12, 12]} />
-      <meshBasicMaterial ref={materialRef} color={color} transparent opacity={0} />
-    </mesh>
-  );
-}
-
-/** Pulsing ring around event markers (Oblivion style) */
-function EventRing({ event, isFeatured }: { event: Event; isFeatured: boolean }) {
-  const ref = useRef<THREE.Mesh>(null);
-  const position = useMemo(() => {
-    if (!event.location) return new THREE.Vector3(0, 0, 0);
-    return latLonToVector3(event.location.lat, event.location.lon, GLOBE_RADIUS * 1.008);
-  }, [event.location]);
-
-  const color = getMarkerColor(event.severity, isFeatured);
-
-  // LookAt center so the ring faces outward
-  const quaternion = useMemo(() => {
-    const q = new THREE.Quaternion();
-    const mat = new THREE.Matrix4().lookAt(
-      position,
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0, 1, 0)
-    );
-    q.setFromRotationMatrix(mat);
-    return q;
-  }, [position]);
-
-  useFrame(({ clock }) => {
-    if (!ref.current) return;
-    // Pulsing ring expansion animation
-    const pulse = (Math.sin(clock.elapsedTime * 2) + 1) / 2;
-    const scale = isFeatured ? 1 + pulse * 0.8 : 1 + pulse * 0.3;
-    ref.current.scale.setScalar(scale);
-    (ref.current.material as THREE.MeshBasicMaterial).opacity = isFeatured
-      ? 0.5 - pulse * 0.3
-      : 0.3 - pulse * 0.2;
-  });
-
-  return (
-    <mesh ref={ref} position={position} quaternion={quaternion}>
-      <ringGeometry args={[0.02, 0.035, 24]} />
-      <meshBasicMaterial
-        color={color}
-        transparent
-        opacity={isFeatured ? 0.5 : 0.3}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
-  );
-}
-
-/** Outer expanding ring for high-severity events */
-function EventPulseRing({ event, isFeatured }: { event: Event; isFeatured: boolean }) {
-  const ref = useRef<THREE.Mesh>(null);
-  const position = useMemo(() => {
-    if (!event.location) return new THREE.Vector3(0, 0, 0);
-    return latLonToVector3(event.location.lat, event.location.lon, GLOBE_RADIUS * 1.006);
-  }, [event.location]);
-
-  const color = getMarkerColor(event.severity, isFeatured);
-
-  const quaternion = useMemo(() => {
-    const q = new THREE.Quaternion();
-    const mat = new THREE.Matrix4().lookAt(
-      position,
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0, 1, 0)
-    );
-    q.setFromRotationMatrix(mat);
-    return q;
-  }, [position]);
-
-  useFrame(({ clock }) => {
-    if (!ref.current) return;
-    // Expanding ring animation (2 second cycle)
-    const t = (clock.elapsedTime % 2) / 2;
-    const scale = 1 + t * 2;
-    ref.current.scale.setScalar(scale);
-    (ref.current.material as THREE.MeshBasicMaterial).opacity = 0.4 * (1 - t);
-  });
-
-  // Only show for high severity or featured events
-  if (!isFeatured && (event.severity === undefined || event.severity < 5)) {
-    return null;
-  }
-
-  return (
-    <mesh ref={ref} position={position} quaternion={quaternion}>
-      <ringGeometry args={[0.03, 0.035, 24]} />
-      <meshBasicMaterial color={color} transparent opacity={0.4} side={THREE.DoubleSide} />
-    </mesh>
-  );
-}
-
 /** Pulsing home beacon at user's geolocation */
-function HomeBeacon() {
+function HomeBeacon({ reducedMotion }: { reducedMotion: boolean }) {
   const userLat = useAppStore((state) => state.userLat);
   const userLon = useAppStore((state) => state.userLon);
   const geolocationStatus = useAppStore((state) => state.geolocationStatus);
@@ -348,7 +185,8 @@ function HomeBeacon() {
 
   useFrame(({ clock }) => {
     if (!ringRef.current) return;
-    const t = (clock.elapsedTime % 1.8) / 1.8;
+    // Reduced motion keeps a static halo around the dot.
+    const t = reducedMotion ? 0.25 : (clock.elapsedTime % 1.8) / 1.8;
     const scale = 1 + t * 3;
     ringRef.current.scale.setScalar(scale);
     (ringRef.current.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - t);
@@ -393,7 +231,7 @@ const ISS_ARC_START_FRACTION = ISS_ARC_BACK_DEG / ISS_ARC_TOTAL_DEG;
  * from the current position to the forward tip of the arc, paced at the ISS's
  * real orbital angular speed.
  */
-function IssOrbitArc({ event }: { event: ISSEvent }) {
+function IssOrbitArc({ event, reducedMotion }: { event: ISSEvent; reducedMotion: boolean }) {
   const leadRef = useRef<THREE.Mesh>(null);
 
   const curve = useMemo(() => {
@@ -408,7 +246,8 @@ function IssOrbitArc({ event }: { event: ISSEvent }) {
   useFrame(({ clock }) => {
     if (!leadRef.current || !curve) return;
     const cycleSeconds = ISS_ARC_FORWARD_DEG / ISS_ORBIT_DEG_PER_SEC;
-    const t = (clock.elapsedTime % cycleSeconds) / cycleSeconds;
+    // With reduced motion the point stays at the ISS's current position.
+    const t = reducedMotion ? 0 : (clock.elapsedTime % cycleSeconds) / cycleSeconds;
     const u = ISS_ARC_START_FRACTION + t * (1 - ISS_ARC_START_FRACTION);
     leadRef.current.position.copy(curve.getPointAt(u));
   });
@@ -430,14 +269,14 @@ function IssOrbitArc({ event }: { event: ISSEvent }) {
 }
 
 /** Finds the live ISS event (if any) and renders its orbital arc. */
-function IssOrbitArcLayer() {
+function IssOrbitArcLayer({ reducedMotion }: { reducedMotion: boolean }) {
   const issEvent = useAppStore((state) =>
     state.events.find((e): e is ISSEvent => e.type === 'iss')
   );
 
   if (!issEvent?.location) return null;
 
-  return <IssOrbitArc event={issEvent} />;
+  return <IssOrbitArc event={issEvent} reducedMotion={reducedMotion} />;
 }
 
 const AURORA_RADIUS_MULT = 1.018;
@@ -555,7 +394,15 @@ function AuroraZones({ reducedMotion }: { reducedMotion: boolean }) {
 }
 
 /** Container that auto-rotates and holds the globe + markers */
-function RotatingGlobe({ children, isPaused }: { children: React.ReactNode; isPaused: boolean }) {
+function RotatingGlobe({
+  children,
+  isPaused,
+  reducedMotion,
+}: {
+  children: React.ReactNode;
+  isPaused: boolean;
+  reducedMotion: boolean;
+}) {
   const ref = useRef<THREE.Group>(null);
   const featuredEvent = useAppStore((state) => state.featuredEvent);
   const targetYRef = useRef<number | null>(null);
@@ -575,14 +422,15 @@ function RotatingGlobe({ children, isPaused }: { children: React.ReactNode; isPa
     if (targetYRef.current !== null) {
       // Smoothly interpolate towards the target rotation, taking the shortest path
       const diff = shortestAngleDiff(ref.current.rotation.y, targetYRef.current);
-      if (Math.abs(diff) < ROTATION_CONVERGENCE_THRESHOLD) {
+      // Reduced motion jumps to the featured event instead of spinning to it.
+      if (reducedMotion || Math.abs(diff) < ROTATION_CONVERGENCE_THRESHOLD) {
         ref.current.rotation.y += diff;
         targetYRef.current = null;
       } else {
         ref.current.rotation.y +=
           diff * Math.min(ROTATION_INTERPOLATION_SPEED * delta, MAX_ROTATION_STEP);
       }
-    } else if (!isPaused) {
+    } else if (!isPaused && !reducedMotion) {
       ref.current.rotation.y += delta * 0.06;
     }
   });
@@ -598,91 +446,6 @@ const MAX_ROTATION_STEP = 0.25;
 
 /** Convergence threshold (~0.3 degrees) below which rotation animation is considered complete. */
 const ROTATION_CONVERGENCE_THRESHOLD = 0.005;
-
-/**
- * Maximum number of markers to display simultaneously.
- * Events are deduplicated by proximity before this cap is applied.
- */
-const MAX_MARKERS = 50;
-
-/**
- * Minimum angular separation (radians) between two markers (~5 degrees).
- * Keeps markers readable without clustering them excessively.
- */
-const MIN_MARKER_SEPARATION = (5 * Math.PI) / 180;
-
-/**
- * Deduplicate events that are too close together on the globe surface.
- * Events are processed in priority order (caller responsibility). The first
- * event in each proximity cluster is kept; subsequent events within
- * MIN_MARKER_SEPARATION are suppressed.
- *
- * The featured event (if any) is always retained regardless of proximity.
- */
-function deduplicateNearbyEvents(events: Event[], featuredId: string | undefined): Event[] {
-  const positions: THREE.Vector3[] = [];
-  const result: Event[] = [];
-
-  for (const event of events) {
-    if (!event.location) continue;
-
-    const pos = latLonToVector3(event.location.lat, event.location.lon, 1);
-    const isFeatured = event.id === featuredId;
-
-    // Always include the featured event even if it would be suppressed
-    const tooClose = !isFeatured && positions.some((p) => p.angleTo(pos) < MIN_MARKER_SEPARATION);
-
-    if (!tooClose) {
-      result.push(event);
-      positions.push(pos);
-    }
-
-    if (result.length >= MAX_MARKERS) break;
-  }
-
-  return result;
-}
-
-/** All event markers as a group */
-function EventMarkers({ reducedMotion }: { reducedMotion: boolean }) {
-  const events = useVisibleEvents();
-  const featuredEvent = useAppStore((state) => state.featuredEvent);
-  const setFeaturedEvent = useAppStore((state) => state.setFeaturedEvent);
-  const setSelectedEvent = useAppStore((state) => state.setSelectedEvent);
-
-  const eventsWithLocations = useMemo(() => {
-    // Sort: featured first, then by descending severity, then recency
-    const withLoc = events.filter((e) => e.location);
-    const featured = withLoc.filter((e) => e.id === featuredEvent?.id);
-    const rest = withLoc
-      .filter((e) => e.id !== featuredEvent?.id)
-      .sort((a, b) => (b.severity ?? 0) - (a.severity ?? 0) || b.timestamp - a.timestamp);
-    return deduplicateNearbyEvents([...featured, ...rest], featuredEvent?.id);
-  }, [events, featuredEvent?.id]);
-
-  return (
-    <group>
-      {eventsWithLocations.map((event) => {
-        const isFeatured = featuredEvent?.id === event.id;
-        return (
-          <group key={event.id}>
-            <EventMarker
-              event={event}
-              isFeatured={isFeatured}
-              reducedMotion={reducedMotion}
-              onClick={() => {
-                setFeaturedEvent(event);
-                setSelectedEvent(event);
-              }}
-            />
-            <EventRing event={event} isFeatured={isFeatured} />
-            <EventPulseRing event={event} isFeatured={isFeatured} />
-          </group>
-        );
-      })}
-    </group>
-  );
-}
 
 const GRATICULE_RADIUS = GLOBE_RADIUS * 1.003;
 const GRATICULE_STEPS = 64;
@@ -988,6 +751,8 @@ export function Globe() {
     >
       <Canvas
         dpr={dpr}
+        // GlobeFrameLoop decides when to draw.
+        frameloop="never"
         camera={{ position: [0, 0.4, 2.6], fov: 45 }}
         style={{ background: 'transparent', width: '100%', height: '100%' }}
         gl={{ antialias: true, alpha: true }}
@@ -999,19 +764,21 @@ export function Globe() {
         <directionalLight position={[5, 5, 5]} intensity={0.35} color={OB_COLORS.cyan} />
 
         <Stars reducedMotion={prefersReducedMotion} />
-        <RotatingGlobe isPaused={isInteracting}>
+        <RotatingGlobe isPaused={isInteracting} reducedMotion={prefersReducedMotion}>
           <SunLitEarth
             reducedMotion={prefersReducedMotion}
             showGraticule={showGraticule}
             showTerminator={showTerminator}
           />
-          <HomeBeacon />
-          <EventMarkers reducedMotion={prefersReducedMotion} />
-          {showIssTrack && <IssOrbitArcLayer />}
+          <HomeBeacon reducedMotion={prefersReducedMotion} />
+          <EventMarkers radius={GLOBE_RADIUS} reducedMotion={prefersReducedMotion} />
+          {showIssTrack && <IssOrbitArcLayer reducedMotion={prefersReducedMotion} />}
           {showAurora && <AuroraZones reducedMotion={prefersReducedMotion} />}
           {showCityLabels && <CityLabelsWithTracking />}
         </RotatingGlobe>
+        <GlobeFrameLoop onDemand={prefersReducedMotion} />
         <OrbitControls
+          makeDefault
           enableZoom={true}
           enablePan={false}
           minDistance={1.3}
