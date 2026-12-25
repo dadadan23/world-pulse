@@ -45,7 +45,7 @@ export function CollectorHealthBadge({ name, status, errorCount, isStale, lastFe
 
   return (
     <div className="flex items-center justify-between gap-1.5 w-full" title={title}>
-      <span className="ob-label ob-source-name text-ob-text min-w-0 flex-1">
+      <span className="ob-label ob-source-name text-ob-text min-w-0 flex-1 break-words">
         {name.toUpperCase()}
       </span>
       {lastFetchAt !== undefined && status !== 'unconfigured' && (

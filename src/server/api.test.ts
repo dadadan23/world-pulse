@@ -270,8 +270,8 @@ describe('Server API', () => {
       }
       const { app: expressApp, setCollectors } = setup();
       const collector = new SlowCollector('fires', 'earthquake', 60_000);
-      const fetchedAt = Date.now();
       await collector.pollNow(() => {});
+      const fetchedAt = collector.getStatus().lastFetch;
       setCollectors([collector]);
       const now = vi.spyOn(Date, 'now').mockReturnValue(fetchedAt + age);
 

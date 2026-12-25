@@ -2,10 +2,13 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useAppStore } from './useAppStore';
 import type { Event } from '@shared/types';
 
+// Shared so that which mock is featured does not depend on a 1 ms race.
+const MOCK_TIMESTAMP = Date.now();
+
 function mockEvent(id: string, overrides?: Partial<Event>): Event {
   return {
     id,
-    timestamp: Date.now(),
+    timestamp: MOCK_TIMESTAMP,
     type: 'earthquake',
     source: 'USGS Earthquake Hazards Program',
     location: { lat: 0, lon: 0, name: 'Test Location' },
