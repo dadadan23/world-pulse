@@ -201,6 +201,7 @@ Dashboard (`src/renderer/components/Dashboard/Dashboard.tsx`) stacks layers:
 | ----------------- | ------- | --------------------------------------- |
 | Globe             | 0       | `<Globe>` canvas, `fixed inset-0`       |
 | HUD panels        | 20      | Header, SideColumns, EventPanel, Ticker |
+| Mode Deck         | 20      | `<ModeDeck>`, centered above the ticker |
 | Connection banner | 30      | `<ConnectionBanner>`                    |
 | Modals            | 50+     | Modal overlays                          |
 
@@ -231,6 +232,17 @@ event summaries at `--ob-timing-scroll` (30s loop). Pauses on hover.
 - Header: `fixed top-0 left-0 right-0`, height ~48px.
 - EventPanel: `fixed right-0`, appears when an event is selected.
 - All spacing follows 4px base grid (Tailwind default spacing scale).
+
+## Motion and Severity Checklist
+
+For every new effect:
+
+- Read the preference through `useReducedMotion` / `getReducedMotion`
+  (`src/renderer/hooks/useReducedMotion.ts`); CSS uses the matching media query.
+- With reduced motion on, nothing pulses, sweeps, flickers or eases in.
+- Severity is never carried by color alone: add a label, shape or number.
+- Severity cues (markers, severity colors, labels, alert behaviour) stay on at
+  every quality-ladder level (`docs/specs/SPEC-384.md`).
 
 ## Responsive Layout
 

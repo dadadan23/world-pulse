@@ -71,6 +71,30 @@ for (const viewport of VIEWPORTS) {
       expect(tickerBox!.y).toBeGreaterThanOrEqual(geologicBox!.y + geologicBox!.height);
     });
 
+    test('mode deck stays on screen, clear of the ticker and side panels', async ({ page }) => {
+      const deck = page.getByRole('toolbar', { name: 'Display modes' });
+      await expect(deck).toBeVisible();
+      const ticker = (await page.getByText('LIVE FEED').boundingBox())!;
+      const chips = await deck.getByRole('button').all();
+      const boxes = await Promise.all(chips.map(async (c) => (await c.boundingBox())!));
+      const panels = await page.locator('.ob-hud-panel').all();
+      const panelBoxes = (await Promise.all(panels.map((p) => p.boundingBox()))).filter(Boolean);
+
+      for (const box of boxes) {
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(ticker.y);
+        for (const panel of panelBoxes) {
+          const overlaps =
+            box.x < panel!.x + panel!.width &&
+            panel!.x < box.x + box.width &&
+            box.y < panel!.y + panel!.height &&
+            panel!.y < box.y + box.height;
+          expect(overlaps).toBe(false);
+        }
+      }
+    });
+
     test('introduces no document-level scrollbar', async ({ page }) => {
       const hasNoOverflow = await page.evaluate(() => {
         const root = document.documentElement;

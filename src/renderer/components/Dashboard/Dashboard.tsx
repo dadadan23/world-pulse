@@ -9,6 +9,7 @@ import { SettingsModal, SettingsTrigger } from '../SettingsModal';
 import { SkyMapModal } from '../SkyMapModal/SkyMapModal';
 import { SourceDirectoryModal } from '../SourceDirectoryModal/SourceDirectoryModal';
 import { Ticker } from '../Ticker/Ticker';
+import { ModeDeck } from '../ModeDeck/ModeDeck';
 import { PrimaryDegradedBanner } from '../PrimaryDegradedBanner/PrimaryDegradedBanner';
 
 /**
@@ -53,6 +54,9 @@ export function Dashboard() {
 
       {/* Right center: event detail slide-in */}
       <HudEventPanel />
+
+      {/* Bottom center: display mode toggles, above the ticker */}
+      <ModeDeck isPortrait={isPortrait} />
 
       {/* Bottom: scrolling event ticker */}
       <div className="fixed bottom-0 left-0 right-0 z-20">
