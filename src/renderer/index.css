@@ -903,7 +903,7 @@ body {
    ============================================ */
 .ob-deck {
   display: flex;
-  flex-wrap: wrap-reverse;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
   pointer-events: none;
@@ -913,10 +913,9 @@ body {
   pointer-events: auto;
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: 8px;
+  column-gap: 6px;
   align-items: center;
-  min-width: 112px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   text-align: left;
   font-family: var(--ob-font-mono);
   color: var(--ob-text-primary);
