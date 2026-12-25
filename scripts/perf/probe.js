@@ -86,6 +86,7 @@
     else if (src.indexOf('vTwinkle') > -1) tag = 'stars';
     else if (src.indexOf('vNightFactor') > -1) tag = 'cityLights';
     else if (src.indexOf('uShimmerAmplitude') > -1) tag = 'aurora';
+    else if (src.indexOf('vMarkerColor') > -1) tag = 'markers';
     // three.js prefixes built-in programs with '#define SHADER_TYPE <material.type>'.
     else if (src.indexOf('SHADER_TYPE MeshStandardMaterial') > -1) tag = 'earth';
     else if (src.indexOf('SHADER_TYPE SpriteMaterial') > -1) tag = 'labels';
