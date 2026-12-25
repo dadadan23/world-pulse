@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import CollectorHealthBadge from '../CollectorHealthBadge/CollectorHealthBadge';
 import StatusBadge from '../StatusBadge/StatusBadge';
 import { hasUnseenSources, markSourcesSeen } from '../../sourceDirectory/seenSources';
+
+const AGE_REFRESH_MS = 10_000;
 
 function CollectorSummary({ total, healthy }: { total: number; healthy: number }) {
   if (healthy === total) {
@@ -30,6 +32,13 @@ export function HudCollectorPanel() {
   const { serverStatus, skyMapOpen, setSkyMapOpen, sourceDirectoryOpen, setSourceDirectoryOpen } =
     useAppStore();
 
+  // Ages are relative to now, so re-render between the 30 s health polls.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((t) => t + 1), AGE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, []);
+
   const collectors = serverStatus?.collectors ?? [];
   const healthyCount = collectors.filter((c) => c.status === 'healthy').length;
 
@@ -47,7 +56,7 @@ export function HudCollectorPanel() {
   };
 
   return (
-    <div className="fixed top-5 right-5 z-20 w-[220px] flex flex-col gap-2">
+    <div className="fixed ob-sources top-5 right-5 z-20 w-[240px] flex flex-col gap-2">
       {/* Collector health panel */}
       <div className="ob-hud-panel">
         <div className="ob-label text-ob-text-dim tracking-ultrawide mb-3 pb-2 border-b border-ob-border">
@@ -66,6 +75,7 @@ export function HudCollectorPanel() {
                   status={c.status}
                   errorCount={c.errorCount}
                   isStale={c.isStale}
+                  lastFetchAt={c.lastFetchAt}
                 />
               ))}
             </div>

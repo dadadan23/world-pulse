@@ -4,6 +4,7 @@ import type { Event } from '@shared/types';
 
 /** Collector that always fails */
 class FailingCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 3000;
   constructor(maxErrors = 2, cooldownMs = 1000) {
     super('fail-test', 'earthquake', 1000, maxErrors, cooldownMs);
   }
@@ -19,6 +20,7 @@ class FailingCollector extends BaseCollector {
 
 /** Collector that succeeds, returning one event */
 class SucceedingCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 3000;
   fetchCount = 0;
 
   constructor(interval = 1000) {
@@ -52,6 +54,7 @@ class PrimaryTierCollector extends SucceedingCollector {
 
 /** Collector that fails N times then succeeds */
 class RecoverableCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 3000;
   callCount = 0;
   failUntil: number;
 

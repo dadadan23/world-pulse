@@ -101,6 +101,7 @@ const CONSTELLATIONS = [
 ];
 
 export class PlanetCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 3 * 60 * 60 * 1000; // three missed hourly polls
   constructor() {
     // Update hourly
     super('Planet Visibility', 'planet', 60 * 60 * 1000);

@@ -70,7 +70,7 @@ describe('RightColumn', () => {
     const { container: landscapeContainer } = render(<RightColumn />);
     const landscapeRoot = landscapeContainer.firstChild as HTMLElement;
     expect(landscapeRoot.className).toContain('fixed');
-    expect(landscapeRoot.className).toContain('w-[220px]');
+    expect(landscapeRoot.className).toContain('w-[240px]');
     expect(landscapeRoot.className).not.toContain('overflow-x-auto');
 
     const { container: portraitContainer } = render(<RightColumn isPortrait />);

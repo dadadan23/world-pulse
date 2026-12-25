@@ -1030,3 +1030,15 @@ body {
     bottom: 100px;
   }
 }
+
+/* Tighter lettering so most source names stay on one line beside their age */
+.ob-label.ob-source-name {
+  letter-spacing: 0.02em;
+}
+
+/* Data lineage: small displays keep name and state, and drop the age column */
+@media (max-width: 900px), (max-height: 700px) {
+  .ob-lineage-age {
+    display: none;
+  }
+}

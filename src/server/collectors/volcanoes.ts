@@ -37,6 +37,7 @@ interface USGSElevatedResponse {
 }
 
 export class VolcanoCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 45 * 60 * 1000; // three missed 15 min polls
   public readonly qualityTier: QualityTier = 'primary';
   // Get all elevated volcanoes (yellow, orange, red alert levels)
   private readonly elevatedUrl =

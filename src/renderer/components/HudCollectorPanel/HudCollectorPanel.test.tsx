@@ -21,6 +21,7 @@ function makeCollector(
     isEnabled: status !== 'disabled',
     qualityTier: 'supplementary',
     intervalMs: 60_000,
+    expectedLatencyMs: 15 * 60 * 1000,
     isStale: false,
   };
 }

@@ -126,6 +126,17 @@ for (const viewport of VIEWPORTS) {
       }
     });
 
+    test('data sources panel does not cover the right column', async ({ page }) => {
+      test.skip(viewport.height > viewport.width, 'portrait has no right-hand column');
+      await page.goto('/');
+      await waitForConnected(page);
+      const sources = page.locator('.ob-sources');
+      await expect(sources.getByText('USGS EARTHQUAKES')).toBeVisible();
+      const top = (await sources.boundingBox())!;
+      const column = (await page.locator('.ob-side-column').last().boundingBox())!;
+      expect(top.y + top.height).toBeLessThanOrEqual(column.y);
+    });
+
     test('introduces no document-level scrollbar', async ({ page }) => {
       const hasNoOverflow = await page.evaluate(() => {
         const root = document.documentElement;

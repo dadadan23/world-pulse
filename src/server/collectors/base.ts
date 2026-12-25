@@ -15,6 +15,11 @@ export abstract class BaseCollector implements DataCollector {
   public readonly name: string;
   public readonly type: EventType;
   public readonly interval: number;
+  /**
+   * Longest gap between successful updates that is normal for this source. Every collector
+   * declares it, so slow-by-design sources are not reported as stale.
+   */
+  public abstract readonly expectedLatencyMs: number;
   public enabled: boolean = true;
   public readonly qualityTier: QualityTier = 'supplementary';
 
