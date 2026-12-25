@@ -20,7 +20,8 @@ const quake: Event = {
 describe('Callout', () => {
   beforeEach(() => {
     useAppStore.setState({ featuredEvent: quake });
-    useSettingsStore.setState({ mutedEventTypes: [] });
+    // Explicit, because the automatic profile depends on the machine running the test.
+    useSettingsStore.setState({ mutedEventTypes: [], qualityProfile: 'full' });
     // jsdom has no layout.
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1280);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(720);
@@ -46,6 +47,21 @@ describe('Callout', () => {
 
     act(() => ref.current!.moveTo(null));
     expect(callout.style.visibility).toBe('hidden');
+  });
+
+  it('follows at 10 Hz under Lite and still lands on the last position', () => {
+    vi.useFakeTimers();
+    useSettingsStore.setState({ qualityProfile: 'lite' });
+    const ref = mount();
+    const points = () => screen.getByTestId('callout').querySelector('polyline')!;
+
+    act(() => vi.advanceTimersByTime(100));
+    act(() => ref.current!.moveTo({ x: 640, y: 360 }));
+    act(() => ref.current!.moveTo({ x: 700, y: 360 }));
+    expect(points().getAttribute('points')).toContain('640,360');
+    act(() => vi.advanceTimersByTime(100));
+    expect(points().getAttribute('points')).toContain('700,360');
+    vi.useRealTimers();
   });
 
   it('shows nothing for a muted event type', () => {
