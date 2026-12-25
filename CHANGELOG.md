@@ -7,7 +7,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Mode Deck: toggle Terminator, Cities, Grid, ISS Track and Aurora from the screen,
+  number keys or a TV remote; choices persist (#525, open for review)
+- Live solar terminator and a sun-driven day/night globe (#525, open for review)
+- Solar position utility (#481)
+- Performance tiers, frame budget and effect checklist in `docs/specs/SPEC-384.md`
+- Claude Code agents, skills and rules (#439)
+- Settings panel: event mutes, ticker speed, location override; portrait layout and
+  severity chime (#247, #248)
+- Headline ticker, ISS arc, aurora zones and night lights
+- Visualization plugin registry, historical context and Past Echoes panel
+
+### Fixed
+
+- Built Electron main and preload failed under ESM (#480)
+- Express 5 SPA fallback crashed production startup (#428)
+
+### Changed
+
+- Major upgrades: vitest 5, vite 8 with electron-vite 6, Electron 44, three, dotenv 18,
+  jest-dom 7
+
 ### Security
+
+- Cleared high and critical `npm audit` findings, including a `tar` override to 8 (#524)
 
 - **Production dependency vulnerabilities fixed** (#416)
 
