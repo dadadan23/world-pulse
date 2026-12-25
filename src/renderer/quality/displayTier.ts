@@ -18,10 +18,10 @@ const SOFTWARE = /swiftshader|llvmpipe|software|basic render/i;
 const LOW_POWER = /videocore|v3d|mali|adreno.*\b[345]\d\d\b|intel.*\bhd graphics/i;
 const SHOWPIECE =
   /apple m\d+ (pro|max|ultra)|geforce (rtx|gtx 16[68]0|gtx 10[78]0)|radeon (rx [679]\d{3}|pro)/i;
-const CAPABLE = /apple (m\d|gpu)|iris|geforce|radeon|quadro|intel.*arc/i;
+const CAPABLE = /apple m\d|iris|geforce|radeon|quadro|intel.*arc/i;
 
 /**
- * Masked or unknown renderer strings fall back on the CPU: Recommended needs at least 8 logical
+ * Masked (including Safari's generic `Apple GPU`) or unknown renderer strings fall back on the CPU: Recommended needs at least 8 logical
  * cores and, where reported, 8 GB of memory. Anything less is treated as Floor, because starting
  * low on a fast machine only costs resolution while starting high on a slow one stutters.
  */
