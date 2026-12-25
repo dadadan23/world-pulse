@@ -43,3 +43,9 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
+    # codeql-action init/autobuild/analyze must stay on the same release, so
+    # they are grouped into a single PR.
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"

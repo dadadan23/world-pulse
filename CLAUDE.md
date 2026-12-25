@@ -8,16 +8,16 @@ World Pulse is a real-time information radiator that visualizes global events on
 
 ---
 
-## Project Status (as of 2026-10-24)
+## Project Status (as of 2026-12-24)
 
 | Area | Status | Notes |
 |---|---|---|
-| Phase 1, Phase 2, news/tickers, ambient settings, adaptive layout, severity alerting, Electron auto-update | Done | Epics #142/#143, #208, #226–#229 and all child stories closed. `DESIGN.md`/`PRODUCT.md` are the canonical design references. |
-| Next phase (#347–#350) | **Started** | Frame-budget spike #384 is done (PR #438, `docs/specs/SPEC-384.md`, tooling in `scripts/perf/`); 9 follow-up stories under #356: #431–#437, #448 (non-gating CI perf probe, architect review required) and #449 (profile control in settings, UX review). Everything else is open. See "Next Phase". |
-| Dependency upgrades (#417) | Mostly done | Merged: vitest 5 (#423), dotenv 18 (#426), three 0.186 (#430). **Open Dependabot PRs: 3** — #333 vite 8 (blocked: needs electron-vite 6; `manualChunks` fails under rolldown), #335 electron 44 (needs desktop smoke test), #336 TypeScript 7 (blocked: typescript-eslint peer range). Not yet PR'd: eslint 10, @vitejs/plugin-react 6, @testing-library/jest-dom 7. Use npm 11 for lockfiles. |
-| CI/CD | Green on main | Last main commits are dependency/build fixes (#421, #423, #426, #428 Express 5 SPA fallback, #430). |
-| AgentX state | Idle | `.agentx/state/agent-status.json` shows all agents idle. Always run `hook complete` when finishing work. |
-| `CHANGELOG.md` | Stale | Stops at v0.2.0 / PR #225; does not cover any epic shipped since. |
+| Phase 1, Phase 2, news/tickers, ambient settings, adaptive layout, severity alerting, Electron auto-update | Done | `DESIGN.md`/`PRODUCT.md` are the canonical design references. |
+| Next phase (#347-#350) | In progress | Done: #384 spike, #386 solar position, #433 perf doc. In review: PR #525 (Mode Deck #370-#374, sun #387, terminator #388). |
+| Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
+| `CHANGELOG.md` | Current | Unreleased section covers work since v0.2.0. |
+
+Suggested next: #385 (finish), #405/#406 lineage footer, #431 quality profile, #432 instanced markers, then #375-#383 deck extras. #434 needs the owner's Raspberry Pi 5.
 
 ## Next Phase (epics opened 2026-10-17; proposal: `docs/proposals/NEXT-PHASE-EPICS.md`)
 
@@ -42,7 +42,7 @@ World Pulse is a real-time information radiator that visualizes global events on
 
 ## Active Branches
 
-No feature PRs are open besides the Dependabot PRs above (#333, #335, #336). Before starting new work: run `git fetch --all`, check `.agentx/state/agent-status.json` for active agents on the same issue, and confirm the target issue is still open — the tracker and this file have both lagged behind reality before.
+Before starting new work: run `git fetch --all`, `gh pr list`, check `.agentx/state/agent-status.json` for active agents on the same issue, and confirm the target issue is still open.
 
 ## AgentX Knowledge Layer
 

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { geojsonPlugin } from './scripts/vite-plugins/geojson';
+import { geojsonPlugin } from './scripts/vite-plugins/geojson.ts';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -13,7 +13,7 @@ export default defineConfig({
     emptyOutDir: true,
     rolldownOptions: {
       input: {
-        main: path.resolve(__dirname, 'index.html'),
+        main: path.resolve(import.meta.dirname, 'index.html'),
       },
       output: {
         codeSplitting: {
@@ -34,9 +34,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@shared': path.resolve(__dirname, './src/shared'),
-      '@renderer': path.resolve(__dirname, './src/renderer'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@shared': path.resolve(import.meta.dirname, './src/shared'),
+      '@renderer': path.resolve(import.meta.dirname, './src/renderer'),
     },
     // Ensure a single Three.js instance is used across the entire build,
     // preventing "Multiple instances of Three.js" warnings at runtime.
