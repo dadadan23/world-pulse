@@ -57,7 +57,7 @@ export function Terminator({ sun, radius }: { sun: THREE.Vector3; radius: number
     <group>
       <lineSegments>
         <primitive attach="geometry" object={geometry} />
-        <lineBasicMaterial color="#FF8C42" transparent opacity={0.7} />
+        <lineBasicMaterial color="#FF8C42" transparent opacity={0.9} />
       </lineSegments>
       <mesh position={sun.clone().multiplyScalar(radius)}>
         <sphereGeometry args={[0.014, 12, 12]} />

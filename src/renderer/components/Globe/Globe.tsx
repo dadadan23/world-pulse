@@ -980,6 +980,8 @@ export function Globe() {
         {/* Lighting */}
         <ambientLight intensity={0.5} />
         <hemisphereLight args={['#102030', '#000000', 0.3]} />
+        {/* Dim viewer-side fill keeps the night side navy rather than flat grey */}
+        <directionalLight position={[5, 5, 5]} intensity={0.35} color={OB_COLORS.cyan} />
 
         <Stars reducedMotion={prefersReducedMotion} />
         <RotatingGlobe isPaused={isInteracting}>
