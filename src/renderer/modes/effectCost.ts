@@ -10,4 +10,4 @@ export type CostClass = 'none' | 'low' | 'medium' | 'high';
 export type LiteBehaviour = 'same' | 'reduced' | 'off';
 
 /** Degrade-ladder level that affects the mode. L0 means it is never auto-disabled. */
-export type LadderLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
+export type LadderLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6';

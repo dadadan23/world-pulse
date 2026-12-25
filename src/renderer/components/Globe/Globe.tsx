@@ -16,6 +16,7 @@ import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
 import { Terminator } from './Terminator';
 import { useSunDirection } from './sun';
 import { OB_COLORS } from './palette';
+import { useCanvasDpr } from '../../quality/useCanvasDpr';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { selectModeActive, useSettingsStore } from '../../store/useSettingsStore';
 import type { Event, ISSEvent, AuroraEvent } from '@shared/types';
@@ -967,6 +968,7 @@ function SunLitEarth({
 export function Globe() {
   const [isInteracting, setIsInteracting] = useState(false);
   const prefersReducedMotion = useReducedMotion();
+  const dpr = useCanvasDpr();
   const showTerminator = useSettingsStore(selectModeActive('terminator'));
   const showCityLabels = useSettingsStore(selectModeActive('cityLabels'));
   const showGraticule = useSettingsStore(selectModeActive('graticule'));
@@ -985,6 +987,7 @@ export function Globe() {
       onPointerUp={handlePointerUp}
     >
       <Canvas
+        dpr={dpr}
         camera={{ position: [0, 0.4, 2.6], fov: 45 }}
         style={{ background: 'transparent', width: '100%', height: '100%' }}
         gl={{ antialias: true, alpha: true }}
