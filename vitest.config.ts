@@ -1,16 +1,16 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { geojsonPlugin } from './scripts/vite-plugins/geojson';
+import { geojsonPlugin } from './scripts/vite-plugins/geojson.ts';
 
 export default defineConfig({
   plugins: [react(), geojsonPlugin()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@shared': path.resolve(__dirname, './src/shared'),
-      '@renderer': path.resolve(__dirname, './src/renderer'),
-      '@server': path.resolve(__dirname, './src/server'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@shared': path.resolve(import.meta.dirname, './src/shared'),
+      '@renderer': path.resolve(import.meta.dirname, './src/renderer'),
+      '@server': path.resolve(import.meta.dirname, './src/server'),
     },
     // Prevent "Multiple instances of Three.js" warnings in the test runner.
     dedupe: ['three'],

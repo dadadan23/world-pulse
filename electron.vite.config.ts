@@ -2,7 +2,7 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { geojsonPlugin } from './scripts/vite-plugins/geojson';
+import { geojsonPlugin } from './scripts/vite-plugins/geojson.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
