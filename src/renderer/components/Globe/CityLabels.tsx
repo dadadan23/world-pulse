@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { CITIES, type CityData } from './cityData';
 import { latLonToVector3 } from './projection';
 import { createTextTexture } from './textTexture';
@@ -19,6 +19,8 @@ function CityLabel({ city, isVisible }: CityLabelProps) {
 
   // Create text texture (memoized per city)
   const texture = useMemo(() => createTextTexture(city.name), [city.name]);
+  // Toggling the Cities mode unmounts labels, so free the GPU texture.
+  useEffect(() => () => texture.dispose(), [texture]);
 
   return (
     <sprite position={position} scale={[0.15, 0.06, 1]}>

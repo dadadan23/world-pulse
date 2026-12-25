@@ -16,7 +16,7 @@ export function ModeChip({ mode, active, tabIndex, onToggle, onFocus, ref }: Mod
     <button
       ref={ref}
       type="button"
-      className="ob-chip"
+      className="ob-panel ob-chip"
       data-tone={mode.tone}
       aria-pressed={active}
       aria-keyshortcuts={mode.hotkey}
@@ -25,14 +25,16 @@ export function ModeChip({ mode, active, tabIndex, onToggle, onFocus, ref }: Mod
       onClick={onToggle}
       onFocus={onFocus}
     >
-      <svg className="ob-chip-glyph" viewBox="0 0 24 24" aria-hidden="true">
-        <path d={mode.glyph} />
-      </svg>
-      <span className="ob-chip-name">{mode.label}</span>
-      <span className="ob-chip-meta" aria-hidden="true">
-        <kbd>{mode.hotkey}</kbd>
-        <i className="ob-chip-led" />
-        {active ? 'ON' : 'OFF'}
+      <span className="ob-panel-inner ob-chip-inner">
+        <svg className="ob-chip-glyph" viewBox="0 0 24 24" aria-hidden="true">
+          <path d={mode.glyph} />
+        </svg>
+        <span className="ob-chip-name">{mode.label}</span>
+        <span className="ob-chip-meta" aria-hidden="true">
+          <kbd>{mode.hotkey}</kbd>
+          <i className="ob-chip-led" />
+          <span className="ob-chip-state">{active ? 'ON' : 'OFF'}</span>
+        </span>
       </span>
     </button>
   );

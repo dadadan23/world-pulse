@@ -34,7 +34,7 @@ export function RightColumn({ isPortrait = false }: RightColumnProps) {
 
   return (
     <div
-      className="fixed right-5 top-[460px] z-10 w-[220px] overflow-y-auto"
+      className="fixed right-5 top-[460px] ob-side-column z-10 w-[220px] overflow-y-auto"
       style={{ maxHeight: 'calc(100vh - 460px - 70px)' }}
     >
       <div className="flex flex-col gap-3">

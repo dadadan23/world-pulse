@@ -17,8 +17,9 @@ describe('ModeDeck', () => {
   it('renders one chip per registered mode with its state', () => {
     render(<ModeDeck />);
     expect(screen.getAllByRole('button')).toHaveLength(MODES.length);
-    expect(chip('Terminator')).toHaveAttribute('aria-pressed', 'true');
-    expect(chip('Terminator')).toHaveTextContent('ON');
+    expect(chip('Terminator')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('Terminator')).toHaveTextContent('OFF');
+    expect(chip('Grid')).toHaveTextContent('ON');
   });
 
   it('toggles on click', async () => {
@@ -45,7 +46,7 @@ describe('ModeDeck', () => {
     fireEvent.keyDown(screen.getByLabelText('field'), { key: '1' });
     useAppStore.setState({ settingsOpen: true });
     fireEvent.keyDown(window, { key: '1' });
-    expect(chip('Terminator')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('Terminator')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('moves focus with arrow keys and keeps a single tab stop', async () => {
@@ -64,6 +65,6 @@ describe('ModeDeck', () => {
   it('toggles the focused chip with Enter', async () => {
     render(<ModeDeck />);
     await userEvent.keyboard('{ArrowRight}{Enter}');
-    expect(chip('Terminator')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('Terminator')).toHaveAttribute('aria-pressed', 'true');
   });
 });

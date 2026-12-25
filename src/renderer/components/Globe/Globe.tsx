@@ -13,22 +13,14 @@ import { CITIES } from './cityData';
 import { lonToGlobeRotationY, shortestAngleDiff } from './globeRotation';
 import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './issGroundTrack';
 import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
-import { Terminator, useSunDirection } from './Terminator';
+import { Terminator } from './Terminator';
+import { useSunDirection } from './sun';
+import { OB_COLORS } from './palette';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { selectModeActive, useSettingsStore } from '../../store/useSettingsStore';
 import type { Event, ISSEvent, AuroraEvent } from '@shared/types';
 
 const GLOBE_RADIUS = 1;
-
-// Oblivion color palette for 3D elements
-const OB_COLORS = {
-  cyan: '#00D4FF',
-  cyanDim: '#00D4FF',
-  amber: '#FF8C42',
-  danger: '#FF3D3D',
-  atmosphere: '#00D4FF',
-  stars: '#C8E6F0',
-};
 
 const ATMOSPHERE_VERTEX_SHADER = `
 varying float vFresnel;
@@ -101,21 +93,17 @@ function AtmosphereLayer({
           uPower: { value: power },
           uIntensity: { value: intensity },
           uPulseAmplitude: { value: reducedMotion ? 0 : 0.05 },
-          uSunDirection: { value: new THREE.Vector3() },
+          uSunDirection: { value: sun },
           uTime: { value: 0 },
         },
       }),
-    [opacity, power, intensity, reducedMotion]
+    [opacity, power, intensity, reducedMotion, sun]
   );
 
   useEffect(() => {
     materialRef.current = material;
     return () => material.dispose();
   }, [material]);
-
-  useEffect(() => {
-    material.uniforms.uSunDirection.value.copy(sun);
-  }, [material, sun]);
 
   useFrame((state) => {
     if (!materialRef.current) return;
@@ -906,17 +894,13 @@ function NightLights({ sun }: { sun: THREE.Vector3 }) {
         fragmentShader: CITY_LIGHT_FRAGMENT_SHADER,
         uniforms: {
           uColor: { value: new THREE.Color(OB_COLORS.amber) },
-          uSunDirection: { value: new THREE.Vector3() },
+          uSunDirection: { value: sun },
         },
       }),
-    []
+    [sun]
   );
 
   useEffect(() => () => material.dispose(), [material]);
-
-  useEffect(() => {
-    material.uniforms.uSunDirection.value.copy(sun);
-  }, [material, sun]);
 
   return (
     <points>
@@ -950,11 +934,39 @@ function CityLabelsWithTracking() {
   );
 }
 
+/** Everything lit by the sun. Lives inside the rotating group, so day stays on geography. */
+function SunLitEarth({
+  reducedMotion,
+  showGraticule,
+  showTerminator,
+}: {
+  reducedMotion: boolean;
+  showGraticule: boolean;
+  showTerminator: boolean;
+}) {
+  const sun = useSunDirection();
+  const lightRef = useRef<THREE.DirectionalLight>(null);
+
+  useFrame(() => {
+    lightRef.current?.position.copy(sun).multiplyScalar(5);
+  });
+
+  return (
+    <>
+      <directionalLight ref={lightRef} intensity={0.8} color={OB_COLORS.cyan} />
+      <EarthSphere />
+      <NightLights sun={sun} />
+      {showGraticule && <Graticule />}
+      {showTerminator && <Terminator sun={sun} radius={GLOBE_RADIUS * 1.004} />}
+      <Atmosphere reducedMotion={reducedMotion} sun={sun} />
+    </>
+  );
+}
+
 /** Main Globe component - fills its container (100vw x 100vh from Dashboard) */
 export function Globe() {
   const [isInteracting, setIsInteracting] = useState(false);
   const prefersReducedMotion = useReducedMotion();
-  const sun = useSunDirection();
   const showTerminator = useSettingsStore(selectModeActive('terminator'));
   const showCityLabels = useSettingsStore(selectModeActive('cityLabels'));
   const showGraticule = useSettingsStore(selectModeActive('graticule'));
@@ -985,17 +997,11 @@ export function Globe() {
 
         <Stars reducedMotion={prefersReducedMotion} />
         <RotatingGlobe isPaused={isInteracting}>
-          {/* Inside the rotating group so the day side stays fixed to geography */}
-          <directionalLight
-            position={[sun.x * 5, sun.y * 5, sun.z * 5]}
-            intensity={0.8}
-            color={OB_COLORS.cyan}
+          <SunLitEarth
+            reducedMotion={prefersReducedMotion}
+            showGraticule={showGraticule}
+            showTerminator={showTerminator}
           />
-          <EarthSphere />
-          <NightLights sun={sun} />
-          {showGraticule && <Graticule />}
-          {showTerminator && <Terminator sun={sun} radius={GLOBE_RADIUS * 1.004} />}
-          <Atmosphere reducedMotion={prefersReducedMotion} sun={sun} />
           <HomeBeacon />
           <EventMarkers reducedMotion={prefersReducedMotion} />
           {showIssTrack && <IssOrbitArcLayer />}

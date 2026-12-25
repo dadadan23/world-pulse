@@ -1,10 +1,26 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { createTextTexture } from './textTexture';
 import { render } from '@testing-library/react';
 import { Canvas } from '@react-three/fiber';
 import { CityLabels } from './CityLabels';
 import { CITIES, getCitiesByTier, getCitiesUpToTier } from './cityData';
 
+vi.mock('./textTexture', () => ({
+  createTextTexture: vi.fn(() => ({ dispose: vi.fn() })),
+}));
+
 describe('CityLabels', () => {
+  it('disposes label textures when unmounted', () => {
+    // Rendered outside a Canvas so the effects run under jsdom; the three.js tags are inert.
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { unmount } = render(<CityLabels cameraDistance={2.4} featuredEventLocation={null} />);
+    const textures = vi.mocked(createTextTexture).mock.results.map((r) => r.value);
+    expect(textures).toHaveLength(CITIES.length);
+    unmount();
+    for (const texture of textures) expect(texture.dispose).toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it('should render without errors', () => {
     const { container } = render(
       <Canvas>

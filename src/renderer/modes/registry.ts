@@ -29,7 +29,7 @@ export const MODES = [
     glyph: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 3v18 M12 7h6 M12 12h9 M12 17h6',
     hotkey: '1',
     tone: 'default',
-    defaultOn: true,
+    defaultOn: false,
     costClass: 'low',
     liteBehaviour: 'same',
     ladderLevel: 'L0',

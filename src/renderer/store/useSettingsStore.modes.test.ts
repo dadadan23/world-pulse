@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sanitizeModeOverrides, selectModeActive, useSettingsStore } from './useSettingsStore';
 
-const isOn = () => selectModeActive('terminator')(useSettingsStore.getState());
+const isOn = () => selectModeActive('graticule')(useSettingsStore.getState());
 
 describe('useSettingsStore modes', () => {
   beforeEach(() => {
@@ -13,10 +13,14 @@ describe('useSettingsStore modes', () => {
     expect(isOn()).toBe(true);
   });
 
+  it('keeps the terminator off by default', () => {
+    expect(selectModeActive('terminator')(useSettingsStore.getState())).toBe(false);
+  });
+
   it('toggles and persists a mode', () => {
-    useSettingsStore.getState().toggleMode('terminator');
+    useSettingsStore.getState().toggleMode('graticule');
     expect(isOn()).toBe(false);
-    expect(localStorage.getItem('world-pulse-settings')).toContain('"terminator":false');
+    expect(localStorage.getItem('world-pulse-settings')).toContain('"graticule":false');
   });
 
   it('restores persisted choices and drops unknown ids', async () => {

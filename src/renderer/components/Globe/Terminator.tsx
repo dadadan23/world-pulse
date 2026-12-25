@@ -1,26 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { getSolarPosition } from '../../utils/solarPosition';
+import { OB_COLORS } from './palette';
 
-const SUN_UPDATE_MS = 60_000;
 const SEGMENTS = 180;
-
-function currentSunDirection(): THREE.Vector3 {
-  const { x, y, z } = getSolarPosition().direction;
-  return new THREE.Vector3(x, y, z);
-}
-
-/** Direction to the sun in globe space, refreshed once a minute. */
-export function useSunDirection(): THREE.Vector3 {
-  const [direction, setDirection] = useState(currentSunDirection);
-
-  useEffect(() => {
-    const timer = setInterval(() => setDirection(currentSunDirection()), SUN_UPDATE_MS);
-    return () => clearInterval(timer);
-  }, []);
-
-  return direction;
-}
+/** The circle is built around this axis, then turned to face the sun. */
+const BASE_SUN = new THREE.Vector3(0, 0, 1);
 
 /** Dashed great circle 90 degrees from the sun, as line-segment vertex pairs. */
 export function buildTerminatorPositions(sun: THREE.Vector3, radius: number): Float32Array {
@@ -43,25 +29,47 @@ export function buildTerminatorPositions(sun: THREE.Vector3, radius: number): Fl
   return new Float32Array(positions);
 }
 
-/** Day/night boundary line plus a marker where the sun is overhead. */
+/** Day/night boundary line plus a labeled marker where the sun is overhead. */
 export function Terminator({ sun, radius }: { sun: THREE.Vector3; radius: number }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const markerRef = useRef<THREE.Mesh>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
+  const world = useMemo(() => new THREE.Vector3(), []);
+
   const geometry = useMemo(() => {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(buildTerminatorPositions(sun, radius), 3));
+    g.setAttribute(
+      'position',
+      new THREE.BufferAttribute(buildTerminatorPositions(BASE_SUN, radius), 3)
+    );
     return g;
-  }, [sun, radius]);
+  }, [radius]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
 
+  useFrame(({ camera }) => {
+    groupRef.current?.quaternion.setFromUnitVectors(BASE_SUN, sun);
+    if (!markerRef.current || !labelRef.current) return;
+    // DOM labels are not depth tested, so hide this one when the marker is over the horizon.
+    markerRef.current.getWorldPosition(world);
+    const facing = world.dot(camera.position) > radius * radius;
+    labelRef.current.style.visibility = facing ? 'visible' : 'hidden';
+  });
+
   return (
-    <group>
+    <group ref={groupRef}>
       <lineSegments>
         <primitive attach="geometry" object={geometry} />
-        <lineBasicMaterial color="#FF8C42" transparent opacity={0.9} />
+        <lineBasicMaterial color={OB_COLORS.amber} transparent opacity={0.9} />
       </lineSegments>
-      <mesh position={sun.clone().multiplyScalar(radius)}>
+      <mesh ref={markerRef} position={[0, 0, radius]}>
         <sphereGeometry args={[0.014, 12, 12]} />
-        <meshBasicMaterial color="#FF8C42" />
+        <meshBasicMaterial color={OB_COLORS.amber} />
+        <Html center zIndexRange={[5, 3]} style={{ pointerEvents: 'none' }}>
+          <div ref={labelRef} className="ob-label ob-globe-label">
+            Subsolar
+          </div>
+        </Html>
       </mesh>
     </group>
   );

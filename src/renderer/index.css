@@ -911,11 +911,7 @@ body {
 
 .ob-chip {
   pointer-events: auto;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 6px;
-  align-items: center;
-  padding: 6px 8px;
+  padding: 0;
   text-align: left;
   font-family: var(--ob-font-mono);
   color: var(--ob-text-primary);
@@ -940,6 +936,14 @@ body {
   outline-offset: 2px;
 }
 
+.ob-chip-inner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+}
+
 .ob-chip-glyph {
   grid-row: 1 / 3;
   width: 22px;
@@ -959,7 +963,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   color: var(--ob-text-dim);
 }
 
@@ -999,5 +1003,30 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ob-chip {
     transition: none;
+  }
+}
+
+/* Labels attached to points on the globe */
+.ob-globe-label {
+  transform: translateY(-1.1rem);
+  white-space: nowrap;
+  color: var(--ob-accent-amber);
+}
+
+/* Narrow landscape windows: the side columns leave no room between them, so the deck
+   takes the full width with icon-only chips and the columns stop above it. */
+@media (orientation: landscape) and (max-width: 900px) {
+  .ob-deck {
+    left: 20px;
+    right: 20px;
+  }
+
+  .ob-chip-name,
+  .ob-chip-state {
+    display: none;
+  }
+
+  .ob-side-column {
+    bottom: 100px;
   }
 }
