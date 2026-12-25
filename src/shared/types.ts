@@ -236,6 +236,8 @@ export interface CollectorHealth {
   isEnabled: boolean;
   qualityTier: QualityTier;
   intervalMs: number;
+  /** Longest normal gap between successful updates; 0 when the source is unconfigured. */
+  expectedLatencyMs: number;
   isStale: boolean;
 }
 

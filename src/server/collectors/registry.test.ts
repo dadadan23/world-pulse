@@ -17,6 +17,7 @@ function makeEvent(overrides: Partial<Event> = {}): Event {
 }
 
 class StubCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 3000;
   readonly events: Event[];
   constructor(events: Event[] = [], interval = 1000) {
     super('stub', 'earthquake', interval);

@@ -36,6 +36,7 @@ interface USGSFeatureLike {
 }
 
 export class EarthquakeCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 15 * 60 * 1000; // three missed 5 min polls
   public readonly qualityTier: QualityTier = 'primary';
   private readonly apiUrl = 'https://earthquake.usgs.gov/fdsnws/event/1/query';
   private readonly minMagnitude = 2.5; // Only show significant quakes

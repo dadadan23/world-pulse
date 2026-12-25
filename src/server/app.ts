@@ -35,7 +35,8 @@ function toCollectorHealth(collector: BaseCollector): CollectorHealth {
     status = 'healthy';
   }
   const intervalMs = collector.interval;
-  const isStale = raw.lastFetch > 0 && Date.now() - raw.lastFetch > intervalMs * 3;
+  const { expectedLatencyMs } = collector;
+  const isStale = raw.lastFetch > 0 && Date.now() - raw.lastFetch > expectedLatencyMs;
   return {
     name: raw.name,
     status,
@@ -44,6 +45,7 @@ function toCollectorHealth(collector: BaseCollector): CollectorHealth {
     isEnabled: raw.enabled,
     qualityTier: collector.qualityTier,
     intervalMs,
+    expectedLatencyMs,
     isStale,
   };
 }
@@ -136,6 +138,7 @@ export function createApp(options?: { corsOrigin?: string; rendererDist?: string
       isEnabled: false,
       qualityTier: m.qualityTier,
       intervalMs: 0,
+      expectedLatencyMs: 0,
       isStale: false,
     }));
     const allHealth = [...collectorHealth, ...unconfigured];

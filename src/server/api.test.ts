@@ -225,6 +225,7 @@ describe('Server API', () => {
 
   describe('GET /api/status CollectorHealth contract', () => {
     class FakeCollector extends BaseCollector {
+      public readonly expectedLatencyMs: number = 3000;
       async fetch(): Promise<Event[]> {
         return [];
       }
@@ -255,8 +256,28 @@ describe('Server API', () => {
         isEnabled: true,
         qualityTier: 'supplementary',
         intervalMs: 60000,
+        expectedLatencyMs: 3000,
         isStale: false,
       });
+    });
+
+    it.each([
+      ['expected-slow: past three polls but within the declared latency', 4 * 60_000, false],
+      ['stale: past the declared latency', 3 * 60 * 60_000 + 1, true],
+    ])('%s', async (_label, age, isStale) => {
+      class SlowCollector extends FakeCollector {
+        public readonly expectedLatencyMs = 3 * 60 * 60_000;
+      }
+      const { app: expressApp, setCollectors } = setup();
+      const collector = new SlowCollector('fires', 'earthquake', 60_000);
+      const fetchedAt = Date.now();
+      await collector.pollNow(() => {});
+      setCollectors([collector]);
+      const now = vi.spyOn(Date, 'now').mockReturnValue(fetchedAt + age);
+
+      const res = await request(expressApp).get('/api/status');
+      now.mockRestore();
+      expect(res.body.collectors[0].isStale).toBe(isStale);
     });
 
     it('should report degraded overall status when a primary collector is disabled', async () => {

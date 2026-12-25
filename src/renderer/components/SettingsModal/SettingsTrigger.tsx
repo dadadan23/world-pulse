@@ -9,7 +9,7 @@ export function SettingsTrigger() {
   const setSettingsOpen = useAppStore((state) => state.setSettingsOpen);
 
   return (
-    <div className="fixed top-5 right-[236px] z-20">
+    <div className="fixed top-5 right-[256px] z-20">
       <button
         onClick={() => setSettingsOpen(!settingsOpen)}
         aria-label="Settings"

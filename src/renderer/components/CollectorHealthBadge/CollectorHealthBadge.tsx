@@ -1,11 +1,14 @@
 import type { CollectorHealthStatus } from '@shared/types';
 import StatusBadge from '../StatusBadge/StatusBadge';
+import { formatAge } from '../../utils/time';
 
 type Props = {
   name: string;
   status: CollectorHealthStatus;
   errorCount?: number;
   isStale?: boolean;
+  /** When given, the row shows how long ago the source last updated (`null` = never). */
+  lastFetchAt?: number | null;
 };
 
 const DOT_CLASSES: Record<CollectorHealthStatus, string> = {
@@ -29,7 +32,7 @@ const STATUS_LABELS: Record<CollectorHealthStatus, string> = {
   unconfigured: 'KEY MISSING',
 };
 
-export function CollectorHealthBadge({ name, status, errorCount, isStale }: Props) {
+export function CollectorHealthBadge({ name, status, errorCount, isStale, lastFetchAt }: Props) {
   const title =
     errorCount != null && errorCount > 0
       ? `${errorCount} error${errorCount !== 1 ? 's' : ''}`
@@ -41,9 +44,21 @@ export function CollectorHealthBadge({ name, status, errorCount, isStale }: Prop
   const label = showStale ? 'STALE' : STATUS_LABELS[status];
 
   return (
-    <div className="flex items-center justify-between w-full" title={title}>
-      <span className="ob-label text-ob-text">{name.toUpperCase()}</span>
-      <div className="flex items-center gap-1.5">
+    <div className="flex items-center justify-between gap-1.5 w-full" title={title}>
+      <span className="ob-label ob-source-name text-ob-text min-w-0 flex-1">
+        {name.toUpperCase()}
+      </span>
+      {lastFetchAt !== undefined && status !== 'unconfigured' && (
+        <span
+          className="ob-label ob-lineage-age text-ob-text-dim tabular-nums"
+          aria-label={
+            lastFetchAt === null ? 'never updated' : `updated ${formatAge(lastFetchAt)} ago`
+          }
+        >
+          {formatAge(lastFetchAt)}
+        </span>
+      )}
+      <div className="flex items-center gap-1.5 shrink-0">
         <div className={`w-1.5 h-1.5 rounded-full ${dotClass}`} />
         <StatusBadge state={badgeState}>{label}</StatusBadge>
       </div>

@@ -35,6 +35,7 @@ interface WhereTheISSResponse {
 }
 
 export class ISSCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 30 * 1000; // position moves fast: three missed 10 s polls
   private readonly openNotifyUrl = 'http://api.open-notify.org/iss-now.json';
   private readonly whereTheISSUrl = 'https://api.wheretheiss.at/v1/satellites/25544';
 

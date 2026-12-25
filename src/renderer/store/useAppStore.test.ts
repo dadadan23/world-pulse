@@ -218,6 +218,7 @@ describe('useAppStore', () => {
             isEnabled: true,
             qualityTier: 'supplementary' as const,
             intervalMs: 60_000,
+            expectedLatencyMs: 15 * 60 * 1000,
             isStale: false,
           },
         ],

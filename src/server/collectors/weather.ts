@@ -22,6 +22,7 @@ interface IPGeoResponse {
 }
 
 export class WeatherCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 45 * 60 * 1000; // three missed 15 min polls
   private readonly ipGeoUrl = 'https://ipapi.co/json/';
   /** IP-geolocated fallback, used only while no location override is set. */
   private ipCachedLocation: { lat: number; lon: number; name: string } | null = null;

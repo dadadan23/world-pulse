@@ -16,6 +16,7 @@ function makeCollector(overrides: Partial<CollectorHealth> = {}): CollectorHealt
     isEnabled: true,
     qualityTier: 'primary',
     intervalMs: 5 * 60 * 1000,
+    expectedLatencyMs: 15 * 60 * 1000,
     isStale: false,
     ...overrides,
   };

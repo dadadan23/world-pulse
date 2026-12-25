@@ -45,6 +45,7 @@ interface NeoWsResponse {
 }
 
 export class AsteroidCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 90 * 60 * 1000; // three missed 30 min polls
   private readonly apiUrl = 'https://api.nasa.gov/neo/rest/v1/feed';
   private readonly apiKey = process.env.NASA_API_KEY || 'DEMO_KEY';
 

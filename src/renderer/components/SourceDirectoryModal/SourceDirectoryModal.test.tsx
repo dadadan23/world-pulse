@@ -17,6 +17,7 @@ function makeCollector(name: string, status: CollectorHealth['status']): Collect
     isEnabled: status !== 'disabled',
     qualityTier: 'primary',
     intervalMs: 5 * 60 * 1000,
+    expectedLatencyMs: 15 * 60 * 1000,
     isStale: false,
   };
 }

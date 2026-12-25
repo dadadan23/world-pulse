@@ -17,6 +17,7 @@ interface KpIndexEntry {
 }
 
 export class AuroraCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 15 * 60 * 1000; // three missed 5 min polls
   // NOAA planetary K-index (Kp) - measures geomagnetic storm intensity
   private readonly kpUrl = 'https://services.swpc.noaa.gov/json/planetary_k_index_1m.json';
 

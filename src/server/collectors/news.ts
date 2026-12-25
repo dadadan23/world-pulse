@@ -29,6 +29,7 @@ interface IPGeoResponse {
 }
 
 export class NewsCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 45 * 60 * 1000; // three missed 15 min polls
   private readonly apiUrl = 'https://newsapi.org/v2/top-headlines';
   private readonly ipGeoUrl = 'https://ipapi.co/json/';
   /** IP-geolocated fallback, used only while no override country code is set. */

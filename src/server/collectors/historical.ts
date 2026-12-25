@@ -47,6 +47,7 @@ function contextToEvent(ctx: HistoricalContext): HistoricalEvent {
  * safeguard so BaseCollector's timer infrastructure stays satisfied.
  */
 export class HistoricalCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 3 * 24 * 60 * 60 * 1000; // bundled dataset, refreshed daily
   public readonly qualityTier: QualityTier = 'supplementary';
   private cached: HistoricalEvent[] | null = null;
 
