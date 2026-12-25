@@ -1,5 +1,5 @@
 import { useRef, useMemo, useState, useCallback, useEffect } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useAppStore } from '../../store/useAppStore';
@@ -14,6 +14,8 @@ import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './is
 import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
 import { Terminator } from './Terminator';
 import { EventMarkers } from './EventMarkers';
+import { Callout, type CalloutHandle } from '../Callout/Callout';
+import { CalloutAnchor } from './CalloutAnchor';
 import { GlobeFrameLoop } from './GlobeFrameLoop';
 import { useSunDirection } from './sun';
 import { OB_COLORS } from './palette';
@@ -681,23 +683,6 @@ function NightLights({ sun }: { sun: THREE.Vector3 }) {
   );
 }
 
-/** Track camera distance and render city labels */
-function CityLabelsWithTracking() {
-  const featuredEvent = useAppStore((state) => state.featuredEvent);
-  const { camera } = useThree();
-  const [cameraDistance, setCameraDistance] = useState(2.4);
-
-  // Track camera distance from origin on each frame
-  useFrame(() => {
-    const distance = camera.position.length();
-    setCameraDistance(distance);
-  });
-
-  return (
-    <CityLabels cameraDistance={cameraDistance} featuredEventLocation={featuredEvent?.location} />
-  );
-}
-
 /** Everything lit by the sun. Lives inside the rotating group, so day stays on geography. */
 function SunLitEarth({
   reducedMotion,
@@ -737,6 +722,9 @@ export function Globe() {
   const showGraticule = useSettingsStore(selectModeActive('graticule'));
   const showIssTrack = useSettingsStore(selectModeActive('issTrack'));
   const showAurora = useSettingsStore(selectModeActive('aurora'));
+  const showCallouts = useSettingsStore(selectModeActive('callouts'));
+  const featuredLocation = useAppStore((state) => state.featuredEvent?.location);
+  const calloutRef = useRef<CalloutHandle>(null);
 
   const handlePointerDown = useCallback(() => setIsInteracting(true), []);
   const handlePointerUp = useCallback(() => {
@@ -774,7 +762,8 @@ export function Globe() {
           <EventMarkers radius={GLOBE_RADIUS} reducedMotion={prefersReducedMotion} />
           {showIssTrack && <IssOrbitArcLayer reducedMotion={prefersReducedMotion} />}
           {showAurora && <AuroraZones reducedMotion={prefersReducedMotion} />}
-          {showCityLabels && <CityLabelsWithTracking />}
+          {showCityLabels && <CityLabels featuredEventLocation={featuredLocation} />}
+          {showCallouts && <CalloutAnchor target={calloutRef} radius={GLOBE_RADIUS} />}
         </RotatingGlobe>
         <GlobeFrameLoop onDemand={prefersReducedMotion} />
         <OrbitControls
@@ -786,6 +775,7 @@ export function Globe() {
           zoomSpeed={0.6}
         />
       </Canvas>
+      {showCallouts && <Callout ref={calloutRef} />}
     </div>
   );
 }

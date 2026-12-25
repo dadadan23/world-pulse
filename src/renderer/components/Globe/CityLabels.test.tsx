@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createTextTexture } from './textTexture';
 import { render } from '@testing-library/react';
-import { Canvas } from '@react-three/fiber';
-import { CityLabels } from './CityLabels';
+import * as THREE from 'three';
+import { CityLabelSprites, updateCityVisibility } from './CityLabels';
 import { CITIES, getCitiesByTier, getCitiesUpToTier } from './cityData';
 
 vi.mock('./textTexture', () => ({
@@ -13,7 +13,7 @@ describe('CityLabels', () => {
   it('disposes label textures when unmounted', () => {
     // Rendered outside a Canvas so the effects run under jsdom; the three.js tags are inert.
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { unmount } = render(<CityLabels cameraDistance={2.4} featuredEventLocation={null} />);
+    const { unmount } = render(<CityLabelSprites />);
     const textures = vi.mocked(createTextTexture).mock.results.map((r) => r.value);
     expect(textures).toHaveLength(CITIES.length);
     unmount();
@@ -21,40 +21,22 @@ describe('CityLabels', () => {
     errors.mockRestore();
   });
 
-  it('should render without errors', () => {
-    const { container } = render(
-      <Canvas>
-        <CityLabels cameraDistance={2.4} featuredEventLocation={null} />
-      </Canvas>
-    );
-    expect(container).toBeTruthy();
-  });
+  it('shows labels by tier and distance to the featured event', () => {
+    const labels = CITIES.map((city) => {
+      const label = new THREE.Object3D();
+      label.userData.city = city;
+      return label;
+    });
+    const shown = () => labels.filter((l) => l.visible).length;
 
-  it('should render tier 2 cities when zoomed in (camera distance < 3.5)', () => {
-    const { container } = render(
-      <Canvas>
-        <CityLabels cameraDistance={2.0} featuredEventLocation={null} />
-      </Canvas>
-    );
-    expect(container).toBeTruthy();
-  });
-
-  it('should render tier 3 cities near a featured event', () => {
-    const { container } = render(
-      <Canvas>
-        <CityLabels cameraDistance={5} featuredEventLocation={{ lat: 40.71, lon: -74.01 }} />
-      </Canvas>
-    );
-    expect(container).toBeTruthy();
-  });
-
-  it('should not show tier 3 cities far from a featured event', () => {
-    const { container } = render(
-      <Canvas>
-        <CityLabels cameraDistance={5} featuredEventLocation={{ lat: 89, lon: 179 }} />
-      </Canvas>
-    );
-    expect(container).toBeTruthy();
+    updateCityVisibility(labels, 5, null);
+    expect(shown()).toBe(10);
+    updateCityVisibility(labels, 2.4, null);
+    expect(shown()).toBe(30);
+    updateCityVisibility(labels, 5, { lat: 40.71, lon: -74.01 });
+    expect(shown()).toBeGreaterThan(10);
+    updateCityVisibility(labels, 5, { lat: 89, lon: 179 });
+    expect(shown()).toBe(10);
   });
 
   it('should show tier 1 cities when not zoomed', () => {

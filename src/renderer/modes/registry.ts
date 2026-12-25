@@ -80,6 +80,17 @@ export const MODES = [
     liteBehaviour: 'same',
     ladderLevel: 'L0',
   },
+  {
+    id: 'callouts',
+    label: 'Callouts',
+    glyph: 'M4 20l6-8h10 M10 4h10v8 M10 4v8 M4 20h.01',
+    hotkey: '6',
+    tone: 'default',
+    defaultOn: false,
+    costClass: 'low',
+    liteBehaviour: 'reduced',
+    ladderLevel: 'L0',
+  },
 ] as const satisfies readonly ModeDefinition[];
 
 export type ModeId = (typeof MODES)[number]['id'];

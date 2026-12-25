@@ -3,16 +3,17 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useAppStore } from '../../store/useAppStore';
 import { useVisibleEvents } from '../../hooks/useVisibleEvents';
+import { selectLadderLevel, useSettingsStore } from '../../store/useSettingsStore';
+import { atLeast } from '../../quality/qualityProfile';
 import {
   MARKER_SIZE,
   MAX_MARKERS,
   buildMarkerInstances,
-  hasPulseRing,
   markerFrame,
+  planPulseRings,
   pulseRingFrame,
   ringFrame,
   type InstanceFrame,
-  type MarkerInstance,
 } from './markerInstances';
 
 // three.js has per-instance transforms but no per-instance opacity, hence the
@@ -80,11 +81,11 @@ function writeInstance(
   index: number,
   position: THREE.Vector3,
   orientation: THREE.Quaternion,
-  marker: MarkerInstance
+  color: THREE.Color
 ) {
   matrix.compose(position, orientation, scale.setScalar(frame.scale));
   layer.mesh.setMatrixAt(index, matrix);
-  layer.color.setXYZ(index, marker.color.r, marker.color.g, marker.color.b);
+  layer.color.setXYZ(index, color.r, color.g, color.b);
   layer.opacity.setX(index, frame.opacity);
 }
 
@@ -118,6 +119,13 @@ export function EventMarkers({
     [events, featuredEvent?.id, radius]
   );
 
+  // From L3 the quality ladder holds the pulse rings still.
+  const degraded = useSettingsStore((state) => atLeast(selectLadderLevel(state), 'L3'));
+  const pulseRings = useMemo(
+    () => planPulseRings(instances, { reducedMotion, degraded }),
+    [instances, reducedMotion, degraded]
+  );
+
   const layers = useMemo(
     () => ({
       markers: createLayer(new THREE.SphereGeometry(MARKER_SIZE, 12, 12), false),
@@ -149,7 +157,6 @@ export function EventMarkers({
 
   useFrame(({ clock }) => {
     const time = clock.elapsedTime;
-    let pulses = 0;
     for (let i = 0; i < instances.length; i++) {
       const marker = instances[i];
       let spawned = spawnTimes.current.get(marker.event.id);
@@ -159,19 +166,20 @@ export function EventMarkers({
       }
 
       markerFrame(frame, marker.isFeatured, time, time - spawned, reducedMotion);
-      writeInstance(layers.markers, i, marker.markerPosition, NO_ROTATION, marker);
+      writeInstance(layers.markers, i, marker.markerPosition, NO_ROTATION, marker.color);
 
       ringFrame(frame, marker.isFeatured, time, reducedMotion);
-      writeInstance(layers.rings, i, marker.ringPosition, marker.orientation, marker);
-
-      if (hasPulseRing(marker.event, marker.isFeatured)) {
-        pulseRingFrame(frame, time, reducedMotion);
-        writeInstance(layers.pulses, pulses++, marker.pulsePosition, marker.orientation, marker);
-      }
+      writeInstance(layers.rings, i, marker.ringPosition, marker.orientation, marker.color);
+    }
+    for (let i = 0; i < pulseRings.length; i++) {
+      const ring = pulseRings[i];
+      const { pulsePosition, orientation } = ring.marker;
+      pulseRingFrame(frame, ring, time, reducedMotion || degraded);
+      writeInstance(layers.pulses, i, pulsePosition, orientation, ring.color);
     }
     commit(layers.markers, instances.length);
     commit(layers.rings, instances.length);
-    commit(layers.pulses, pulses);
+    commit(layers.pulses, pulseRings.length);
   });
 
   // Only the dots are clickable, as before.

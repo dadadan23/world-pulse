@@ -65,6 +65,9 @@ export default [
             // Three.js material props used in react-three-fiber JSX
             'depthTest',
             'sizeAttenuation',
+            // Object3D props set on sprites and groups
+            'visible',
+            'userData',
           ],
         },
       ],
