@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Event history: the server keeps 90 days of earthquake, aurora and volcano observations in
+  SQLite, ready for baselines (#534)
 - Callouts mode (key 6): a leader line and readout for the featured event (#389, #390)
 - Pulse rings scale in number and reach with severity, capped for performance (#391, #392)
 - Mode Deck: toggle Terminator, Cities, Grid, ISS Track and Aurora from the screen,

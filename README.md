@@ -24,7 +24,7 @@ All visualized on a 3D globe with supporting dashboards.
 ## Quick Start
 
 **Prerequisites:**
-- Node.js 20+ LTS
+- Node.js 24 LTS
 - npm or pnpm
 - macOS/Windows/Linux
 
@@ -69,6 +69,30 @@ NASA_API_KEY=your_key_here
 SPOTIFY_CLIENT_ID=your_id_here
 SPOTIFY_CLIENT_SECRET=your_secret_here
 ```
+
+---
+
+## Event History
+
+The server keeps 90 days of earthquake, aurora and volcano observations in a small SQLite file.
+The app works without it: if the file cannot be used, `/health` reports `"history": "unavailable"`.
+
+| Build | Location |
+|---|---|
+| Desktop (installed) | `world-pulse.db` in the app's per-user data folder |
+| Web / development | `./data/world-pulse.db` |
+| Docker | `/app/data/world-pulse.db` |
+
+Set `DB_PATH` to use another location. Keep it on a local disk rather than a network share, and run
+only one server per file.
+
+With Docker, mount a volume or the history is lost when the container is replaced:
+
+```bash
+docker run -p 3000:3000 -v world-pulse-data:/app/data ghcr.io/dadadan23/world-pulse:latest
+```
+
+A bind-mounted host folder must be writable by the image's `node` user (uid 1000).
 
 ---
 
@@ -142,7 +166,7 @@ See [SPEC.md](./SPEC.md) for detailed milestones.
 - **Frontend:** React + Three.js + Tailwind CSS
 - **Backend:** Node.js + Express + Socket.io
 - **Desktop:** Electron
-- **Database:** SQLite
+- **Database:** SQLite (built into Node.js)
 - **Testing:** Vitest + Playwright
 - **Language:** TypeScript
 

@@ -49,6 +49,19 @@ describe('Server API', () => {
     });
   });
 
+  describe('GET /health history field', () => {
+    it('reports history without changing the overall status', async () => {
+      const down = await request(setup().app).get('/health');
+      expect(down.body).toMatchObject({ status: 'ok', history: 'unavailable' });
+      app.httpServer.close();
+      app.io.close();
+
+      app = createApp({ corsOrigin: '*', historyStatus: () => 'ok' });
+      const up = await request(app.app).get('/health');
+      expect(up.body).toMatchObject({ status: 'ok', history: 'ok' });
+    });
+  });
+
   describe('GET /api/status', () => {
     it('should return ready status', async () => {
       const { app: expressApp } = setup();

@@ -192,6 +192,7 @@ world-pulse/
 │   │   └── index.css      # Oblivion design system
 │   ├── server/            # Node.js backend (Express + Socket.io)
 │   │   ├── collectors/    # Data source plugins (extend BaseCollector)
+│   │   ├── history/       # Event history store (SQLite, optional at runtime)
 │   │   ├── app.ts         # Express app, routes, Socket.io setup
 │   │   └── index.ts       # Server entry point
 │   ├── shared/            # TypeScript types shared across layers
@@ -222,7 +223,7 @@ world-pulse/
 | Styling | Tailwind CSS 3 + custom "Oblivion" CSS (dark navy/cyan/amber) |
 | State | Zustand |
 | Backend | Express 4, Socket.io |
-| Database | SQLite (via sqlite3 npm package) |
+| Database | SQLite (Node's built-in `node:sqlite`; see `docs/adr/ADR-534.md`) |
 | Language | TypeScript 5 (strict mode) |
 | Build | Vite 6 (frontend), esbuild (backend bundle), electron-vite (desktop main/preload) |
 | Desktop | Electron |
@@ -312,7 +313,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `SPOTIFY_CLIENT_SECRET` | No | Spotify integration |
 | `NODE_ENV` | — | `development` / `production` |
 | `PORT` | — | Backend port (default: 3000) |
-| `DB_PATH` | — | SQLite path (default: `./data/world-pulse.db`) |
+| `DB_PATH` | — | Event history file (default: `./data/world-pulse.db`; the installed desktop app and Docker set their own) |
 | `LOG_LEVEL` | — | Logging level (default: `info`) |
 
 **Never commit secrets.** The `.env.local` file is gitignored.
@@ -321,7 +322,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/health` | Health check (`{ status, timestamp }`) |
+| GET | `/health` | Health check (`{ status, timestamp, history, ... }`; `history` is `ok` or `unavailable`) |
 | GET | `/api/status` | Server readiness, active collectors, event count |
 | GET | `/api/events` | Retrieve cached events |
 
