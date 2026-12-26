@@ -179,7 +179,7 @@ describe('HistoryStore', () => {
 
   it('starts again when corruption appears while running', () => {
     store.record('aurora', [kp('a1', 3)]);
-    fs.writeFileSync(file, Buffer.alloc(fs.statSync(file).size, 0xff));
+    fs.writeFileSync(file, Buffer.alloc(16 * 1024, 0xff));
     store.record('aurora', [kp('a2', 3)]);
     expect(fs.existsSync(`${file}.corrupt`)).toBe(true);
     store.record('aurora', [kp('a3', 3)]);

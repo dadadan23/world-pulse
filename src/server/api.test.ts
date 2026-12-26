@@ -56,7 +56,7 @@ describe('Server API', () => {
       app.httpServer.close();
       app.io.close();
 
-      app = createApp({ corsOrigin: '*', historyStatus: () => 'ok' });
+      app = createApp({ historyStatus: () => 'ok' });
       const up = await request(app.app).get('/health');
       expect(up.body).toMatchObject({ status: 'ok', history: 'ok' });
     });
