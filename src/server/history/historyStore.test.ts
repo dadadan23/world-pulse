@@ -26,7 +26,8 @@ function event(type: EventType, id: string, data: Record<string, unknown>, rest 
 }
 const quake = (id: string, magnitude: number, timestamp = NOW) =>
   event('earthquake', id, { magnitude }, { timestamp });
-const kp = (id: string, kpIndex: number) => event('aurora', id, { kpIndex });
+const kp = (id: string, kpIndex: number, timestamp = NOW) =>
+  event('aurora', id, { kpIndex }, { timestamp });
 const volcano = (id: string, colorCode: string, severity: number) =>
   event('volcano', id, { colorCode }, { severity });
 
@@ -106,8 +107,16 @@ describe('HistoryStore', () => {
     it('leaves offline hours unmarked', () => {
       store.record('aurora', [kp('a1', 3)]);
       vi.setSystemTime(NOW + 3 * HOUR);
-      store.record('aurora', [kp('a2', 3)]);
+      store.record('aurora', [kp('a2', 3, NOW + 3 * HOUR)]);
       expect(store.read('aurora', 0).coveredHours).toEqual([thisHour, thisHour + 3 * HOUR]);
+    });
+
+    it('does not count a stalled feed that repeats its last reading', () => {
+      for (let h = 0; h < 5; h++) {
+        vi.setSystemTime(NOW + h * HOUR);
+        store.record('aurora', [kp('a1', 3)]);
+      }
+      expect(store.read('aurora', 0).coveredHours).toEqual([thisHour]);
     });
 
     it('treats an empty result as unknown and keeps what is stored', () => {
@@ -115,11 +124,14 @@ describe('HistoryStore', () => {
       vi.setSystemTime(NOW + HOUR);
       store.record('earthquake', []);
       store.record('aurora', []);
-      store.record('volcano', [volcano('v2', 'green', 1)]);
       expect(store.read('earthquake', 0).observations).toHaveLength(1);
       expect(store.read('earthquake', 0).coveredHours.at(-1)).toBe(thisHour);
       expect(store.read('aurora', 0).coveredHours).toEqual([]);
-      expect(store.read('volcano', 0).coveredHours).toEqual([]);
+    });
+
+    it('counts a fetch with no elevated volcano as a real zero', () => {
+      store.record('volcano', []);
+      expect(store.read('volcano', 0)).toEqual({ observations: [], coveredHours: [thisHour] });
     });
   });
 
@@ -128,6 +140,17 @@ describe('HistoryStore', () => {
     vi.setSystemTime(NOW + 91 * DAY);
     store.record('earthquake', [quake('q1', 4, NOW + 91 * DAY)]);
     expect(store.read('aurora', 0)).toEqual({ observations: [], coveredHours: [] });
+  });
+
+  it.each([30, 60, 100])('keeps history when the clock runs %i days ahead', (days) => {
+    const daily = Array.from({ length: 88 }, (_, i) => quake(`q${i}`, 4, NOW - i * DAY));
+    store.record('earthquake', daily);
+    store.close();
+    store = new HistoryStore(file);
+    vi.setSystemTime(NOW + days * DAY);
+    store.record('volcano', [volcano('v1', 'orange', 7)]);
+    store.record('aurora', [kp('a1', 3)]);
+    expect(store.read('earthquake', 0).observations).toHaveLength(88);
   });
 
   it('keeps history when the app starts with the clock far ahead', () => {
@@ -184,6 +207,58 @@ describe('HistoryStore', () => {
     expect(fs.existsSync(`${file}.corrupt`)).toBe(true);
     store.record('aurora', [kp('a3', 3)]);
     expect(store.status).toBe('ok');
+    expect(store.read('aurora', 0).observations.map((o) => o.id)).toEqual(['a3']);
+  });
+
+  it('keeps the larger copy when corruption happens again', () => {
+    fs.writeFileSync(`${file}.corrupt`, Buffer.alloc(256 * 1024, 1));
+    fs.writeFileSync(file, Buffer.alloc(16 * 1024, 0xff));
+    store.record('aurora', [kp('a1', 3)]);
+    expect(fs.statSync(`${file}.corrupt`).size).toBe(256 * 1024);
+    store.record('aurora', [kp('a2', 3)]);
+    expect(store.read('aurora', 0).observations.map((o) => o.id)).toEqual(['a2']);
+  });
+
+  it('rebuilds a damaged index without losing history', () => {
+    store.record('aurora', [kp('a1', 3), kp('a2', 4)]);
+    store.close();
+    // Take the index out of the schema, change the table behind its back, then put it back.
+    const edit = (sql: string) => {
+      const raw = new DatabaseSync(file, { defensive: false });
+      raw.exec(`PRAGMA writable_schema = ON; ${sql}`);
+      raw.close();
+    };
+    const raw = new DatabaseSync(file);
+    const index = raw
+      .prepare(`SELECT rootpage, sql FROM sqlite_schema WHERE name = 'observations_type_time'`)
+      .get()!;
+    raw.close();
+    edit(`DELETE FROM sqlite_schema WHERE name = 'observations_type_time'`);
+    edit(`UPDATE observations SET time = time - 1000`);
+    edit(`INSERT INTO sqlite_schema VALUES
+      ('index', 'observations_type_time', 'observations', ${index.rootpage}, '${index.sql}')`);
+
+    store = new HistoryStore(file);
+    warn.mockClear();
+    store.record('aurora', [kp('a1', 5)]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Rebuilding a damaged index'));
+    expect(store.status).toBe('ok');
+    expect(fs.existsSync(`${file}.corrupt`)).toBe(false);
+    expect(store.read('aurora', 0).observations.map((o) => [o.id, o.value])).toEqual([
+      ['a2', 4],
+      ['a1', 5],
+    ]);
+  });
+
+  it('starts a new file when the old one is deleted while running', () => {
+    store.record('aurora', [kp('a1', 3)]);
+    fs.rmSync(file);
+    store.record('aurora', [kp('a2', 3)]);
+    expect(store.status).toBe('unavailable');
+    vi.setSystemTime(NOW + HOUR);
+    store.record('aurora', [kp('a3', 3)]);
+    expect(store.status).toBe('ok');
+    expect(fs.existsSync(file)).toBe(true);
     expect(store.read('aurora', 0).observations.map((o) => o.id)).toEqual(['a3']);
   });
 

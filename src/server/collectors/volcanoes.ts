@@ -1,162 +1,153 @@
 /**
  * Volcano Alert Collector
- * API: USGS Volcano Hazards Program
- * https://volcanoes.usgs.gov/hans-public/api/
+ * API: USGS Volcano Hazards Program (HANS)
+ * https://volcanoes.usgs.gov/hans-public/api/volcano/
  */
 
 import axios from 'axios';
-import type { Event, VolcanoEvent, QualityTier } from '@shared/types';
+import type { Event, GeoLocation, VolcanoEvent, QualityTier } from '@shared/types';
 import { BaseCollector } from './base';
 
-interface USGSVolcano {
-  vnum: string;
-  volcanoName: string;
-  country: string;
-  latitude: number;
-  longitude: number;
-  region: string;
+const API = 'https://volcanoes.usgs.gov/hans-public/api/volcano';
+/** Every US volcano above its normal state. */
+const ELEVATED_URL = `${API}/getElevatedVolcanoes`;
+/** Every monitored volcano, including quiet ones, in the same format. */
+const MONITORED_URL = `${API}/getMonitoredVolcanoes`;
+/** The status lists carry no coordinates; this one does, keyed by the same `vnum`. */
+const LOCATIONS_URL = `${API}/getUSVolcanoes`;
+const TIMEOUT_MS = 10_000;
+
+interface VolcanoStatus {
+  volcano_name: string;
+  /** Smithsonian volcano number; null for a few regional entries. */
+  vnum: string | null;
+  color_code: string | null;
+  alert_level: string | null;
+  /** UTC without a zone, e.g. `2026-06-19 19:22:36`; null for a volcano never reported on. */
+  sent_utc: string | null;
 }
 
-interface USGSVolcanoNotice {
-  volcanoId: string;
-  volcanoName: string;
-  observatoryCode: string;
-  currentColorCode: string;
-  currentAlertLevel: string;
-  sentUtc: string;
-  volcanoLatitude: number;
-  volcanoLongitude: number;
-  noticeType: string;
+type AlertLevel = VolcanoEvent['data']['alertLevel'];
+type ColorCode = VolcanoEvent['data']['colorCode'];
+
+const COLOR_FOR_ALERT: Record<AlertLevel, ColorCode> = {
+  normal: 'green',
+  advisory: 'yellow',
+  watch: 'orange',
+  warning: 'red',
+};
+const ALERT_FOR_COLOR: Record<ColorCode, AlertLevel> = {
+  green: 'normal',
+  yellow: 'advisory',
+  orange: 'watch',
+  red: 'warning',
+};
+const SEVERITY: Record<ColorCode, number> = { green: 1, yellow: 4, orange: 7, red: 10 };
+
+/** USGS can leave either scale UNASSIGNED (or empty), so each one fills in for the other. */
+function readStatus(entry: VolcanoStatus): { alertLevel: AlertLevel; colorCode: ColorCode } {
+  const alert = (entry.alert_level ?? '').toLowerCase();
+  const color = (entry.color_code ?? '').toLowerCase();
+  const knownAlert = alert in COLOR_FOR_ALERT ? (alert as AlertLevel) : null;
+  const knownColor = color in ALERT_FOR_COLOR ? (color as ColorCode) : null;
+  return {
+    alertLevel: knownAlert ?? (knownColor ? ALERT_FOR_COLOR[knownColor] : 'normal'),
+    colorCode: knownColor ?? (knownAlert ? COLOR_FOR_ALERT[knownAlert] : 'green'),
+  };
 }
 
-interface USGSElevatedResponse {
-  type: string;
-  features: Array<{
-    properties: USGSVolcanoNotice;
-  }>;
+const isTextOrNull = (value: unknown) => value === null || typeof value === 'string';
+
+function isElevated(entry: VolcanoStatus): boolean {
+  const { alertLevel, colorCode } = readStatus(entry);
+  return alertLevel !== 'normal' || colorCode !== 'green';
 }
 
 export class VolcanoCollector extends BaseCollector {
   public readonly expectedLatencyMs = 45 * 60 * 1000; // three missed 15 min polls
   public readonly qualityTier: QualityTier = 'primary';
-  // Get all elevated volcanoes (yellow, orange, red alert levels)
-  private readonly elevatedUrl =
-    'https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes';
-
-  // Fallback: Get all monitored volcanoes
-  private readonly monitoredUrl =
-    'https://volcanoes.usgs.gov/hans-public/api/volcano/getMonitoredVolcanoes';
+  /** Coordinates by `vnum`. Volcanoes don't move, so one successful fetch lasts. */
+  private locations: Map<string, GeoLocation> | null = null;
 
   constructor() {
     // Update every 15 minutes
     super('USGS Volcanoes', 'volcano', 15 * 60 * 1000);
   }
 
+  /** Volcanoes above their normal state. An empty list means none are, not that a fetch failed. */
   async fetch(): Promise<Event[]> {
-    try {
-      // Try to get elevated volcanoes first
-      const response = await axios.get<USGSElevatedResponse>(this.elevatedUrl, {
-        timeout: 10000,
-      });
-
-      if (this.validate(response.data)) {
-        return response.data.features.map((f) => this.transform(f.properties));
-      }
-    } catch {
-      // If elevated endpoint fails, try monitored volcanoes
-      try {
-        const response = await axios.get<USGSVolcano[]>(this.monitoredUrl, {
-          timeout: 10000,
-        });
-
-        if (this.validateMonitored(response.data)) {
-          // Return volcanoes as normal status events
-          return response.data.slice(0, 10).map((v) => this.transformMonitored(v));
-        }
-      } catch {
-        // Both failed, return empty
-        return [];
-      }
-    }
-
-    return [];
+    const elevated = await this.fetchElevated();
+    if (elevated.length === 0) return [];
+    const locations = await this.fetchLocations();
+    return elevated.map((entry) => this.transform(entry, locations));
   }
 
-  validate(data: unknown): data is USGSElevatedResponse {
-    if (typeof data !== 'object' || data === null) return false;
-    const obj = data as USGSElevatedResponse;
-    return obj.type === 'FeatureCollection' && Array.isArray(obj.features);
-  }
-
-  private validateMonitored(data: unknown): data is USGSVolcano[] {
-    if (!Array.isArray(data)) return false;
-    if (data.length === 0) return true;
-    const first = data[0];
+  validate(data: unknown): data is VolcanoStatus[] {
     return (
-      typeof first === 'object' && first !== null && 'volcanoName' in first && 'latitude' in first
+      Array.isArray(data) &&
+      data.every((entry: Partial<Record<keyof VolcanoStatus, unknown>> | null) => {
+        if (typeof entry !== 'object' || entry === null) return false;
+        return (
+          typeof entry.volcano_name === 'string' &&
+          isTextOrNull(entry.color_code) &&
+          isTextOrNull(entry.alert_level) &&
+          isTextOrNull(entry.sent_utc)
+        );
+      })
     );
   }
 
-  private transform(notice: USGSVolcanoNotice): VolcanoEvent {
-    const colorCode = notice.currentColorCode.toLowerCase() as
-      'green' | 'yellow' | 'orange' | 'red';
-    const alertLevel = notice.currentAlertLevel.toLowerCase() as
-      'normal' | 'advisory' | 'watch' | 'warning';
-    const severity = this.getSeverity(colorCode);
-
-    return {
-      id: `volcano-${notice.volcanoId}`,
-      timestamp: new Date(notice.sentUtc).getTime(),
-      type: 'volcano',
-      source: 'Smithsonian Global Volcanism Program',
-      location: {
-        lat: notice.volcanoLatitude,
-        lon: notice.volcanoLongitude,
-        name: notice.volcanoName,
-      },
-      severity,
-      title: `${notice.volcanoName} - ${alertLevel.toUpperCase()}`,
-      description: `Alert: ${alertLevel} | Color: ${colorCode}`,
-      data: {
-        volcanoName: notice.volcanoName,
-        alertLevel,
-        colorCode,
-      },
-    };
+  private async fetchElevated(): Promise<VolcanoStatus[]> {
+    try {
+      return await this.fetchStatuses(ELEVATED_URL);
+    } catch (error) {
+      console.warn(`[${this.name}] Elevated list failed, using the monitored list:`, error);
+      const monitored = await this.fetchStatuses(MONITORED_URL);
+      return monitored.filter(isElevated);
+    }
   }
 
-  private transformMonitored(volcano: USGSVolcano): VolcanoEvent {
+  private async fetchStatuses(url: string): Promise<VolcanoStatus[]> {
+    const { data } = await axios.get<unknown>(url, { timeout: TIMEOUT_MS });
+    if (!this.validate(data)) throw new Error(`Unrecognised response from ${url}`);
+    return data;
+  }
+
+  /** Without coordinates the alerts are still worth listing, so a failure here is not fatal. */
+  private async fetchLocations(): Promise<Map<string, GeoLocation>> {
+    if (this.locations) return this.locations;
+    const locations = new Map<string, GeoLocation>();
+    try {
+      const { data } = await axios.get<unknown>(LOCATIONS_URL, { timeout: TIMEOUT_MS });
+      if (!Array.isArray(data)) throw new Error(`Unrecognised response from ${LOCATIONS_URL}`);
+      for (const { vnum, latitude, longitude } of data) {
+        if (vnum && Number.isFinite(latitude) && Number.isFinite(longitude)) {
+          locations.set(String(vnum), { lat: latitude, lon: longitude });
+        }
+      }
+      if (locations.size === 0) throw new Error(`No coordinates in ${LOCATIONS_URL}`);
+      this.locations = locations;
+    } catch (error) {
+      console.warn(`[${this.name}] No coordinates; will try again on the next update:`, error);
+    }
+    return locations;
+  }
+
+  private transform(entry: VolcanoStatus, locations: Map<string, GeoLocation>): VolcanoEvent {
+    const { alertLevel, colorCode } = readStatus(entry);
+    const name = entry.volcano_name;
+    const location = entry.vnum ? locations.get(String(entry.vnum)) : undefined;
+
     return {
-      id: `volcano-${volcano.vnum}`,
-      timestamp: Date.now(),
+      id: `volcano-${entry.vnum ?? name}`,
+      timestamp: entry.sent_utc ? Date.parse(`${entry.sent_utc.replace(' ', 'T')}Z`) : Date.now(),
       type: 'volcano',
       source: 'USGS Volcano Hazards Program',
-      location: {
-        lat: volcano.latitude,
-        lon: volcano.longitude,
-        name: volcano.volcanoName,
-      },
-      severity: 1, // Normal/monitored
-      title: `${volcano.volcanoName} - MONITORED`,
-      description: `${volcano.region}, ${volcano.country}`,
-      data: {
-        volcanoName: volcano.volcanoName,
-        alertLevel: 'normal',
-        colorCode: 'green',
-      },
+      location: location ? { ...location, name } : null,
+      severity: SEVERITY[colorCode],
+      title: `${name} - ${alertLevel.toUpperCase()}`,
+      description: `Alert: ${alertLevel} | Color: ${colorCode}`,
+      data: { volcanoName: name, alertLevel, colorCode },
     };
-  }
-
-  private getSeverity(colorCode: string): number {
-    switch (colorCode) {
-      case 'red':
-        return 10;
-      case 'orange':
-        return 7;
-      case 'yellow':
-        return 4;
-      default:
-        return 1;
-    }
   }
 }

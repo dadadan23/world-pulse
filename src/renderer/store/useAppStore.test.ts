@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useAppStore } from './useAppStore';
+import { newOrWorse, useAppStore } from './useAppStore';
 import { useSettingsStore } from './useSettingsStore';
 import type { Event } from '@shared/types';
 
@@ -291,5 +291,37 @@ describe('useAppStore', () => {
       useAppStore.getState().setConnectionStatus('error');
       expect(useAppStore.getState().hasEverConnected).toBe(false);
     });
+  });
+});
+
+describe('ongoing alerts', () => {
+  const at = (id: string, severity: number): Event => ({
+    id,
+    timestamp: Date.now(),
+    type: 'volcano',
+    source: 'test',
+    location: { lat: 0, lon: 0 },
+    severity,
+    title: id,
+    data: {},
+  });
+
+  it('counts only unseen or worsening events as news', () => {
+    const known = [at('same', 7), at('worse', 4), at('better', 7)];
+    const incoming = [at('same', 7), at('worse', 7), at('better', 4), at('new', 0)];
+    expect(newOrWorse(incoming, known).map((e) => e.id)).toEqual(['worse', 'new']);
+  });
+
+  it('does not take the featured slot again on every update', () => {
+    useSettingsStore.setState({ mutedEventTypes: [] });
+    useAppStore.setState({ events: [], featuredEvent: null });
+    const { addEvents } = useAppStore.getState();
+    const featured = () => useAppStore.getState().featuredEvent?.id;
+    addEvents([at('volcano', 7)]);
+    addEvents([at('quake', 8.9)]);
+    addEvents([at('volcano', 7)]);
+    expect(featured()).toBe('quake');
+    addEvents([at('volcano', 10)]);
+    expect(featured()).toBe('volcano');
   });
 });

@@ -11,6 +11,7 @@ import { WeatherCollector } from './collectors/weather';
 import { HistoricalCollector } from './collectors/historical';
 import { NewsCollector } from './collectors/news';
 import { HistoryStore } from './history/historyStore';
+import { parseWindowDays, startBaselineJob } from './baselines/baselineJob';
 import type { CollectorManifest } from '@shared/types';
 
 // Load environment variables — .env.local (gitignored, local dev) takes precedence over .env
@@ -21,8 +22,9 @@ const PORT = process.env.PORT || 3000;
 const DB_PATH = process.env.DB_PATH || './data/world-pulse.db';
 
 let history: HistoryStore | null = null;
+let stopBaselines: (() => void) | null = null;
 
-const { httpServer, io, addEvents, setCollectors } = createApp({
+const { httpServer, io, addEvents, setBaselines, setCollectors } = createApp({
   corsOrigin: process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173',
   historyStatus: () => history?.status ?? 'unavailable',
 });
@@ -103,12 +105,12 @@ const manifests: {
     manifest: {
       id: 'volcanoes',
       version: '1.0.0',
-      displayName: 'Volcano Discovery',
+      displayName: 'USGS Volcano Hazards',
       capabilities: ['volcano'],
       qualityTier: 'primary',
       enabledByDefault: true,
-      description: 'Active volcano eruption reports.',
-      sourceUrl: 'https://www.volcanodiscovery.com/',
+      description: 'US volcanoes above their normal alert level.',
+      sourceUrl: 'https://www.usgs.gov/programs/VHP',
     },
     factory: () => new VolcanoCollector(),
   },
@@ -206,6 +208,12 @@ httpServer.listen(PORT, () => {
     };
   }
 
+  stopBaselines = startBaselineJob(
+    store,
+    parseWindowDays(process.env.BASELINE_WINDOW_DAYS),
+    setBaselines
+  );
+
   console.warn(`[Server] ${collectors.length} collectors started`);
 });
 
@@ -213,6 +221,7 @@ httpServer.listen(PORT, () => {
 function shutdown(signal: string) {
   console.warn(`[Server] ${signal} received, shutting down gracefully`);
   registry.stop();
+  stopBaselines?.();
   history?.close();
   httpServer.close(() => {
     console.warn('[Server] HTTP server closed');

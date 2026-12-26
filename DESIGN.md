@@ -194,6 +194,10 @@ Applied to the root container. Provides depth without competing with data ink.
 - Camera: `PerspectiveCamera` fov 45, auto-rotating unless user drags.
 - Pulse rings: severity 5+ gets 1, 7+ gets 2, 9+ gets 3, on the `--ob-timing-pulse`
   period, in the severity colour. At most 8 animate at once; 3 static ones from ladder L3.
+- Baseline gauge (`<BaselineGauge>`, Baselines mode): value for the last 24 hours, a bar with a
+  tick at normal, the change in words, and a daily trace with gaps for unknown days. Amber means
+  50% or more above normal; it is not a severity. No bar or tick while learning. In portrait the
+  panel sits above the Mode Deck.
 - Callout (`<Callout>`, Callouts mode): severity-coloured leader line and readout for the
   featured event. It states severity in words, avoids `.ob-hud-panel`, `.ob-deck` and
   `[data-callout-avoid]`, and hides when the event is out of sight.

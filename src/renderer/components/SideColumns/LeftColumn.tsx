@@ -1,3 +1,4 @@
+import { BaselineWidget } from './widgets/BaselineWidget';
 import { GeologicTicker } from './widgets/GeologicTicker';
 import { SeismicWidget } from './widgets/SeismicWidget';
 import { EventRateWidget } from './widgets/EventRateWidget';
@@ -38,6 +39,7 @@ export function LeftColumn({ isPortrait = false }: LeftColumnProps) {
       style={{ maxHeight: 'calc(100vh - 150px - 70px)' }}
     >
       <div className="flex flex-col gap-3">
+        <BaselineWidget />
         <GeologicTicker />
         <SeismicWidget />
         <EventRateWidget />
