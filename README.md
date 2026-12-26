@@ -21,6 +21,24 @@ All visualized on a 3D globe with supporting dashboards.
 
 ---
 
+## Install on Linux
+
+Download from the [latest release](https://github.com/dadadan23/world-pulse/releases/latest) (64-bit
+Intel/AMD only):
+
+- **AppImage (recommended for unattended displays):** updates itself in place.
+  ```bash
+  chmod +x world-pulse-x86_64.AppImage
+  ./world-pulse-x86_64.AppImage
+  ```
+- **`.deb`:** `sudo apt install ./world-pulse-<version>-amd64.deb`. Updates may ask for an administrator
+  password.
+
+Weather and headlines need API keys. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment
+that starts the app. macOS and Windows packages are not available yet.
+
+---
+
 ## Quick Start
 
 **Prerequisites:**
@@ -31,7 +49,7 @@ All visualized on a 3D globe with supporting dashboards.
 **Setup:**
 ```bash
 # Clone the repository
-git clone <repo-url>
+git clone https://github.com/dadadan23/world-pulse.git
 cd world-pulse
 
 # Install dependencies

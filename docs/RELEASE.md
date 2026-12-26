@@ -34,6 +34,10 @@ Per Feature #229, World Pulse never shows an interactive "restart to update" pro
   `<user-data>/logs/world-pulse-update.log` (via Electron's `app.getPath('logs')`). A failed check or
   download is retried on the next interval; it is never surfaced as an error dialog.
 
+The AppImage file name has no version on purpose: the updater renames a versioned AppImage on every
+update, which breaks autostart entries that point at it. `scripts/check-release-files.mjs` enforces
+this.
+
 Use the `.AppImage` for unattended displays. A `.deb` update needs administrator rights, so it can stop at
 a password prompt.
 
