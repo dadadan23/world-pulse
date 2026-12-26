@@ -24,7 +24,8 @@ export function CalloutAnchor({
   );
   const scratch = useRef({ world: new THREE.Vector3(), toCamera: new THREE.Vector3() });
 
-  // Runs after RotatingGlobe's frame callback, which r3f registered first.
+  // May run before RotatingGlobe's frame callback and so trail it by one frame; the next
+  // frame catches up.
   useFrame(({ camera, size }) => {
     if (!group.current || !target.current) return;
     if (!local) return target.current.moveTo(null);
