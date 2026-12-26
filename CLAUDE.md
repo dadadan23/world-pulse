@@ -195,6 +195,7 @@ world-pulse/
 │   ├── server/            # Node.js backend (Express + Socket.io)
 │   │   ├── collectors/    # Data source plugins (extend BaseCollector)
 │   │   ├── history/       # Event history store (SQLite, optional at runtime)
+│   │   ├── baselines/     # Rolling medians computed from history
 │   │   ├── app.ts         # Express app, routes, Socket.io setup
 │   │   └── index.ts       # Server entry point
 │   ├── shared/            # TypeScript types shared across layers
@@ -316,6 +317,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `NODE_ENV` | — | `development` / `production` |
 | `PORT` | — | Backend port (default: 3000) |
 | `DB_PATH` | — | Event history file (default: `./data/world-pulse.db`; the installed desktop app and Docker set their own) |
+| `BASELINE_WINDOW_DAYS` | — | Days of history behind "normal" (default: 30, from 14 to 89) |
 | `LOG_LEVEL` | — | Logging level (default: `info`) |
 
 **Never commit secrets.** The `.env.local` file is gitignored.
@@ -334,6 +336,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 |---|---|---|
 | `events:initial` | Server → Client | `{ events: Event[], timestamp }` |
 | `events:new` | Server → Client | `{ events: Event[], timestamp }` |
+| `baselines:update` | Server → Client | `BaselinesPayload`: today against the rolling median, per type. Sent on connect (once computed) and every 5 minutes; `baselines` is empty without history (ADR-400) |
 
 ## Workflow Orchestration (for AI Agents)
 

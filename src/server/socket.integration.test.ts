@@ -242,4 +242,24 @@ describe('Socket.io integration', () => {
     expect(received[1].events[0].id).toBe('incr-2');
     expect(received[2].events[0].id).toBe('incr-3');
   });
+
+  it('sends the latest baselines on connect and on every update', async () => {
+    app = createApp({ corsOrigin: '*' });
+    const url = await startApp(app);
+    const payload = (timestamp: number) => ({ baselines: [], windowDays: 30, timestamp });
+    app.setBaselines(payload(1));
+
+    clientSocket = Client(url, { transports: ['websocket'] });
+    expect(await waitForEvent(clientSocket, 'baselines:update')).toEqual(payload(1));
+    const next = waitForEvent(clientSocket, 'baselines:update');
+    app.setBaselines(payload(2));
+    expect(await next).toEqual(payload(2));
+  });
+
+  it('sends no baselines before the first ones are computed', async () => {
+    app = createApp({ corsOrigin: '*' });
+    const url = await startApp(app);
+    clientSocket = Client(url, { transports: ['websocket'] });
+    await expect(waitForEvent(clientSocket, 'baselines:update', 200)).rejects.toThrow();
+  });
 });

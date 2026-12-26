@@ -509,3 +509,36 @@ export interface HistoricalEvent extends Event {
     context: HistoricalContext;
   };
 }
+
+// ---------------------------------------------------------------------------
+// #401 - Baselines: today compared with the recent past (ADR-400)
+// ---------------------------------------------------------------------------
+
+/** Event types with enough stored history to have a "normal". */
+export type BaselineType = 'earthquake' | 'aurora' | 'volcano';
+
+/**
+ * One comparison. Every number covers 24 hours: earthquakes counted, the highest Kp index, or
+ * volcanoes above their normal alert level.
+ */
+export interface Baseline {
+  type: BaselineType;
+  /** `learning` until `daysCollected` reaches `daysRequired`; `median` is null until then. */
+  status: 'ready' | 'learning';
+  /** The last 24 hours; null when the source was not covered for enough of them. */
+  current: number | null;
+  /** Middle value of the complete days in the window. */
+  median: number | null;
+  daysCollected: number;
+  daysRequired: number;
+  /** One value per UTC day in the window, oldest first; null where the day is unknown. */
+  daily: (number | null)[];
+}
+
+/** Payload of the `baselines:update` Socket.io event. */
+export interface BaselinesPayload {
+  /** Empty when the server has no history store. */
+  baselines: Baseline[];
+  windowDays: number;
+  timestamp: number;
+}
