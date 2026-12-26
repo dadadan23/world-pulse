@@ -22,3 +22,18 @@ for (const [tier, cap] of [
       .toBe(cap);
   });
 }
+
+test('the quality choice in settings survives a reload', async ({ page }) => {
+  test.slow();
+  await page.goto('/?tier=recommended');
+  await page.getByRole('button', { name: /settings/i }).click({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'LITE', exact: true }).click();
+  await expect(page.getByText(/NOW: REDUCED/)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: /settings/i }).click({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'LITE', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+});
