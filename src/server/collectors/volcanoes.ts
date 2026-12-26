@@ -23,8 +23,8 @@ interface VolcanoStatus {
   vnum: string | null;
   color_code: string | null;
   alert_level: string | null;
-  /** UTC without a zone, e.g. `2026-06-19 19:22:36`. */
-  sent_utc: string;
+  /** UTC without a zone, e.g. `2026-06-19 19:22:36`; null for a volcano never reported on. */
+  sent_utc: string | null;
 }
 
 type AlertLevel = VolcanoEvent['data']['alertLevel'];
@@ -56,7 +56,7 @@ function readStatus(entry: VolcanoStatus): { alertLevel: AlertLevel; colorCode: 
   };
 }
 
-const isScale = (value: unknown) => value === null || typeof value === 'string';
+const isTextOrNull = (value: unknown) => value === null || typeof value === 'string';
 
 function isElevated(entry: VolcanoStatus): boolean {
   const { alertLevel, colorCode } = readStatus(entry);
@@ -89,9 +89,9 @@ export class VolcanoCollector extends BaseCollector {
         if (typeof entry !== 'object' || entry === null) return false;
         return (
           typeof entry.volcano_name === 'string' &&
-          isScale(entry.color_code) &&
-          isScale(entry.alert_level) &&
-          typeof entry.sent_utc === 'string'
+          isTextOrNull(entry.color_code) &&
+          isTextOrNull(entry.alert_level) &&
+          isTextOrNull(entry.sent_utc)
         );
       })
     );
@@ -140,7 +140,7 @@ export class VolcanoCollector extends BaseCollector {
 
     return {
       id: `volcano-${entry.vnum ?? name}`,
-      timestamp: Date.parse(`${entry.sent_utc.replace(' ', 'T')}Z`),
+      timestamp: entry.sent_utc ? Date.parse(`${entry.sent_utc.replace(' ', 'T')}Z`) : Date.now(),
       type: 'volcano',
       source: 'USGS Volcano Hazards Program',
       location: location ? { ...location, name } : null,

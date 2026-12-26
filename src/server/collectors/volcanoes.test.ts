@@ -91,9 +91,11 @@ describe('VolcanoCollector', () => {
   });
 
   it('uses only the elevated entries of the monitored list when the first list fails', async () => {
+    // Both kinds of gap are in the live list.
     const regional = { ...akutan, volcano_name: 'Alaskan Volcanoes', vnum: null };
+    const neverReported = { ...akutan, volcano_name: 'Mount Baker', sent_utc: null };
     respond({
-      getMonitoredVolcanoes: [akutan, regional, greatSitkin],
+      getMonitoredVolcanoes: [akutan, regional, neverReported, greatSitkin],
       getUSVolcanoes: locations,
     });
     expect((await collector.fetch()).map((e) => e.id)).toEqual(['volcano-311120']);
