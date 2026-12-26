@@ -74,7 +74,8 @@ SPOTIFY_CLIENT_SECRET=your_secret_here
 
 ## Event History
 
-The server keeps 90 days of earthquake, aurora and volcano observations in a small SQLite file.
+The server keeps 90 days of earthquake, aurora and volcano observations in a small SQLite file for
+upcoming "is this normal?" comparisons.
 The app works without it: if the file cannot be used, `/health` reports `"history": "unavailable"`.
 
 | Build | Location |

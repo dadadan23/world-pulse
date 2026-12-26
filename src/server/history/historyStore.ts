@@ -19,6 +19,7 @@ export const RETENTION_DAYS = 90;
 /** Short, because a synchronous wait blocks the server's event loop. */
 const LOCK_TIMEOUT_MS = 250;
 const ERROR_LOG_INTERVAL_MS = HOUR_MS;
+const REOPEN_INTERVAL_MS = HOUR_MS;
 
 const SQLITE_CORRUPT = 11;
 const SQLITE_NOTADB = 26;
@@ -137,36 +138,28 @@ function setAside(file: string): void {
 
 export class HistoryStore {
   private db: DatabaseSync | null = null;
+  private closed = false;
   private healthy = false;
+  private lastOpenAttemptAt = 0;
   private lastPrunedAt = 0;
   private lastErrorLoggedAt = 0;
 
-  constructor(file: string) {
-    try {
-      if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-      try {
-        this.db = openDatabase(file);
-      } catch (error) {
-        if (!isCorruption(error)) throw error;
-        console.warn(`[History] ${file} is corrupt; keeping it as .corrupt and starting again`);
-        setAside(file);
-        this.db = openDatabase(file);
-      }
-      this.healthy = true;
-      this.attempt('prune', (db) => transaction(db, () => this.prune(db, Date.now())));
-    } catch (error) {
-      console.warn(`[History] Running without history, could not open ${file}:`, error);
-    }
+  constructor(private readonly file: string) {
+    this.open();
   }
 
   get status(): HistoryStatus {
     return this.healthy ? 'ok' : 'unavailable';
   }
 
-  /** Records one successful fetch, including one that returned no events. */
+  /** Records one successful fetch. An empty result is ignored: it can also mean a source fault. */
   record(type: EventType, events: Event[]): void {
     const extract = EXTRACTORS[type];
     if (!extract) return;
+    // A lock or an unmounted disk at startup can clear up later on a display that runs for months.
+    if (!this.db && Math.abs(Date.now() - this.lastOpenAttemptAt) >= REOPEN_INTERVAL_MS) {
+      this.open();
+    }
 
     this.attempt('write', (db) => {
       const now = Date.now();
@@ -174,9 +167,7 @@ export class HistoryStore {
         .filter((e) => validateEventPayload(e).valid && e.type === type)
         .map((e) => extract(e, now))
         .filter((row): row is Observation => row !== null);
-      // Aurora and volcano fetches also come back empty when the source failed, so only
-      // earthquakes can be trusted to mean "nothing happened".
-      if (rows.length === 0 && type !== 'earthquake') return;
+      if (rows.length === 0) return;
 
       const hour = Math.floor(now / HOUR_MS) * HOUR_MS;
       const firstHour =
@@ -198,8 +189,12 @@ export class HistoryStore {
         const cover = db.prepare('INSERT OR IGNORE INTO coverage (type, hour) VALUES (?, ?)');
         for (let h = firstHour; h <= hour; h += HOUR_MS) cover.run(type, h);
 
-        if (now - this.lastPrunedAt >= DAY_MS) this.prune(db, now);
+        // Pruned here and not at startup, where a wrong clock could erase good history: a fetch
+        // has just succeeded, and HTTPS certificate checks fail when the clock is far off.
+        if (Math.abs(now - this.lastPrunedAt) >= DAY_MS) this.prune(db, now);
       });
+      // Only a committed write proves the file is usable, so reads never restore the status.
+      this.healthy = true;
     });
   }
 
@@ -223,6 +218,35 @@ export class HistoryStore {
   }
 
   close(): void {
+    this.closed = true;
+    this.release();
+  }
+
+  private open(knownCorrupt = false): void {
+    if (this.closed) return;
+    this.lastOpenAttemptAt = Date.now();
+    try {
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      try {
+        this.db = knownCorrupt ? this.startAgain() : openDatabase(this.file);
+      } catch (error) {
+        if (knownCorrupt || !isCorruption(error)) throw error;
+        this.db = this.startAgain();
+      }
+      this.healthy = true;
+    } catch (error) {
+      this.release();
+      console.warn(`[History] Running without history, could not open ${this.file}:`, error);
+    }
+  }
+
+  private startAgain(): DatabaseSync {
+    console.warn(`[History] ${this.file} is corrupt; keeping it as .corrupt and starting again`);
+    setAside(this.file);
+    return openDatabase(this.file);
+  }
+
+  private release(): void {
     try {
       this.db?.close();
     } catch (error) {
@@ -244,8 +268,13 @@ export class HistoryStore {
     if (!this.db) return;
     try {
       work(this.db);
-      this.healthy = true;
     } catch (error) {
+      if (isCorruption(error)) {
+        // Some damage passes the check at open and only shows up when the page is used.
+        this.release();
+        this.open(true);
+        return;
+      }
       this.healthy = false;
       const now = Date.now();
       if (now - this.lastErrorLoggedAt >= ERROR_LOG_INTERVAL_MS) {

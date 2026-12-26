@@ -26,6 +26,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Aurora readings had the wrong time on machines not set to UTC (#534)
 - The featured event is now one with a location when any has one, so the globe can show it
 - Hidden city labels no longer cost a draw call each (#436)
 - Built Electron main and preload failed under ESM (#480)

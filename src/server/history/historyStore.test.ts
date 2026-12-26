@@ -95,8 +95,8 @@ describe('HistoryStore', () => {
   describe('coverage', () => {
     const thisHour = NOW - 30 * 60 * 1000;
 
-    it('marks the whole lookback for earthquakes, even when there were none', () => {
-      store.record('earthquake', []);
+    it('marks the whole lookback for earthquakes', () => {
+      store.record('earthquake', [quake('q1', 4)]);
       const { coveredHours } = store.read('earthquake', 0);
       expect(coveredHours).toHaveLength(24);
       expect(coveredHours[0]).toBe(thisHour - 23 * HOUR);
@@ -110,24 +110,34 @@ describe('HistoryStore', () => {
       expect(store.read('aurora', 0).coveredHours).toEqual([thisHour, thisHour + 3 * HOUR]);
     });
 
-    it('does not trust an empty aurora or volcano result', () => {
+    it('treats an empty result as unknown and keeps what is stored', () => {
+      store.record('earthquake', [quake('q1', 4)]);
+      vi.setSystemTime(NOW + HOUR);
+      store.record('earthquake', []);
       store.record('aurora', []);
       store.record('volcano', [volcano('v2', 'green', 1)]);
+      expect(store.read('earthquake', 0).observations).toHaveLength(1);
+      expect(store.read('earthquake', 0).coveredHours.at(-1)).toBe(thisHour);
       expect(store.read('aurora', 0).coveredHours).toEqual([]);
       expect(store.read('volcano', 0).coveredHours).toEqual([]);
     });
   });
 
-  it.each(['while running', 'at startup'])('prunes data older than 90 days %s', (when) => {
+  it('prunes data older than 90 days on a successful fetch', () => {
     store.record('aurora', [kp('a1', 3)]);
     vi.setSystemTime(NOW + 91 * DAY);
-    if (when === 'at startup') {
-      store.close();
-      store = new HistoryStore(file);
-    } else {
-      store.record('earthquake', []);
-    }
+    store.record('earthquake', [quake('q1', 4, NOW + 91 * DAY)]);
     expect(store.read('aurora', 0)).toEqual({ observations: [], coveredHours: [] });
+  });
+
+  it('keeps history when the app starts with the clock far ahead', () => {
+    store.record('aurora', [kp('a1', 3)]);
+    store.close();
+    vi.setSystemTime(NOW + 400 * DAY);
+    store = new HistoryStore(file);
+    vi.setSystemTime(NOW + HOUR);
+    store.record('aurora', []);
+    expect(store.read('aurora', 0).observations).toHaveLength(1);
   });
 
   it('leaves a file from a newer version untouched', () => {
@@ -167,12 +177,32 @@ describe('HistoryStore', () => {
     expect(store.read('aurora', 0).observations).toHaveLength(1);
   });
 
-  it('runs without history when the location cannot be used', () => {
-    fs.writeFileSync(path.join(dir, 'blocker'), '');
-    const broken = new HistoryStore(path.join(dir, 'blocker', 'x.db'));
+  it('starts again when corruption appears while running', () => {
+    store.record('aurora', [kp('a1', 3)]);
+    fs.writeFileSync(file, Buffer.alloc(fs.statSync(file).size, 0xff));
+    store.record('aurora', [kp('a2', 3)]);
+    expect(fs.existsSync(`${file}.corrupt`)).toBe(true);
+    store.record('aurora', [kp('a3', 3)]);
+    expect(store.status).toBe('ok');
+    expect(store.read('aurora', 0).observations.map((o) => o.id)).toEqual(['a3']);
+  });
+
+  it('runs without history when the location cannot be used, and tries again later', () => {
+    const blocker = path.join(dir, 'blocker');
+    fs.writeFileSync(blocker, '');
+    const broken = new HistoryStore(path.join(blocker, 'x.db'));
     broken.record('aurora', [kp('a1', 3)]);
     expect(broken.status).toBe('unavailable');
+
+    fs.rmSync(blocker);
+    broken.record('aurora', [kp('a1', 3)]);
+    expect(broken.status).toBe('unavailable');
+    vi.setSystemTime(NOW + HOUR);
+    broken.record('aurora', [kp('a1', 3)]);
+    expect(broken.status).toBe('ok');
     broken.close();
+    broken.record('aurora', [kp('a2', 3)]);
+    expect(broken.status).toBe('unavailable');
   });
 
   it('survives a failed write, warns once and recovers on the next one', () => {
@@ -183,6 +213,8 @@ describe('HistoryStore', () => {
     store.record('aurora', [kp('a1', 3)]);
     expect(store.status).toBe('unavailable');
     expect(warn).toHaveBeenCalledTimes(1);
+    store.read('aurora', 0);
+    expect(store.status).toBe('unavailable');
 
     other.exec('ROLLBACK');
     other.close();
