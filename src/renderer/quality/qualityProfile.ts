@@ -9,7 +9,8 @@ export function sanitizeQualityProfile(value: unknown): QualityProfile {
   return value === 'full' || value === 'lite' ? value : 'auto';
 }
 
-const ORDER: LadderLevel[] = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
+/** Ladder levels, best first. */
+export const LADDER: readonly LadderLevel[] = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 
 /** Best level the profile allows. Lite applies L1 to L4; no profile starts at L5 or L6. */
 export function profileCeiling(profile: QualityProfile, tier: DisplayTier): LadderLevel {
@@ -20,11 +21,11 @@ export function profileCeiling(profile: QualityProfile, tier: DisplayTier): Ladd
 
 /** The more degraded of the profile ceiling and the governor's level. */
 export function effectiveLevel(ceiling: LadderLevel, governor: LadderLevel): LadderLevel {
-  return ORDER.indexOf(governor) > ORDER.indexOf(ceiling) ? governor : ceiling;
+  return LADDER.indexOf(governor) > LADDER.indexOf(ceiling) ? governor : ceiling;
 }
 
 export function atLeast(level: LadderLevel, step: LadderLevel): boolean {
-  return ORDER.indexOf(level) >= ORDER.indexOf(step);
+  return LADDER.indexOf(level) >= LADDER.indexOf(step);
 }
 
 const TIER_DPR: Record<DisplayTier, number> = { floor: 1, recommended: 1.5, showpiece: 2 };

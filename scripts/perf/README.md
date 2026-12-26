@@ -56,6 +56,9 @@ Run on each candidate device (see SPEC-384 section 2). Takes about 10 minutes pe
 5. Paste the full contents of `probe.js` into the console, then run:
    `__wpPerf.start(); setTimeout(() => { const r = __wpPerf.stop(); console.table(r.summary); console.table(r.perTag); copy && copy(JSON.stringify(r)); }, 60000);`
    (`copy` exists in Chromium DevTools only; on Safari, expand and copy the logged object.)
+   Then run `__wpGovernor()` and record its `level` in the "Ladder level" column. It also returns
+   the refresh interval in use (`refreshMs`), the last calibration pause (`lastPause`: the accepted
+   value or why it was rejected) and `rejectedPauses`. Changes come at the earliest 50 s after load.
 6. Repeat step 5 with the settings the tier uses (for example after toggling reduced motion), and
    once with `__wpPerf.setSkip(['markers'])` to measure the marker system on that device.
 7. Visual check: watch for 60 s for visible stutter during rotation and marker pulses. Note OS-level

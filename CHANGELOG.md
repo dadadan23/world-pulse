@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Automatic quality adjustment: slow displays drop effects step by step, down to a 30 fps cap
+  and a simpler earth surface, and recover one level at a time (#435)
 - Callouts mode (key 6): a leader line and readout for the featured event (#389, #390)
 - Pulse rings scale in number and reach with severity, capped for performance (#391, #392)
 - Mode Deck: toggle Terminator, Cities, Grid, ISS Track and Aurora from the screen,

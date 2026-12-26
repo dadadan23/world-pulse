@@ -3,7 +3,8 @@
  *
  * The canvas runs with r3f `frameloop="never"`; this loop decides when to draw. Continuous mode
  * draws every tick. On-demand mode (#385) draws only after something asks for a frame, and
- * schedules nothing in between. The frame-time governor will plug its cap and pauses in here.
+ * schedules nothing in between. The frame-time governor holds frames back
+ * through `mayDraw`: its 30 fps cap and its calibration pauses.
  */
 
 /** Frames drawn per request: state that settles just after a change gets drawn too. */
@@ -37,10 +38,13 @@ export interface FrameLoop {
 
 export function createFrameLoop({
   render,
+  mayDraw = () => true,
   startSeconds = 0,
 }: {
-  /** Draw one frame at this animation time, in seconds. */
-  render: (seconds: number) => void;
+  /** Draw one frame at this animation time, in seconds. `now` is the tick's timestamp. */
+  render: (seconds: number, now: number) => void;
+  /** Asked on every tick that would draw. A refused frame is drawn on a later tick. */
+  mayDraw?: (now: number) => boolean;
   startSeconds?: number;
 }): FrameLoop {
   let onDemand = false;
@@ -61,12 +65,16 @@ export function createFrameLoop({
       lastTick = null;
       return;
     }
+    if (!mayDraw(now)) {
+      wake();
+      return;
+    }
     // Idle time is not animation time, or motion would jump ahead on waking.
     seconds += lastTick === null ? RESUME_STEP_SECONDS : (now - lastTick) / 1000;
     lastTick = now;
     // Counted before drawing, so a request made while drawing is kept.
     if (pending > 0) pending--;
-    render(seconds);
+    render(seconds, now);
     if (!onDemand || pending > 0) wake();
     else lastTick = null;
   }
