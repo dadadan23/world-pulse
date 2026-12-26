@@ -2,13 +2,22 @@
 
 ## How releases publish
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`:
+Releases are **Linux only** for now. macOS auto-update needs a signed and notarized app, so macOS
+joins once Apple Developer signing is set up (#533).
 
-1. `build-electron` builds and packages the app per-OS (macOS `.dmg`, Linux `.AppImage`), plus the
-   `latest-mac.yml` / `latest-linux.yml` update metadata and `.blockmap` files `electron-builder`
-   generates alongside them.
-2. `release` publishes all of the above as a **non-draft** GitHub Release. Non-draft is required —
-   `electron-updater`'s GitHub provider only discovers published releases, never drafts.
+1. Bump `version` in `package.json` and date its `CHANGELOG.md` section, then merge to `main`.
+2. Rehearse: run the **Release** workflow by hand (Actions > Release > Run workflow). It builds and
+   checks the packages and never publishes. Install the uploaded artifact on a real machine.
+3. Push the tag `v<version>` on the merged commit. `.github/workflows/release.yml` then:
+   - builds the `.AppImage`, the `.deb` and the `latest-linux.yml` update metadata
+     (`electron-builder` runs with `--publish never`);
+   - runs `scripts/check-release-files.mjs`, which fails the run if the tag and `package.json`
+     versions differ or if a file named in the metadata is missing;
+   - publishes a **non-draft** GitHub Release. Non-draft is required: `electron-updater`'s GitHub
+     provider only discovers published releases, never drafts.
+
+A tag with a suffix, such as `v0.4.0-rc.1`, is published as a pre-release, which installed stable
+versions are not offered.
 
 ## How the app updates itself
 
@@ -25,24 +34,23 @@ Per Feature #229, World Pulse never shows an interactive "restart to update" pro
   `<user-data>/logs/world-pulse-update.log` (via Electron's `app.getPath('logs')`). A failed check or
   download is retried on the next interval; it is never surfaced as an error dialog.
 
+Use the `.AppImage` for unattended displays. A `.deb` update needs administrator rights, so it can stop at
+a password prompt.
+
 ## Manual recovery from a bad release
 
-Automatic rollback is out of scope for v1 — if a published release is broken, recover manually:
+There is no automatic rollback. Installed apps never downgrade themselves, and the updater offers any
+version newer than the installed one, so a reinstalled older version **will** be offered the broken
+release until it is withdrawn. Work in this order:
 
-1. Go to the repository's [Releases page](https://github.com/dadadan23/world-pulse/releases) and
-   identify the last known-good version (the one before the broken tag).
-2. Download the installer for your OS from that release (`.dmg` for macOS, `.AppImage` for Linux,
-   `.exe`/portable for Windows).
-3. Quit World Pulse if it's running.
-4. **macOS:** open the `.dmg` and drag the app into `/Applications`, replacing the existing copy.
-   **Linux (AppImage):** replace the existing `.AppImage` file with the downloaded one and re-mark it
-   executable (`chmod +x`). **Windows:** run the downloaded installer, or replace the portable `.exe`.
-5. Relaunch the app. Since the known-good version is now installed, the next background check will
-   only offer updates newer than it — it will not re-offer the broken release.
+1. **Withdraw it.** On the [Releases page](https://github.com/dadadan23/world-pulse/releases), delete
+   the broken release or mark it as a pre-release. "Latest" falls back to the previous good release.
+   If there is none, update checks log an error and do nothing.
+2. **Fix forward.** Publish a higher version. Never reuse a version number. Running apps pick it up at
+   their next check (every 4 hours) and install it on quit or during quiet hours.
+3. **Repair by hand** any machine where the broken version cannot start or update. Quit World Pulse,
+   then install a good version. For the AppImage, replace the file and run `chmod +x` on it. For the
+   `.deb`, run `sudo dpkg -i <file>`.
 
-Because installs only happen automatically during the quiet-hours window (3–5am) or on a manual
-relaunch (see above), a broken release cannot silently reinstall itself between when you replace the
-binary and when you next open the app.
-
-If in doubt about which release is "last known-good", check the Release's own notes/CI status on
-GitHub before rolling back to it.
+An app that downloaded the broken update before step 1 can still install it on quit or during quiet
+hours, so check long-running displays by hand.
