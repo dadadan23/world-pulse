@@ -34,7 +34,10 @@ entering them. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment th
 - Release workflow: one publisher, update file names that match the uploaded files, a tag and
   version check, and a build-only rehearsal run (#532)
 - `docs/RELEASE.md` recovery steps, which would have reinstalled the broken release (#532)
-- The featured event is now one with a location when any has one, so the globe can show it
+- The featured event is now one with a location when any has one, so the globe can show it,
+  also when planets or asteroids arrive in their own update (#539)
+- Routine weather and the ISS no longer crowd stronger events out of the featured slot (#539)
+- The featured ISS callout follows the station, and muted event types are never featured (#539)
 - Hidden city labels no longer cost a draw call each (#436)
 - Built Electron main and preload failed under ESM (#480)
 - Express 5 SPA fallback crashed production startup (#428)

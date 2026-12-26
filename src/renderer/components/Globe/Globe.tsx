@@ -406,17 +406,16 @@ function RotatingGlobe({
   reducedMotion: boolean;
 }) {
   const ref = useRef<THREE.Group>(null);
-  const featuredEvent = useAppStore((state) => state.featuredEvent);
+  const featuredId = useAppStore((state) => state.featuredEvent?.id);
   const targetYRef = useRef<number | null>(null);
 
-  // Read lon as a scalar so the effect dependency is a primitive (stable)
-  const featuredLon = featuredEvent?.location?.lon;
-
-  // When the featured event changes to one with a location, animate globe to center it
+  // When a different event with a location is featured, turn the globe to it. A position update
+  // of the same event (the ISS, every 10 s) must not pull the globe back.
   useEffect(() => {
-    if (featuredLon === undefined) return;
-    targetYRef.current = lonToGlobeRotationY(featuredLon);
-  }, [featuredLon]);
+    const event = useAppStore.getState().featuredEvent;
+    if (!event?.location || event.id !== featuredId) return;
+    targetYRef.current = lonToGlobeRotationY(event.location.lon);
+  }, [featuredId]);
 
   useFrame((_, delta) => {
     if (!ref.current) return;
