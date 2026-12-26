@@ -7,12 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2026-12-26
 
 First packaged release. Linux only (`.AppImage` and `.deb`).
 
-**Known limits:** weather and headlines need API keys, and the installed app has no screen for
-entering them. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment that starts the app.
+**Known limits:**
+
+- Weather and headlines need API keys, and the installed app has no screen for entering them. Set
+  `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment that starts the app.
+- The volcano layer may be empty because the USGS feed changed (#541).
 
 ### Added
 
@@ -38,6 +41,7 @@ entering them. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment th
 - Aurora readings had the wrong time on machines not set to UTC (#534)
 - Release workflow: one publisher, update file names that match the uploaded files, a tag and
   version check, and a build-only rehearsal run (#532)
+- The AppImage keeps its file name across updates, so autostart entries keep working (#543)
 - `docs/RELEASE.md` recovery steps, which would have reinstalled the broken release (#532)
 - The featured event is now one with a location when any has one, so the globe can show it,
   also when planets or asteroids arrive in their own update (#539)

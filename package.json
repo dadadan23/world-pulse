@@ -140,6 +140,9 @@
         "AppImage",
         "deb"
       ]
+    },
+    "appImage": {
+      "artifactName": "world-pulse-${arch}.${ext}"
     }
   }
 }

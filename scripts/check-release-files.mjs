@@ -4,6 +4,8 @@
  * - every file named in the electron-updater metadata (latest*.yml) exists under exactly that
  *   name, because the updater builds its download URLs from those names
  * - no published file name contains a space, because GitHub renames such assets on upload
+ * - the AppImage name has no version, because the updater renames a versioned AppImage on every
+ *   update, which breaks autostart entries and shortcuts that point at it
  * - with a tag argument, the tag matches the package.json version
  *
  * Usage: node scripts/check-release-files.mjs <release-dir> [tag]
@@ -37,6 +39,9 @@ for (const file of metadata) {
 for (const name of names) {
   if (/\.(AppImage|deb|dmg|zip|exe)$/.test(name) && name.includes(' ')) {
     failures.push(`${name} contains a space`);
+  }
+  if (/\d+\.\d+\.\d+.*\.AppImage$/.test(name)) {
+    failures.push(`${name} contains a version, so the updater would rename it`);
   }
 }
 
