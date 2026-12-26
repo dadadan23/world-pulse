@@ -142,3 +142,25 @@ describe('selectFeaturedEvent and location', () => {
     expect(selectFeaturedEvent([event('planet', 8, false)])?.id).toBe('planet');
   });
 });
+
+describe('selectFeaturedEvent and always-recent sources', () => {
+  const at = { lat: 0, lon: 0 };
+  const hoursAgo = (h: number) => Date.now() - h * 60 * 60 * 1000;
+
+  it('prefers an older strong quake over recent weather and the ISS', () => {
+    const picked = selectFeaturedEvent([
+      makeEvent({ id: 'iss', type: 'iss', severity: 0, location: at }),
+      makeEvent({ id: 'weather', type: 'weather', severity: 3, location: at }),
+      makeEvent({ id: 'quake', severity: 8.9, location: at, timestamp: hoursAgo(5) }),
+    ]);
+    expect(picked?.id).toBe('quake');
+  });
+
+  it('still features severe local weather over an older quake', () => {
+    const picked = selectFeaturedEvent([
+      makeEvent({ id: 'storm', type: 'weather', severity: 7, location: at }),
+      makeEvent({ id: 'quake', severity: 8.9, location: at, timestamp: hoursAgo(5) }),
+    ]);
+    expect(picked?.id).toBe('storm');
+  });
+});

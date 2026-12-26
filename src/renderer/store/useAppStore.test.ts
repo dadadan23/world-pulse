@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useAppStore } from './useAppStore';
+import { useSettingsStore } from './useSettingsStore';
 import type { Event } from '@shared/types';
 
 // Shared so that which mock is featured does not depend on a 1 ms race.
@@ -184,6 +185,47 @@ describe('useAppStore', () => {
       expect(events[1].id).toBe('event-4'); // New event second
       expect(events[2].id).toBe('event-1'); // Old events follow
       expect(events[3].id).toBe('event-3');
+    });
+  });
+
+  describe('featured event on live updates', () => {
+    beforeEach(() => useSettingsStore.setState({ mutedEventTypes: [] }));
+
+    const planet = mockEvent('venus', { type: 'planet', severity: 8, location: null });
+    const featuredId = () => useAppStore.getState().featuredEvent?.id;
+
+    it('does not hand the slot to a planet batch while located events exist', () => {
+      useAppStore.getState().setEvents([mockEvent('quake')]);
+      useAppStore.getState().addEvents([planet]);
+      expect(featuredId()).toBe('quake');
+    });
+
+    it('features a planet batch when nothing has a location', () => {
+      useAppStore.getState().addEvents([planet]);
+      expect(featuredId()).toBe('venus');
+    });
+
+    it('follows a new position of the featured event', () => {
+      const iss = mockEvent('iss-position', { type: 'iss', severity: 0 });
+      useAppStore.getState().setEvents([iss]);
+      const moved = { ...iss, location: { lat: 5, lon: 9 } };
+      useAppStore.getState().addEvents([moved]);
+      expect(useAppStore.getState().featuredEvent).toEqual(moved);
+
+      const reconnected = { ...iss, location: { lat: 6, lon: 11 } };
+      useAppStore.getState().setEvents([reconnected]);
+      expect(useAppStore.getState().featuredEvent).toEqual(reconnected);
+    });
+
+    it('never picks a muted type', () => {
+      useSettingsStore.setState({ mutedEventTypes: ['volcano'] });
+      const volcano = mockEvent('volcano', { type: 'volcano', severity: 10 });
+      useAppStore.getState().setEvents([volcano, mockEvent('quake')]);
+      expect(featuredId()).toBe('quake');
+      useAppStore.getState().addEvents([volcano]);
+      expect(featuredId()).toBe('quake');
+      useAppStore.getState().rotateFeaturedEvent();
+      expect(featuredId()).toBe('quake');
     });
   });
 
