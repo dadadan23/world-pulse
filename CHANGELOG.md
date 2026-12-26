@@ -25,9 +25,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - The featured event is now one with a location when any has one, so the globe can show it,
-  also when planets or asteroids arrive in their own update
-- Routine weather and the ISS no longer crowd stronger events out of the featured slot
-- The featured ISS callout follows the station, and muted event types are never featured
+  also when planets or asteroids arrive in their own update (#539)
+- Routine weather and the ISS no longer crowd stronger events out of the featured slot (#539)
+- The featured ISS callout follows the station, and muted event types are never featured (#539)
 - Hidden city labels no longer cost a draw call each (#436)
 - Built Electron main and preload failed under ESM (#480)
 - Express 5 SPA fallback crashed production startup (#428)
