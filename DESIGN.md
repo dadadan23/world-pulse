@@ -211,11 +211,27 @@ Dashboard (`src/renderer/components/Dashboard/Dashboard.tsx`) stacks layers:
 | Globe             | 0       | `<Globe>` canvas, `fixed inset-0`       |
 | HUD panels        | 20      | Header, SideColumns, EventPanel, Ticker |
 | Mode Deck         | 20      | `<ModeDeck>`, centered above the ticker |
+| Critical alert    | 30      | `<AlertOverlay>`, dims the panels below |
 | Connection banner | 30      | `<ConnectionBanner>`                    |
 | Modals            | 50+     | Modal overlays                          |
 
 HUD panels must be `fixed` positioned, never `absolute`. This keeps them
 viewport-relative regardless of content height.
+
+### Critical Event Alert
+
+One event at a time takes over the display (`src/renderer/alert/alertMachine.ts`
+holds the rules):
+
+- Panels drop to 30% opacity. Banners and modals do not.
+- The globe puts the event at the exact centre of the screen, so the marker and
+  card need no placement logic. The card sits beside it in landscape and above
+  it in portrait.
+- Red is never the only signal: the card has a warning triangle, the severity in
+  words, corner brackets and a pulse ring. With reduced motion the ring is still
+  and the globe jumps.
+- Every alert is bounded, shows its countdown, and can be dismissed. A drill is
+  labelled as not real in amber.
 
 ### Severity Badge
 

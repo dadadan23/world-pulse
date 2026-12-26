@@ -1,5 +1,7 @@
+import { useAlertStore } from '../../alert/useAlertStore';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { useOrientation } from '../../hooks/useOrientation';
+import { AlertOverlay } from '../AlertOverlay/AlertOverlay';
 import { Globe } from '../Globe/Globe';
 import { HudStatusPanel } from '../HudStatusPanel/HudStatusPanel';
 import { HudCollectorPanel } from '../HudCollectorPanel/HudCollectorPanel';
@@ -22,9 +24,13 @@ export function Dashboard() {
   // Request geolocation once on mount; result stored in Zustand
   useGeolocation();
   const isPortrait = useOrientation();
+  const alerting = useAlertStore((state) => state.phase.name === 'alert');
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-ob-bg-primary">
+    <div
+      className="relative w-screen h-screen overflow-hidden bg-ob-bg-primary"
+      data-alert={alerting || undefined}
+    >
       {/* Globe canvas -- fills entire viewport, z-0 */}
       <div className="fixed inset-0 z-0">
         <Globe />
@@ -75,6 +81,9 @@ export function Dashboard() {
       <div className="fixed bottom-0 left-0 right-0 z-20" data-callout-avoid>
         <Ticker />
       </div>
+
+      {/* Critical event alert -- z-30, above the panels it dims, below banners and modals */}
+      <AlertOverlay />
 
       {/* Sky Map modal (fullscreen overlay) */}
       <SkyMapModal />

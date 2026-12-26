@@ -4,6 +4,7 @@ import { useSettingsStore } from '../../store/useSettingsStore';
 import { EVENT_TYPE_LABELS } from '../../utils/eventTypeLabels';
 import { TICKER_SPEED_OPTIONS } from '../../utils/tickerSpeed';
 import { SEVERITY_LEVELS } from '@shared/types';
+import { AlertSection } from './AlertSection';
 import { QualitySection } from './QualitySection';
 import { saveLocationOverride, clearLocationOverride } from '../../utils/locationSettingsApi';
 
@@ -226,6 +227,8 @@ export function SettingsModal() {
               </button>
             </div>
           </section>
+
+          <AlertSection />
 
           <section>
             <span className="ob-label text-ob-text-dim tracking-ultrawide">NEAR YOU LOCATION</span>

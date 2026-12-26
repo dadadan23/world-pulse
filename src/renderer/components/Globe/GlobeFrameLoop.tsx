@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { advance, useStore, useThree } from '@react-three/fiber';
+import { useAlertStore } from '../../alert/useAlertStore';
 import { useAppStore } from '../../store/useAppStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { getDisplayTier } from '../../quality/displayTier';
@@ -74,6 +75,7 @@ export function GlobeFrameLoop({ onDemand }: { onDemand: boolean }) {
       onGlobeFrameRequest((frames) => loop.request(frames)),
       useAppStore.subscribe(redraw),
       useSettingsStore.subscribe(redraw),
+      useAlertStore.subscribe(redraw),
       // Canvas size, pixel ratio and camera.
       store.subscribe(redraw),
     ];

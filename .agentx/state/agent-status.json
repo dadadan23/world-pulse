@@ -16,10 +16,12 @@
   },
   "engineer": {
     "role": "engineer",
-    "status": "active",
+    "status": "complete",
     "issue": "395",
     "branch": "claude/project-thread-jddph3",
-    "startedAt": "2026-12-26T23:36:37Z"
+    "startedAt": "2026-12-26T23:36:37Z",
+    "completedAt": "2026-12-26T23:59:30Z",
+    "artifacts": []
   },
   "reviewer": {
     "status": "idle",

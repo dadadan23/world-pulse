@@ -8,16 +8,16 @@ World Pulse is a real-time information radiator that visualizes global events on
 
 ---
 
-## Project Status (as of 2026-12-24)
+## Project Status (as of 2026-12-26)
 
 | Area | Status | Notes |
 |---|---|---|
 | Phase 1, Phase 2, news/tickers, ambient settings, adaptive layout, severity alerting, Electron auto-update | Done | `DESIGN.md`/`PRODUCT.md` are the canonical design references. |
-| Next phase (#347-#350) | In progress | Done: #384 spike, #386 solar position, #433 perf doc. In review: PR #525 (Mode Deck #370-#374, sun #387, terminator #388). |
+| Next phase (#347-#350) | In progress | v0.3.0 is out (Linux). Merged since the plan: Mode Deck, sun and terminator, callouts, pulse rings, quality governor, lineage, event history, baselines (PR #545). Critical event alerts are #395-#397 (`src/renderer/alert/`). |
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
 | `CHANGELOG.md` | Current | Unreleased section covers work since v0.2.0. |
 
-Suggested next: #385 (finish), #405/#406 lineage footer, #431 quality profile, #432 instanced markers, then #375-#383 deck extras. #434 needs the owner's Raspberry Pi 5.
+Suggested next: #375-#383 deck extras, then space weather #412-#414 and wildfires #409-#411. Check GitHub for the state of each issue. #434 needs the owner's Raspberry Pi 5.
 
 ## Next Phase (epics opened 2026-10-17; proposal: `docs/proposals/NEXT-PHASE-EPICS.md`)
 
