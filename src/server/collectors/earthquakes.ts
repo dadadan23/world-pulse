@@ -35,12 +35,15 @@ interface USGSFeatureLike {
   };
 }
 
+/** Every fetch covers this window; the history store relies on it to fill short outages. */
+export const EARTHQUAKE_LOOKBACK_HOURS = 24;
+
 export class EarthquakeCollector extends BaseCollector {
   public readonly expectedLatencyMs = 15 * 60 * 1000; // three missed 5 min polls
   public readonly qualityTier: QualityTier = 'primary';
   private readonly apiUrl = 'https://earthquake.usgs.gov/fdsnws/event/1/query';
   private readonly minMagnitude = 2.5; // Only show significant quakes
-  private readonly lookbackHours = 24;
+  private readonly lookbackHours = EARTHQUAKE_LOOKBACK_HOURS;
 
   constructor() {
     super('USGS Earthquakes', 'earthquake', 5 * 60 * 1000); // 5 minutes

@@ -42,6 +42,10 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY --from=build-server /app/dist/server ./dist/server
 COPY --from=build-renderer /app/dist/renderer ./dist/renderer
 
+# Event history (SQLite). Mount a volume here to keep it when the container is replaced.
+ENV DB_PATH=/app/data/world-pulse.db
+RUN mkdir -p /app/data && chown node:node /app/data
+
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://localhost:' + (process.env.PORT || 3000) + '/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

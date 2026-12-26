@@ -15,6 +15,7 @@ import type {
 } from '@shared/types';
 import type { BaseCollector } from './collectors/base';
 import { fetchWeatherData } from './collectors/weatherClient';
+import type { HistoryStatus } from './history/historyStore';
 import { getLocationOverride, setLocationOverride } from './locationOverride';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -50,7 +51,11 @@ function toCollectorHealth(collector: BaseCollector): CollectorHealth {
   };
 }
 
-export function createApp(options?: { corsOrigin?: string; rendererDist?: string }) {
+export function createApp(options?: {
+  corsOrigin?: string;
+  rendererDist?: string;
+  historyStatus?: () => HistoryStatus;
+}) {
   const app = express();
   const rendererDist = options?.rendererDist ?? RENDERER_DIST;
   const corsOrigin = options?.corsOrigin ?? 'http://localhost:5173';
@@ -124,6 +129,8 @@ export function createApp(options?: { corsOrigin?: string; rendererDist?: string
       collectors: collectorsSummary,
       collectorsTotal: collectorsSummary.length,
       collectorsHealthy: healthyCount,
+      // Informational: history is optional, so it never changes the overall status.
+      history: options?.historyStatus?.() ?? 'unavailable',
     });
   });
 

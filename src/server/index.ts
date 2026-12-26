@@ -10,6 +10,7 @@ import { PlanetCollector } from './collectors/planets';
 import { WeatherCollector } from './collectors/weather';
 import { HistoricalCollector } from './collectors/historical';
 import { NewsCollector } from './collectors/news';
+import { HistoryStore } from './history/historyStore';
 import type { CollectorManifest } from '@shared/types';
 
 // Load environment variables — .env.local (gitignored, local dev) takes precedence over .env
@@ -17,9 +18,13 @@ dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 const PORT = process.env.PORT || 3000;
+const DB_PATH = process.env.DB_PATH || './data/world-pulse.db';
+
+let history: HistoryStore | null = null;
 
 const { httpServer, io, addEvents, setCollectors } = createApp({
   corsOrigin: process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173',
+  historyStatus: () => history?.status ?? 'unavailable',
 });
 
 // ---------------------------------------------------------------------------
@@ -174,14 +179,19 @@ httpServer.listen(PORT, () => {
   console.warn(`[Server] Running on http://localhost:${PORT}`);
   console.warn(`[Socket.io] WebSocket server ready`);
 
+  // Opened only once the port is ours, so a second copy on the same port never writes to the file.
+  const store = new HistoryStore(DB_PATH);
+  history = store;
+
   const collectors = registry.start((events) => {
     addEvents(events);
   });
 
   setCollectors(collectors, registry.getSkippedManifests());
 
-  // Wire disable notifications
+  // Wire history and disable notifications
   for (const c of collectors) {
+    c.onSuccess = (events) => store.record(c.type, events);
     c.onDisabled = (reason?: string) => {
       console.warn(`[Server] Collector disabled: ${c.name} (${reason || 'unknown'})`);
       try {
@@ -203,6 +213,7 @@ httpServer.listen(PORT, () => {
 function shutdown(signal: string) {
   console.warn(`[Server] ${signal} received, shutting down gracefully`);
   registry.stop();
+  history?.close();
   httpServer.close(() => {
     console.warn('[Server] HTTP server closed');
     process.exit(0);

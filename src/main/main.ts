@@ -108,7 +108,15 @@ function startBackendServer(): void {
   const execArgv = is.dev ? ['--import', 'tsx'] : [];
 
   serverProcess = fork(serverEntry, [], {
-    env: { ...process.env, PORT: String(SERVER_PORT) },
+    env: {
+      ...process.env,
+      PORT: String(SERVER_PORT),
+      // The server's default is relative to the launch folder, which an installed app cannot rely
+      // on. In dev the default (or .env.local) still applies.
+      ...(is.dev
+        ? {}
+        : { DB_PATH: process.env.DB_PATH || path.join(app.getPath('userData'), 'world-pulse.db') }),
+    },
     execArgv,
     stdio: 'pipe',
   });

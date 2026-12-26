@@ -16,6 +16,8 @@ entering them. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment th
 
 ### Added
 
+- Event history: the server keeps 90 days of earthquake, aurora and volcano observations in
+  SQLite, ready for baselines (#534). Volcano history starts once #541 is fixed
 - Callouts mode (key 6): a leader line and readout for the featured event (#389, #390)
 - Pulse rings scale in number and reach with severity, capped for performance (#391, #392)
 - Mode Deck: toggle Terminator, Cities, Grid, ISS Track and Aurora from the screen,
@@ -31,6 +33,7 @@ entering them. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment th
 
 ### Fixed
 
+- Aurora readings had the wrong time on machines not set to UTC (#534)
 - Release workflow: one publisher, update file names that match the uploaded files, a tag and
   version check, and a build-only rehearsal run (#532)
 - `docs/RELEASE.md` recovery steps, which would have reinstalled the broken release (#532)
