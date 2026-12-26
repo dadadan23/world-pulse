@@ -58,9 +58,9 @@ export const SOURCE_CATALOG: SourceCatalogEntry[] = [
   {
     collectorName: 'USGS Volcanoes',
     eventType: 'volcano',
-    displayName: 'Volcano Discovery',
-    description: 'Active volcano eruption reports.',
-    sourceUrl: 'https://www.volcanodiscovery.com/',
+    displayName: 'USGS Volcano Hazards',
+    description: 'US volcanoes above their normal alert level.',
+    sourceUrl: 'https://www.usgs.gov/programs/VHP',
     visualizationIdentity: 'Globe marker with eruption-severity glow',
   },
   {
