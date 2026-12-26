@@ -1,6 +1,6 @@
 {
   "name": "world-pulse",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Real-time information radiator visualizing global events on an interactive 3D globe",
   "author": {
     "name": "Dan Goldman",
@@ -135,6 +135,7 @@
       ]
     },
     "linux": {
+      "artifactName": "world-pulse-${version}-${arch}.${ext}",
       "target": [
         "AppImage",
         "deb"
