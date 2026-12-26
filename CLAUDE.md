@@ -32,6 +32,8 @@ Suggested next: #385 (finish), #405/#406 lineage footer, #431 quality profile, #
 
 **Hardware status:** the Raspberry Pi 5 and Recommended-device baseline (#434) is waiting on hardware, which is not available yet. Until a real device exists, perf work uses emulation or mocked tests only. #437 (on-device sign-off) stays blocked, and so do the sweep (#360) and phosphor (#362) features it gates. Budgets in SPEC-384 are assumptions until #434 produces real rows.
 
+**macOS dependency (owner decision, 2026-12-26):** any release or feature that involves the macOS app is blocked by Apple Developer signing setup (#533); mark new macOS issues as blocked by it. Releases are Linux only until then. Browser and Electron features come first.
+
 **Suggested sequence** (derived from epic text and titles; story-level blocked-by links were not verified):
 1. Foundation (P1): ~~#384 frame-budget spike~~ (done), #434 on-device Pi 5 baseline (owner), #433 guardrails doc, #431 quality profile, #432 instanced markers, #385 reduced-motion utility, #370 → #371 mode registry/persistence.
 2. In parallel: Deck UX #372 → #373 → #374; lineage #405 → #406; sun #386 → #387; start baseline server job #400–#402 early so history accumulates.
