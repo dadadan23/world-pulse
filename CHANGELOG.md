@@ -7,6 +7,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Baselines mode (key 7): the last 24 hours of earthquakes, Kp index and volcano alerts against
+  the median day of the past 30, with a learning state until there is enough history
+  (#400, #401, #402, #403, #404). `BASELINE_WINDOW_DAYS` changes the window
+- Display quality setting: Auto, Full or Lite, with the detected display and the current quality
+  level (#449)
+
+### Fixed
+
+- The volcano layer reads the current USGS response, places volcanoes on the globe, and shows the
+  source as degraded when a response is not recognised (#541)
+- Event history survives a clock that runs ahead, repeated corruption, a damaged index and a file
+  deleted while the app runs (#542)
+
+### Changed
+
+- The volcano source is credited to USGS, which it always came from, instead of Volcano Discovery
+
 ## [0.3.0] - 2026-12-26
 
 First packaged release. Linux only (`.AppImage` and `.deb`).

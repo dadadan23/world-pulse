@@ -84,6 +84,39 @@ function buildEvents(n) {
   return events;
 }
 
+// Fixed baselines: one normal, one well above normal, one still learning.
+const baselines = [
+  {
+    type: 'earthquake',
+    status: 'ready',
+    current: 58,
+    median: 52,
+    daysCollected: 28,
+    daysRequired: 7,
+    daily: Array.from({ length: 30 }, (_, i) =>
+      i === 11 || i === 12 ? null : 52 + Math.round(14 * Math.sin(i * 1.7))
+    ),
+  },
+  {
+    type: 'aurora',
+    status: 'ready',
+    current: 6,
+    median: 3,
+    daysCollected: 30,
+    daysRequired: 7,
+    daily: Array.from({ length: 30 }, (_, i) => 3 + Math.round(2 * Math.sin(i * 0.9))),
+  },
+  {
+    type: 'volcano',
+    status: 'learning',
+    current: 4,
+    median: null,
+    daysCollected: 5,
+    daysRequired: 14,
+    daily: Array.from({ length: 30 }, (_, i) => (i < 25 ? null : 4)),
+  },
+];
+
 const events = buildEvents(MARKERS);
 
 const server = http.createServer((req, res) => {
@@ -104,6 +137,7 @@ const server = http.createServer((req, res) => {
 const io = new Server(server, { cors: { origin: '*' } });
 io.on('connection', (socket) => {
   socket.emit('events:initial', { events, timestamp: Date.now() });
+  socket.emit('baselines:update', { baselines, windowDays: 30, timestamp: Date.now() });
 });
 
 server.listen(PORT, HOST, () => {

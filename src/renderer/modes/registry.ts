@@ -91,6 +91,17 @@ export const MODES = [
     liteBehaviour: 'reduced',
     ladderLevel: 'L0',
   },
+  {
+    id: 'baselines',
+    label: 'Baselines',
+    glyph: 'M3 13h18 M5 20v-4 M10 20V6 M15 20v-9 M20 20V4',
+    hotkey: '7',
+    tone: 'default',
+    defaultOn: false,
+    costClass: 'none',
+    liteBehaviour: 'same',
+    ladderLevel: 'L0',
+  },
 ] as const satisfies readonly ModeDefinition[];
 
 export type ModeId = (typeof MODES)[number]['id'];

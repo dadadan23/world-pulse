@@ -1071,3 +1071,54 @@ body {
   background: rgba(10, 10, 15, 0.85);
   border: 1px solid currentColor;
 }
+
+/* ── Baseline gauge (#403): reading, tick at normal, daily trace ── */
+.ob-gauge {
+  --ob-gauge-tone: var(--ob-accent-cyan);
+}
+.ob-gauge[data-tone='amber'] {
+  --ob-gauge-tone: var(--ob-accent-amber);
+}
+.ob-gauge-value,
+.ob-gauge-comparison {
+  color: var(--ob-gauge-tone);
+}
+.ob-gauge-comparison {
+  display: block;
+  white-space: nowrap;
+}
+.ob-gauge-bar {
+  position: relative;
+  height: 6px;
+  margin: 3px 0;
+  background: var(--ob-bg-elevated);
+  border: 1px solid var(--ob-border-subtle);
+}
+.ob-gauge-fill {
+  height: 100%;
+  background: var(--ob-gauge-tone);
+}
+.ob-gauge-tick {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ob-text-primary);
+}
+
+/* Portrait: clear of the header panels above and of a two-row Mode Deck below */
+.ob-hud-panel.ob-baselines-portrait {
+  position: fixed;
+  bottom: 300px;
+  left: 50%;
+  width: min(640px, calc(100vw - 40px));
+  transform: translateX(-50%);
+}
+
+/* Keeps the deck on one row between the side columns of a 1280px screen */
+@media (orientation: landscape) and (max-width: 1360px) {
+  .ob-chip-inner {
+    padding: 6px 5px;
+  }
+}

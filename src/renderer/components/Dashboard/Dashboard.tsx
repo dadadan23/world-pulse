@@ -5,6 +5,7 @@ import { HudStatusPanel } from '../HudStatusPanel/HudStatusPanel';
 import { HudCollectorPanel } from '../HudCollectorPanel/HudCollectorPanel';
 import { HudEventPanel } from '../HudEventPanel/HudEventPanel';
 import { LeftColumn, RightColumn } from '../SideColumns';
+import { BaselineWidget } from '../SideColumns/widgets/BaselineWidget';
 import { SettingsModal, SettingsTrigger } from '../SettingsModal';
 import { SkyMapModal } from '../SkyMapModal/SkyMapModal';
 import { SourceDirectoryModal } from '../SourceDirectoryModal/SourceDirectoryModal';
@@ -51,6 +52,7 @@ export function Dashboard() {
           Stack into full-width bands in portrait orientation (DESIGN.md addendum). */}
       <LeftColumn isPortrait={isPortrait} />
       <RightColumn isPortrait={isPortrait} />
+      {isPortrait && <BaselineWidget isPortrait />}
 
       {/* Right center: event detail slide-in */}
       <HudEventPanel />
