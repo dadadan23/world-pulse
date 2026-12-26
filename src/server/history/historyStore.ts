@@ -20,9 +20,12 @@ export const RETENTION_DAYS = 90;
 const LOCK_TIMEOUT_MS = 250;
 const ERROR_LOG_INTERVAL_MS = HOUR_MS;
 const REOPEN_INTERVAL_MS = HOUR_MS;
+/** Writes failing this long mean the file itself is gone or unusable, so it is opened afresh. */
+const STUCK_MS = HOUR_MS;
 
 const SQLITE_CORRUPT = 11;
 const SQLITE_NOTADB = 26;
+const SQLITE_CORRUPT_INDEX = 779;
 
 /** Applied in order; `PRAGMA user_version` holds the number applied. Append only, never edit. */
 const MIGRATIONS = [
@@ -86,9 +89,14 @@ const EXTRACTORS: Partial<Record<EventType, Extractor>> = {
       : observation(e, `${e.id}@${new Date(now).toISOString().slice(0, 10)}`, now, e.severity),
 };
 
+function errorCode(error: unknown): unknown {
+  return (error as { errcode?: unknown } | null)?.errcode;
+}
+
 function isCorruption(error: unknown): boolean {
-  const code = (error as { errcode?: unknown } | null)?.errcode;
-  return code === SQLITE_CORRUPT || code === SQLITE_NOTADB;
+  const code = errorCode(error);
+  // An index still damaged after a rebuild means the table is too.
+  return code === SQLITE_CORRUPT || code === SQLITE_NOTADB || code === SQLITE_CORRUPT_INDEX;
 }
 
 function transaction(db: DatabaseSync, work: () => void): void {
@@ -129,9 +137,12 @@ function openDatabase(file: string): DatabaseSync {
   }
 }
 
-/** Moves a corrupt file aside, replacing any earlier one so copies cannot pile up. */
+/** Moves a corrupt file aside. Only the larger copy is kept: it holds the most history. */
 function setAside(file: string): void {
-  fs.renameSync(file, `${file}.corrupt`);
+  const copy = `${file}.corrupt`;
+  const kept = fs.statSync(copy, { throwIfNoEntry: false });
+  if (kept && kept.size > fs.statSync(file).size) fs.rmSync(file);
+  else fs.renameSync(file, copy);
   // A leftover journal belongs to the old file and must not be replayed into the new one.
   fs.rmSync(`${file}-journal`, { force: true });
 }
@@ -143,6 +154,7 @@ export class HistoryStore {
   private lastOpenAttemptAt = 0;
   private lastPrunedAt = 0;
   private lastErrorLoggedAt = 0;
+  private failingSince: number | null = null;
 
   constructor(private readonly file: string) {
     this.open();
@@ -152,10 +164,16 @@ export class HistoryStore {
     return this.healthy ? 'ok' : 'unavailable';
   }
 
-  /** Records one successful fetch. An empty result is ignored: it can also mean a source fault. */
+  /**
+   * Records one successful fetch. An empty result is ignored, because it can also mean a source
+   * fault, except for volcanoes: their collector throws on a fault, so empty means none elevated.
+   */
   record(type: EventType, events: Event[]): void {
     const extract = EXTRACTORS[type];
     if (!extract) return;
+    if (this.failingSince !== null && Math.abs(Date.now() - this.failingSince) >= STUCK_MS) {
+      this.release();
+    }
     // A lock or an unmounted disk at startup can clear up later on a display that runs for months.
     if (!this.db && Math.abs(Date.now() - this.lastOpenAttemptAt) >= REOPEN_INTERVAL_MS) {
       this.open();
@@ -167,7 +185,8 @@ export class HistoryStore {
         .filter((e) => validateEventPayload(e).valid && e.type === type)
         .map((e) => extract(e, now))
         .filter((row): row is Observation => row !== null);
-      if (rows.length === 0) return;
+      const noneElevated = type === 'volcano' && events.every((e) => validateEventPayload(e).valid);
+      if (rows.length === 0 && !noneElevated) return;
 
       const hour = Math.floor(now / HOUR_MS) * HOUR_MS;
       const firstHour =
@@ -189,12 +208,11 @@ export class HistoryStore {
         const cover = db.prepare('INSERT OR IGNORE INTO coverage (type, hour) VALUES (?, ?)');
         for (let h = firstHour; h <= hour; h += HOUR_MS) cover.run(type, h);
 
-        // Pruned here and not at startup, where a wrong clock could erase good history: a fetch
-        // has just succeeded, and HTTPS certificate checks fail when the clock is far off.
         if (Math.abs(now - this.lastPrunedAt) >= DAY_MS) this.prune(db, now);
       });
       // Only a committed write proves the file is usable, so reads never restore the status.
       this.healthy = true;
+      this.failingSince = null;
     });
   }
 
@@ -254,10 +272,19 @@ export class HistoryStore {
     }
     this.db = null;
     this.healthy = false;
+    this.failingSince = null;
   }
 
+  /**
+   * Counts back from the newest time a source reported, so a local clock running ahead cannot
+   * erase good history. Volcano rows are left out because their time is the local clock.
+   */
   private prune(db: DatabaseSync, now: number): void {
-    const cutoff = now - RETENTION_DAYS * DAY_MS;
+    const newest = db
+      .prepare(`SELECT max(time) AS time FROM observations WHERE type IN ('earthquake', 'aurora')`)
+      .get()?.time;
+    if (typeof newest !== 'number') return;
+    const cutoff = Math.min(now, newest) - RETENTION_DAYS * DAY_MS;
     db.prepare('DELETE FROM observations WHERE time < ?').run(cutoff);
     db.prepare('DELETE FROM coverage WHERE hour < ?').run(cutoff);
     this.lastPrunedAt = now;
@@ -265,9 +292,18 @@ export class HistoryStore {
 
   /** Runs one operation, turning any failure into a status and a rate-limited warning. */
   private attempt(action: string, work: (db: DatabaseSync) => void): void {
-    if (!this.db) return;
+    const { db } = this;
+    if (!db) return;
     try {
-      work(this.db);
+      try {
+        work(db);
+      } catch (error) {
+        if (errorCode(error) !== SQLITE_CORRUPT_INDEX) throw error;
+        // The rows are intact, so rebuild the index instead of setting the history aside.
+        console.warn(`[History] Rebuilding a damaged index in ${this.file}`);
+        db.exec('REINDEX');
+        work(db);
+      }
     } catch (error) {
       if (isCorruption(error)) {
         // Some damage passes the check at open and only shows up when the page is used.
@@ -277,6 +313,7 @@ export class HistoryStore {
       }
       this.healthy = false;
       const now = Date.now();
+      if (action === 'write') this.failingSince ??= now;
       if (now - this.lastErrorLoggedAt >= ERROR_LOG_INTERVAL_MS) {
         this.lastErrorLoggedAt = now;
         console.warn(`[History] ${action} failed; will try again on the next update:`, error);
