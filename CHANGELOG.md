@@ -16,6 +16,8 @@ entering them. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment th
 
 ### Added
 
+- Automatic quality adjustment: slow displays drop effects step by step, down to a 30 fps cap
+  and a simpler earth surface, and recover one level at a time (#435)
 - Event history: the server keeps 90 days of earthquake, aurora and volcano observations in
   SQLite, ready for baselines (#534). Volcano history starts once #541 is fixed
 - Callouts mode (key 6): a leader line and readout for the featured event (#389, #390)

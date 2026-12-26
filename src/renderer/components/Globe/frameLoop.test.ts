@@ -118,6 +118,51 @@ describe('createFrameLoop', () => {
   });
 });
 
+describe('frames held back by mayDraw', () => {
+  it('draws nothing while held, then draws on the first allowed tick', () => {
+    let held = true;
+    const render = vi.fn();
+    const loop = createFrameLoop({ render, mayDraw: () => !held });
+    tick();
+    // An alert arriving now asks for a frame, but does not end the hold.
+    loop.request();
+    tick();
+    expect(render).not.toHaveBeenCalled();
+    held = false;
+    tick();
+    expect(render).toHaveBeenCalledTimes(1);
+    loop.stop();
+  });
+
+  it('keeps an on-demand request until it can be drawn', () => {
+    let held = true;
+    const render = vi.fn();
+    const loop = createFrameLoop({ render, mayDraw: () => !held });
+    loop.setOnDemand(true);
+    loop.request(1);
+    for (let i = 0; i < 5; i++) tick();
+    held = false;
+    for (let i = 0; i < 5; i++) tick();
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(queue.size).toBe(0);
+    loop.stop();
+  });
+
+  it('gives animations the time that passed while held', () => {
+    let held = false;
+    const render = vi.fn();
+    const loop = createFrameLoop({ render, mayDraw: () => !held });
+    tick();
+    held = true;
+    tick();
+    tick();
+    held = false;
+    tick();
+    expect(render.mock.calls[1][0] - render.mock.calls[0][0]).toBeCloseTo(0.048);
+    loop.stop();
+  });
+});
+
 describe('requestGlobeFrame', () => {
   it('reaches listeners until they unsubscribe', () => {
     const listener = vi.fn();

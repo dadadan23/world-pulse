@@ -1,5 +1,5 @@
 import { useRef, useMemo, useState, useCallback, useEffect } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useAppStore } from '../../store/useAppStore';
@@ -16,12 +16,18 @@ import { Terminator } from './Terminator';
 import { EventMarkers } from './EventMarkers';
 import { Callout, type CalloutHandle } from '../Callout/Callout';
 import { CalloutAnchor } from './CalloutAnchor';
+import { onPrecompileRequest } from './precompile';
 import { GlobeFrameLoop } from './GlobeFrameLoop';
 import { useSunDirection } from './sun';
 import { OB_COLORS } from './palette';
 import { useCanvasDpr } from '../../quality/useCanvasDpr';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { selectModeActive, useSettingsStore } from '../../store/useSettingsStore';
+import { atLeast } from '../../quality/qualityProfile';
+import {
+  selectLadderLevel,
+  selectModeActive,
+  useSettingsStore,
+} from '../../store/useSettingsStore';
 import type { ISSEvent, AuroraEvent } from '@shared/types';
 
 const GLOBE_RADIUS = 1;
@@ -72,8 +78,10 @@ function AtmosphereLayer({
   intensity,
   reducedMotion,
   sun,
+  visible = true,
 }: {
   sun: THREE.Vector3;
+  visible?: boolean;
   scale: number;
   opacity: number;
   power: number;
@@ -115,7 +123,7 @@ function AtmosphereLayer({
   });
 
   return (
-    <mesh>
+    <mesh visible={visible}>
       <sphereGeometry args={[GLOBE_RADIUS * scale, 64, 32]} />
       <primitive attach="material" object={material} />
     </mesh>
@@ -124,6 +132,7 @@ function AtmosphereLayer({
 
 /** Multi-layer Fresnel atmosphere: inner soft glow + outer diffuse haze. */
 function Atmosphere({ reducedMotion, sun }: { reducedMotion: boolean; sun: THREE.Vector3 }) {
+  const showOuter = useSettingsStore((state) => !atLeast(selectLadderLevel(state), 'L5'));
   return (
     <group>
       <AtmosphereLayer
@@ -135,6 +144,7 @@ function Atmosphere({ reducedMotion, sun }: { reducedMotion: boolean; sun: THREE
         sun={sun}
       />
       <AtmosphereLayer
+        visible={showOuter}
         scale={1.095}
         opacity={0.16}
         power={3.4}
@@ -152,25 +162,61 @@ function EarthSphere() {
     () => createEarthTextures(ne110mCoastlineSource, ne110mBoundarySource),
     []
   );
+  const simplified = useSettingsStore((state) => atLeast(selectLadderLevel(state), 'L6'));
+  const showWireframe = useSettingsStore((state) => !atLeast(selectLadderLevel(state), 'L5'));
+  const meshRef = useRef<THREE.Mesh>(null);
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+
+  // Both stay alive, so switching between them reuses the texture and the compiled shaders.
+  const materials = useMemo(() => {
+    const shared = {
+      map: textures.map,
+      emissive: '#001826',
+      emissiveIntensity: 0.2,
+      toneMapped: false,
+    };
+    return {
+      full: new THREE.MeshStandardMaterial({
+        ...shared,
+        normalMap: textures.normalMap,
+        normalScale: new THREE.Vector2(0.5, 0.5),
+        metalness: 0.22,
+        roughness: 0.55,
+      }),
+      simplified: new THREE.MeshLambertMaterial(shared),
+    };
+  }, [textures]);
+
+  useEffect(
+    () => () => {
+      materials.full.dispose();
+      materials.simplified.dispose();
+    },
+    [materials]
+  );
+
+  useEffect(
+    () =>
+      onPrecompileRequest((levels) => {
+        if (!levels.includes('L6') || !meshRef.current) return;
+        const standIn = new THREE.Mesh(meshRef.current.geometry, materials.simplified);
+        // On failure the shader is compiled at the switch instead: a hitch, not an error.
+        gl.compileAsync(standIn, camera, scene).catch(() => undefined);
+      }),
+    [gl, scene, camera, materials]
+  );
 
   return (
     <>
-      {/* Solid globe with standard material for subtle shading */}
-      <mesh>
+      {/* Solid globe with subtle shading; the last-resort level drops the relief */}
+      <mesh ref={meshRef}>
         <sphereGeometry args={[GLOBE_RADIUS, 96, 48]} />
-        <meshStandardMaterial
-          map={textures.map}
-          normalMap={textures.normalMap}
-          normalScale={new THREE.Vector2(0.5, 0.5)}
-          metalness={0.22}
-          roughness={0.55}
-          emissive={'#001826'}
-          emissiveIntensity={0.2}
-          toneMapped={false}
-        />
+        <primitive attach="material" object={simplified ? materials.simplified : materials.full} />
       </mesh>
       {/* Thin rim wireframe overlay for technical aesthetic */}
-      <mesh>
+      <mesh visible={showWireframe}>
         <sphereGeometry args={[GLOBE_RADIUS * 1.002, 48, 24]} />
         <meshBasicMaterial color={OB_COLORS.cyan} wireframe transparent opacity={0.06} />
       </mesh>

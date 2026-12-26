@@ -73,7 +73,7 @@ This is enforced in `.agentx/workflows/story.toml`, `bug.toml`, and `docs.toml` 
 
 ## Critical Path
 
-The original critical path (CI green → Globe GeoJSON → Oblivion design system → Degraded UX → Release readiness) is complete. The active path for the next phase is: on-device baseline (#434) and quality profile/instancing (#431/#432) alongside mode registry (#370/#371) → Mode Deck UI and mode-producing features. Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
+The original critical path (CI green → Globe GeoJSON → Oblivion design system → Degraded UX → Release readiness) is complete. The active path for the next phase is: quality profile/instancing (#431/#432) alongside mode registry (#370/#371) → Mode Deck UI and mode-producing features. Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
 
 ## Issue Lifecycle (REQUIRED — automated via `.github/workflows/pr-issue-link.yml`)
 
