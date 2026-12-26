@@ -334,7 +334,11 @@ window size (rare for a mounted display, but not guaranteed).
 
 ### Stacking Order (top to bottom, portrait)
 
-1. `HudStatusPanel` / `HudCollectorPanel` -- unchanged, top corners
+1. `HudStatusPanel` / `HudCollectorPanel` -- top corners, side by side in one
+   fixed header that also holds the `LeftColumn` band, so the band moves down
+   when a panel grows and is never covered. The source list shows only sources
+   that need attention; the summary line counts all of them, and [ SOURCES ]
+   lists them
 2. `LeftColumn` widgets -- collapse from a 280px vertical strip into a
    full-width horizontal band directly under the header
 3. Globe canvas -- fills all remaining vertical space between the stacked

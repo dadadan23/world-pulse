@@ -77,6 +77,35 @@ function verticalCandidate(
   };
 }
 
+/** Vertical step when looking for a docked position. */
+const DOCK_STEP = 8;
+
+/**
+ * Where the readout goes when the event is on the near side but no position beside it works: the
+ * lowest free spot on the vertical centre line, which is above the bottom panels. Null when the
+ * panels leave no room at all.
+ */
+export function dockCallout(
+  size: { width: number; height: number },
+  view: { width: number; height: number },
+  obstacles: readonly Rect[]
+): Rect | null {
+  const left = (view.width - size.width) / 2;
+  const right = left + size.width;
+  if (left < EDGE_MARGIN) return null;
+  for (
+    let bottom = view.height - EDGE_MARGIN;
+    bottom - size.height >= EDGE_MARGIN;
+    bottom -= DOCK_STEP
+  ) {
+    const box = { left, right, top: bottom - size.height, bottom };
+    // A margin around the box keeps it from touching a panel.
+    const padded = { left, right, top: box.top - EDGE_MARGIN, bottom: bottom + EDGE_MARGIN };
+    if (!obstacles.some((o) => overlaps(padded, o))) return box;
+  }
+  return null;
+}
+
 /**
  * The first position that stays on screen and clear of every obstacle, preferring the one in
  * use. Null when the event is off screen or covered, or nothing fits.

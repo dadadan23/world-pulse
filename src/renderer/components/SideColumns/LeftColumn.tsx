@@ -15,13 +15,13 @@ const WIDGETS = [GeologicTicker, SeismicWidget, EventRateWidget, TypeDistWidget,
 /**
  * Fixed, independently-scrollable left column of mission-control telemetry widgets.
  * In portrait orientation this re-flows into a full-width band under the header
- * (DESIGN.md "Responsive Layout" addendum) -- same `fixed` elements, different
- * top/left/right/bottom values and flex direction, no positioning-strategy switch.
+ * (DESIGN.md "Responsive Layout" addendum). The band is a row of Dashboard's fixed portrait
+ * header, so it moves down when the panels above it grow.
  */
 export function LeftColumn({ isPortrait = false }: LeftColumnProps) {
   if (isPortrait) {
     return (
-      <div className="fixed left-0 right-0 top-[64px] z-10 h-[132px] overflow-x-auto overflow-y-hidden px-5">
+      <div className="w-full shrink-0 h-[132px] overflow-x-auto overflow-y-hidden px-5">
         <div className="flex flex-row gap-3 h-full">
           {WIDGETS.map((Widget) => (
             <div key={Widget.name} className="w-[220px] shrink-0">

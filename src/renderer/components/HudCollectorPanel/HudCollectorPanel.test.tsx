@@ -66,6 +66,26 @@ describe('HudCollectorPanel', () => {
     expect(screen.getByText('ISS')).toBeDefined();
   });
 
+  it('lists only the sources that need attention in portrait', () => {
+    mockUseAppStore.mockReturnValue({
+      ...defaultStore,
+      serverStatus: {
+        ready: true,
+        collectors: [
+          makeCollector('Earthquakes', 'healthy'),
+          makeCollector('ISS', 'degraded', 3),
+          { ...makeCollector('Aurora', 'healthy'), isStale: true },
+        ],
+      },
+    } as ReturnType<typeof useAppStore>);
+
+    render(<HudCollectorPanel isPortrait />);
+    expect(screen.getByText('2/3')).toBeDefined();
+    expect(screen.queryByText('EARTHQUAKES')).toBeNull();
+    expect(screen.getByText('ISS')).toBeDefined();
+    expect(screen.getByText('AURORA')).toBeDefined();
+  });
+
   it('shows N/M summary and per-collector rows when some are degraded', () => {
     mockUseAppStore.mockReturnValue({
       ...defaultStore,

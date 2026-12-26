@@ -38,11 +38,22 @@ export function Dashboard() {
 
       {/* HUD overlays -- z-20 and above */}
 
-      {/* Top-left: status + clock + location */}
-      <HudStatusPanel />
-
-      {/* Top-right: collector badges + sky map toggle */}
-      <HudCollectorPanel />
+      {/* Status and clock on the left, collector badges and sky map toggle on the right. In
+          portrait the widget band follows them in one flow, so no panel can cover it. */}
+      {isPortrait ? (
+        <div className="ob-portrait-header fixed top-5 left-0 right-0 z-20">
+          <div className="ob-portrait-header-row">
+            <HudStatusPanel isPortrait />
+            <HudCollectorPanel isPortrait />
+          </div>
+          <LeftColumn isPortrait />
+        </div>
+      ) : (
+        <>
+          <HudStatusPanel />
+          <HudCollectorPanel />
+        </>
+      )}
 
       {/* Settings trigger icon + slide-in modal (Modals z-50+ layer) */}
       <SettingsTrigger />
@@ -50,7 +61,7 @@ export function Dashboard() {
 
       {/* Left/right side columns: mission-control telemetry widgets, z-10.
           Stack into full-width bands in portrait orientation (DESIGN.md addendum). */}
-      <LeftColumn isPortrait={isPortrait} />
+      {!isPortrait && <LeftColumn />}
       <RightColumn isPortrait={isPortrait} />
       {isPortrait && <BaselineWidget isPortrait />}
 

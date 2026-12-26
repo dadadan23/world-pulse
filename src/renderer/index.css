@@ -1107,6 +1107,24 @@ body {
   background: var(--ob-text-primary);
 }
 
+/* Portrait header: the two panels, then the widget band. Empty space lets the globe be dragged. */
+.ob-portrait-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+.ob-portrait-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 20px;
+}
+.ob-portrait-header-row > *,
+.ob-portrait-header > :last-child {
+  pointer-events: auto;
+}
+
 /* Portrait: clear of the header panels above and of a two-row Mode Deck below */
 .ob-hud-panel.ob-baselines-portrait {
   position: fixed;
