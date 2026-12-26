@@ -78,16 +78,13 @@ export function formatCoordinates(lat: number, lon: number): string {
   return `${Math.abs(lat).toFixed(1)}${ns} ${Math.abs(lon).toFixed(1)}${ew}`;
 }
 
-export function calloutContent(event: Event, age: string): CalloutContent {
+/** `time` is the event's time line, from `formatEventTime`. */
+export function calloutContent(event: Event, time: string): CalloutContent {
   const { headline, detail } = typeDetails(event);
-  const time = new Date(event.timestamp).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
   const lines = [
     detail,
     event.location && formatCoordinates(event.location.lat, event.location.lon),
-    `${time} // ${age.toUpperCase()}`,
+    time.toUpperCase(),
   ].filter((line): line is string => Boolean(line));
 
   return {

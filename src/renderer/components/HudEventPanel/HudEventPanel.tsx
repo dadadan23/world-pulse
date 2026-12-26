@@ -2,17 +2,10 @@ import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import type { Event, HistoricalEvent } from '@shared/types';
 import EmptyState from '../EmptyState/EmptyState';
+import { formatEventTime } from '../../utils/time';
 import { PastEchoes } from './PastEchoes';
 
 const AUTO_CLOSE_MS = 8_000;
-
-function formatRelativeTime(timestamp: number): string {
-  const diff = Date.now() - timestamp;
-  if (diff < 60_000) return 'now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return `${Math.floor(diff / 86_400_000)}d ago`;
-}
 
 function getSeverityLabel(severity?: number): string {
   if (!severity) return '--';
@@ -93,7 +86,10 @@ function HudEventDetail({ event, historicalEvents, onClose }: HudEventDetailProp
             valueClass={getSeverityClass(event.severity)}
           />
         )}
-        <MetaRow label="DETECTED" value={formatRelativeTime(event.timestamp)} />
+        <MetaRow
+          label={event.type === 'historical' ? 'DATE' : 'TIME'}
+          value={formatEventTime(event)}
+        />
       </div>
 
       {/* Description */}

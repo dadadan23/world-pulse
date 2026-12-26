@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { useAppStore } from '../../../store/useAppStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { formatRelativeTime } from '../../../utils/time';
+import { formatEventAge } from '../../../utils/time';
 import { getEventIndicator } from '../../../utils/eventIndicators';
 import { isSelectedEvent } from '../../../utils/isSelectedEvent';
 import { sortBySeverityThenRecency } from '../../../utils/severityOrder';
@@ -66,7 +66,7 @@ export function VerticalEventTicker({ headerLabel, events }: VerticalEventTicker
                     {isHighSeverity && <SeverityPulseBadge severity={event.severity ?? 0} />}
                     <span className="ob-label truncate flex-1 min-w-0">{event.title}</span>
                     <span className="ob-label text-ob-text-dim tabular-nums shrink-0">
-                      {formatRelativeTime(event.timestamp)}
+                      {formatEventAge(event)}
                     </span>
                   </button>
                 </Fragment>

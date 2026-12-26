@@ -2,7 +2,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref
 import { useAppStore } from '../../store/useAppStore';
 import { selectLadderLevel, useSettingsStore } from '../../store/useSettingsStore';
 import { atLeast } from '../../quality/qualityProfile';
-import { formatRelativeTime } from '../../utils/time';
+import { formatEventTime } from '../../utils/time';
 import { calloutContent } from './calloutContent';
 import { placeCallout, type Point, type Rect } from './placeCallout';
 
@@ -116,7 +116,7 @@ export function Callout({ ref }: { ref?: Ref<CalloutHandle> }) {
   useEffect(() => place(), [event, muted, place]);
 
   const shown = event && !muted && event.location ? event : null;
-  const content = shown && calloutContent(shown, formatRelativeTime(shown.timestamp));
+  const content = shown && calloutContent(shown, formatEventTime(shown));
 
   return (
     <div
