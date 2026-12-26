@@ -47,10 +47,6 @@ export function getMarkerColor(severity?: number, isFeatured?: boolean): string 
   return OB_COLORS.cyan;
 }
 
-export function hasPulseRing(event: Event, isFeatured: boolean): boolean {
-  return isFeatured || (event.severity !== undefined && event.severity >= 5);
-}
-
 /**
  * Picks the events that get a marker: featured first, then by severity and
  * recency, dropping those too close to one already picked. The featured event is
@@ -145,17 +141,66 @@ export function ringFrame(
   return out;
 }
 
+/** Seconds per expansion; matches the CSS `--ob-timing-pulse` token. */
+export const PULSE_PERIOD_S = 3;
+/** Concurrent animated rings at full quality (SPEC-384 pulse-ring budget). */
+export const MAX_ANIMATED_RINGS = 8;
+/** Concurrent rings once the quality ladder has made them static (L3 and below). */
+export const MAX_DEGRADED_RINGS = 3;
+
+/** How many rings an event gets and how far they reach, so severity is not colour alone. */
+export function pulseRingParams(
+  severity: number | undefined,
+  isFeatured: boolean
+): { count: number; maxScale: number } {
+  const level = Math.min(10, Math.max(0, severity ?? 0));
+  const bySeverity = level >= 9 ? 3 : level >= 7 ? 2 : level >= 5 ? 1 : 0;
+  return { count: Math.max(bySeverity, isFeatured ? 1 : 0), maxScale: 2 + level * 0.2 };
+}
+
+export interface PulseRing {
+  marker: MarkerInstance;
+  /** Severity colour, even for the featured event whose dot is amber. */
+  color: THREE.Color;
+  /** Offset within the period, 0 to 1, that spaces an event's rings apart. */
+  phase: number;
+  maxScale: number;
+}
+
 /**
- * The expanding ring for severe and featured events (2 s cycle). With reduced
- * motion it is a static outer ring, so the cue does not disappear.
+ * Hands out the ring budget in marker order (featured, then most severe). Events past the cap
+ * keep their ordinary marker. Static rings are one per event.
  */
+export function planPulseRings(
+  markers: MarkerInstance[],
+  { reducedMotion, degraded }: { reducedMotion: boolean; degraded: boolean }
+): PulseRing[] {
+  const isStatic = reducedMotion || degraded;
+  // Reduced motion alone is not a performance limit, so every severe event keeps its ring.
+  let budget = degraded ? MAX_DEGRADED_RINGS : reducedMotion ? MAX_MARKERS : MAX_ANIMATED_RINGS;
+  const rings: PulseRing[] = [];
+  for (const marker of markers) {
+    if (budget === 0) break;
+    const { count, maxScale } = pulseRingParams(marker.event.severity, marker.isFeatured);
+    const granted = Math.min(isStatic ? Math.min(count, 1) : count, budget);
+    const color = new THREE.Color(getMarkerColor(marker.event.severity));
+    for (let i = 0; i < granted; i++) {
+      rings.push({ marker, color, phase: i / granted, maxScale });
+    }
+    budget -= granted;
+  }
+  return rings;
+}
+
+/** One expanding ring at one moment. A static ring sits part way out, where it stays visible. */
 export function pulseRingFrame(
   out: InstanceFrame,
+  ring: Pick<PulseRing, 'phase' | 'maxScale'>,
   time: number,
-  reducedMotion: boolean
+  isStatic: boolean
 ): InstanceFrame {
-  const t = reducedMotion ? 0.25 : (time % 2) / 2;
-  out.scale = 1 + t * 2;
-  out.opacity = 0.4 * (1 - t);
+  const t = isStatic ? 0.5 : (time / PULSE_PERIOD_S + ring.phase) % 1;
+  out.scale = 1 + t * (ring.maxScale - 1);
+  out.opacity = 0.6 * (1 - t);
   return out;
 }

@@ -10,15 +10,19 @@ export const FEATURED_ROTATION_MS = 60 * 1000;
  * Select the best featured event from a list.
  * Priority: highest severity in the last 30 min, timestamp tiebreaker.
  * Fallback: most recent event of any severity.
+ * The globe turns to the featured event and labels it, so events with a location come first;
+ * one without is picked only when none has a location.
  */
 export function selectFeaturedEvent(events: Event[]): Event | null {
   if (events.length === 0) return null;
 
   const now = Date.now();
   const cutoff = now - FEATURED_WINDOW_MS;
-  const recent = events.filter((e) => e.timestamp >= cutoff);
+  const located = events.filter((e) => e.location);
+  const pool = located.length > 0 ? located : events;
+  const recent = pool.filter((e) => e.timestamp >= cutoff);
 
-  const candidates = recent.length > 0 ? recent : events;
+  const candidates = recent.length > 0 ? recent : pool;
 
   return candidates.reduce((best, event) => {
     const bestSev = best.severity ?? 0;

@@ -59,7 +59,7 @@ export function Dashboard() {
       <ModeDeck isPortrait={isPortrait} />
 
       {/* Bottom: scrolling event ticker */}
-      <div className="fixed bottom-0 left-0 right-0 z-20">
+      <div className="fixed bottom-0 left-0 right-0 z-20" data-callout-avoid>
         <Ticker />
       </div>
 

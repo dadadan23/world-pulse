@@ -56,7 +56,7 @@ describe('ModeDeck', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(chip('Cities')).toHaveFocus();
     await userEvent.keyboard('{End}');
-    expect(chip('Aurora')).toHaveFocus();
+    expect(chip('Callouts')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
     expect(chip('Terminator')).toHaveFocus();
     expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0)).toHaveLength(1);

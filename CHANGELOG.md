@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Callouts mode (key 6): a leader line and readout for the featured event (#389, #390)
+- Pulse rings scale in number and reach with severity, capped for performance (#391, #392)
 - Mode Deck: toggle Terminator, Cities, Grid, ISS Track and Aurora from the screen,
   number keys or a TV remote; choices persist (#525, open for review)
 - Live solar terminator and a sun-driven day/night globe (#525, open for review)
@@ -22,6 +24,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- The featured event is now one with a location when any has one, so the globe can show it
+- Hidden city labels no longer cost a draw call each (#436)
 - Built Electron main and preload failed under ESM (#480)
 - Express 5 SPA fallback crashed production startup (#428)
 

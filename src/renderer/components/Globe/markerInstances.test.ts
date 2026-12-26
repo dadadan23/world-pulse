@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import {
   MAX_MARKERS,
   buildMarkerInstances,
   getMarkerColor,
-  hasPulseRing,
+  MAX_ANIMATED_RINGS,
+  MAX_DEGRADED_RINGS,
+  planPulseRings,
+  pulseRingParams,
   markerFrame,
   pulseRingFrame,
   ringFrame,
@@ -74,11 +78,63 @@ describe('severity cues', () => {
     expect(getMarkerColor(3)).toBe(OB_COLORS.cyan);
     expect(getMarkerColor(9, true)).toBe(OB_COLORS.amber);
   });
+});
 
-  it('adds a pulse ring for severity 5 and above, or featured', () => {
-    expect(hasPulseRing(event('a', 0, 0, 5), false)).toBe(true);
-    expect(hasPulseRing(event('a', 0, 0, 4.9), false)).toBe(false);
-    expect(hasPulseRing(event('a', 0, 0), true)).toBe(true);
+describe('pulse rings', () => {
+  const still = { reducedMotion: false, degraded: false };
+  /** Markers far enough apart to all be kept. */
+  const markers = (severities: number[], featuredId?: string) =>
+    buildMarkerInstances(
+      severities.map((severity, i) => event(`e${i}`, 0, i * 20, severity)),
+      featuredId,
+      1
+    );
+
+  it('grows in count and reach with severity', () => {
+    expect(pulseRingParams(4.9, false).count).toBe(0);
+    expect(pulseRingParams(5, false).count).toBe(1);
+    expect(pulseRingParams(7, false).count).toBe(2);
+    expect(pulseRingParams(9, false).count).toBe(3);
+    expect(pulseRingParams(9, false).maxScale).toBeGreaterThan(pulseRingParams(5, false).maxScale);
+    expect(pulseRingParams(undefined, true).count).toBe(1);
+  });
+
+  it('gives the budget to the most severe events and spaces their rings', () => {
+    const rings = planPulseRings(markers([5, 9, 9, 7, 6]), still);
+    expect(rings).toHaveLength(MAX_ANIMATED_RINGS);
+    expect(rings.map((r) => r.marker.event.severity)).toEqual([9, 9, 9, 9, 9, 9, 7, 7]);
+    expect(rings.slice(0, 3).map((r) => r.phase)).toEqual([0, 1 / 3, 2 / 3]);
+  });
+
+  it('puts the featured event first and colours its ring by severity', () => {
+    const [ring] = planPulseRings(markers([9, 8], 'e1'), still);
+    expect(ring.marker.isFeatured).toBe(true);
+    expect(ring.color.getHexString()).toBe(new THREE.Color(OB_COLORS.danger).getHexString());
+  });
+
+  it('keeps one static ring per severe event under reduced motion', () => {
+    const rings = planPulseRings(markers([9, 8, 7, 6, 5]), {
+      reducedMotion: true,
+      degraded: false,
+    });
+    expect(rings).toHaveLength(5);
+  });
+
+  it('keeps only a few static rings once the quality ladder degrades them', () => {
+    const rings = planPulseRings(markers([9, 8, 7, 6, 5]), {
+      reducedMotion: false,
+      degraded: true,
+    });
+    expect(rings.map((r) => r.marker.event.severity)).toEqual([9, 8, 7]);
+    expect(rings).toHaveLength(MAX_DEGRADED_RINGS);
+  });
+
+  it('expands over the period and holds still when static', () => {
+    const ring = { phase: 0, maxScale: 3 };
+    expect(pulseRingFrame(out(), ring, 0, false)).toEqual({ scale: 1, opacity: 0.6 });
+    expect(pulseRingFrame(out(), ring, 1.5, false).scale).toBe(2);
+    expect(pulseRingFrame(out(), ring, 0.1, true)).toEqual(pulseRingFrame(out(), ring, 2.7, true));
+    expect(pulseRingFrame(out(), ring, 0, true).opacity).toBeGreaterThan(0.2);
   });
 });
 
@@ -97,13 +153,9 @@ describe('animation frames', () => {
         ringFrame(out(), isFeatured, 7.9, true)
       );
     }
-    expect(pulseRingFrame(out(), 0.1, true)).toEqual(pulseRingFrame(out(), 1.7, true));
   });
 
-  it('keeps featured markers bigger and pulse rings visible with reduced motion', () => {
+  it('keeps featured markers bigger with reduced motion', () => {
     expect(markerFrame(out(), true, 0, 0, true).scale).toBeGreaterThan(1);
-    const pulse = pulseRingFrame(out(), 0, true);
-    expect(pulse.scale).toBeGreaterThan(1);
-    expect(pulse.opacity).toBeGreaterThan(0.2);
   });
 });

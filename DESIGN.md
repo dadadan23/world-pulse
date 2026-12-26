@@ -192,6 +192,11 @@ Applied to the root container. Provides depth without competing with data ink.
 - Event markers: `SphereGeometry` sized by severity, color by severity mapping above.
 - Background: `#050510` (not pure black -- always tint blacks).
 - Camera: `PerspectiveCamera` fov 45, auto-rotating unless user drags.
+- Pulse rings: severity 5+ gets 1, 7+ gets 2, 9+ gets 3, on the `--ob-timing-pulse`
+  period, in the severity colour. At most 8 animate at once; 3 static ones from ladder L3.
+- Callout (`<Callout>`, Callouts mode): severity-coloured leader line and readout for the
+  featured event. It states severity in words, avoids `.ob-hud-panel`, `.ob-deck` and
+  `[data-callout-avoid]`, and hides when the event is out of sight.
 
 ### HUD Layout
 

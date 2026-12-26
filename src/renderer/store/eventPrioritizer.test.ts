@@ -117,3 +117,28 @@ describe('rotateFeaturedEvent', () => {
     expect(rotateFeaturedEvent([current, staleHigh, freshMid], current)?.id).toBe('fresh-mid');
   });
 });
+
+describe('selectFeaturedEvent and location', () => {
+  const event = (id: string, severity: number, located: boolean, ageMs = 0): Event => ({
+    id,
+    timestamp: Date.now() - ageMs,
+    type: located ? 'earthquake' : 'planet',
+    source: 'test',
+    location: located ? { lat: 0, lon: 0 } : null,
+    severity,
+    title: id,
+    data: {},
+  });
+
+  it('prefers an older located event over a severe one with nowhere to point', () => {
+    const picked = selectFeaturedEvent([
+      event('planet', 8, false),
+      event('quake', 5, true, 2 * 60 * 60 * 1000),
+    ]);
+    expect(picked?.id).toBe('quake');
+  });
+
+  it('still features an event without a location when none has one', () => {
+    expect(selectFeaturedEvent([event('planet', 8, false)])?.id).toBe('planet');
+  });
+});
