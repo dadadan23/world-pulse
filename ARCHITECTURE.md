@@ -74,7 +74,7 @@ Abstract data sources as plugins implementing a common `DataCollector` interface
 ## ADR-004: SQLite for Local Storage
 
 **Date:** 2026-01-31  
-**Status:** Accepted
+**Status:** Accepted; library choice updated by [ADR-534](./docs/adr/ADR-534.md) (`node:sqlite`)
 
 **Context:**
 Need to cache historical event data and user settings. Desktop app should work offline after initial data load.

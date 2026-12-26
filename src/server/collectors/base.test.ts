@@ -187,6 +187,27 @@ describe('BaseCollector', () => {
     });
   });
 
+  describe('onSuccess', () => {
+    it('fires after a fetch with no events, but not after a failure', async () => {
+      const onSuccess = vi.fn();
+      const c = new SucceedingCollector();
+      c.onSuccess = onSuccess;
+      vi.spyOn(c, 'fetch').mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('down'));
+      await c.pollNow(noop);
+      await c.pollNow(noop);
+      expect(onSuccess.mock.calls).toEqual([[[]]]);
+    });
+
+    it('does not count a handler error as a fetch failure', async () => {
+      const c = new SucceedingCollector();
+      c.onSuccess = () => {
+        throw new Error('observer broke');
+      };
+      await c.pollNow(noop);
+      expect(c.getStatus()).toMatchObject({ enabled: true, errorCount: 0 });
+    });
+  });
+
   describe('recovery attempt', () => {
     it('re-enables after successful recovery fetch', async () => {
       // Fail 2 times (disable), then succeed on recovery

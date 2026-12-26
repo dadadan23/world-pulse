@@ -32,6 +32,8 @@ Suggested next: #385 (finish), #405/#406 lineage footer, #431 quality profile, #
 
 **Hardware status:** the Raspberry Pi 5 and Recommended-device baseline (#434) is waiting on hardware, which is not available yet. Until a real device exists, perf work uses emulation or mocked tests only. #437 (on-device sign-off) stays blocked, and so do the sweep (#360) and phosphor (#362) features it gates. Budgets in SPEC-384 are assumptions until #434 produces real rows.
 
+**macOS dependency (owner decision, 2026-12-26):** any release or feature that involves the macOS app is blocked by Apple Developer signing setup (#533); mark new macOS issues as blocked by it. Releases are Linux only until then. Browser and Electron features come first.
+
 **Suggested sequence** (derived from epic text and titles; story-level blocked-by links were not verified):
 1. Foundation (P1): ~~#384 frame-budget spike~~ (done), #434 on-device Pi 5 baseline (owner), #433 guardrails doc, #431 quality profile, #432 instanced markers, #385 reduced-motion utility, #370 → #371 mode registry/persistence.
 2. In parallel: Deck UX #372 → #373 → #374; lineage #405 → #406; sun #386 → #387; start baseline server job #400–#402 early so history accumulates.
@@ -192,6 +194,7 @@ world-pulse/
 │   │   └── index.css      # Oblivion design system
 │   ├── server/            # Node.js backend (Express + Socket.io)
 │   │   ├── collectors/    # Data source plugins (extend BaseCollector)
+│   │   ├── history/       # Event history store (SQLite, optional at runtime)
 │   │   ├── app.ts         # Express app, routes, Socket.io setup
 │   │   └── index.ts       # Server entry point
 │   ├── shared/            # TypeScript types shared across layers
@@ -222,7 +225,7 @@ world-pulse/
 | Styling | Tailwind CSS 3 + custom "Oblivion" CSS (dark navy/cyan/amber) |
 | State | Zustand |
 | Backend | Express 4, Socket.io |
-| Database | SQLite (via sqlite3 npm package) |
+| Database | SQLite (Node's built-in `node:sqlite`; see `docs/adr/ADR-534.md`) |
 | Language | TypeScript 5 (strict mode) |
 | Build | Vite 6 (frontend), esbuild (backend bundle), electron-vite (desktop main/preload) |
 | Desktop | Electron |
@@ -312,7 +315,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `SPOTIFY_CLIENT_SECRET` | No | Spotify integration |
 | `NODE_ENV` | — | `development` / `production` |
 | `PORT` | — | Backend port (default: 3000) |
-| `DB_PATH` | — | SQLite path (default: `./data/world-pulse.db`) |
+| `DB_PATH` | — | Event history file (default: `./data/world-pulse.db`; the installed desktop app and Docker set their own) |
 | `LOG_LEVEL` | — | Logging level (default: `info`) |
 
 **Never commit secrets.** The `.env.local` file is gitignored.
@@ -321,7 +324,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/health` | Health check (`{ status, timestamp }`) |
+| GET | `/health` | Health check (`{ status, timestamp, history, ... }`; `history` is `ok` or `unavailable`) |
 | GET | `/api/status` | Server readiness, active collectors, event count |
 | GET | `/api/events` | Retrieve cached events |
 

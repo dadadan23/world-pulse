@@ -7,15 +7,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - Unreleased
+
+First packaged release. Linux only (`.AppImage` and `.deb`).
+
+**Known limits:** weather and headlines need API keys, and the installed app has no screen for
+entering them. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment that starts the app.
+
 ### Added
 
 - Automatic quality adjustment: slow displays drop effects step by step, down to a 30 fps cap
   and a simpler earth surface, and recover one level at a time (#435)
+- Event history: the server keeps 90 days of earthquake, aurora and volcano observations in
+  SQLite, ready for baselines (#534). Volcano history starts once #541 is fixed
 - Callouts mode (key 6): a leader line and readout for the featured event (#389, #390)
 - Pulse rings scale in number and reach with severity, capped for performance (#391, #392)
 - Mode Deck: toggle Terminator, Cities, Grid, ISS Track and Aurora from the screen,
-  number keys or a TV remote; choices persist (#525, open for review)
-- Live solar terminator and a sun-driven day/night globe (#525, open for review)
+  number keys or a TV remote; choices persist (#525)
+- Live solar terminator and a sun-driven day/night globe (#525)
 - Solar position utility (#481)
 - Performance tiers, frame budget and effect checklist in `docs/specs/SPEC-384.md`
 - Claude Code agents, skills and rules (#439)
@@ -26,7 +35,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- The featured event is now one with a location when any has one, so the globe can show it
+- Aurora readings had the wrong time on machines not set to UTC (#534)
+- Release workflow: one publisher, update file names that match the uploaded files, a tag and
+  version check, and a build-only rehearsal run (#532)
+- `docs/RELEASE.md` recovery steps, which would have reinstalled the broken release (#532)
+- The featured event is now one with a location when any has one, so the globe can show it,
+  also when planets or asteroids arrive in their own update (#539)
+- Routine weather and the ISS no longer crowd stronger events out of the featured slot (#539)
+- The featured ISS callout follows the station, and muted event types are never featured (#539)
 - Hidden city labels no longer cost a draw call each (#436)
 - Built Electron main and preload failed under ESM (#480)
 - Express 5 SPA fallback crashed production startup (#428)
@@ -44,8 +60,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
   Updated `proxy-addr` to 2.0.8 (critical, IP spoofing via IPv4-mapped IPv6 trust
   subnet), `axios` to 1.20.0 (high, six advisories) and `socket.io-parser` to 4.2.7
-  (high, zero-attachment memory exhaustion). `npm audit --omit=dev` now reports no
-  vulnerabilities. Also applied in-range updates (react 19.3, express 5.3, helmet 8.3,
+  (high, zero-attachment memory exhaustion). `npm audit --omit=dev` reported no
+  vulnerabilities at the time. Also applied in-range updates (react 19.3, express 5.3, helmet 8.3,
   socket.io 4.8.4, electron 42.11, vitest 4.1.12 and other dev tooling). Major-version
   bumps are tracked separately in #417.
 

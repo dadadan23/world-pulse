@@ -38,6 +38,9 @@ export abstract class BaseCollector implements DataCollector {
   // Optional callback invoked when the collector becomes disabled
   public onDisabled?: (reason?: string) => void;
 
+  // Optional callback invoked after every successful fetch, including one with no events
+  public onSuccess?: (events: Event[]) => void;
+
   constructor(
     name: string,
     type: EventType,
@@ -151,6 +154,7 @@ export abstract class BaseCollector implements DataCollector {
 
       this.lastFetch = Date.now();
       this.errorCount = 0; // Reset on success
+      this.notifySuccess(events);
     } catch (error) {
       this.errorCount++;
       this.lastErrorAt = Date.now();
@@ -159,6 +163,15 @@ export abstract class BaseCollector implements DataCollector {
       if (this.errorCount >= this.maxErrors) {
         this.disable(`max_errors: ${this.errorCount} consecutive failures`);
       }
+    }
+  }
+
+  /** An observer error must not count as a fetch failure, which could disable the source. */
+  private notifySuccess(events: Event[]): void {
+    try {
+      this.onSuccess?.(events);
+    } catch (error) {
+      console.warn(`[${this.name}] onSuccess handler failed:`, error);
     }
   }
 
@@ -211,6 +224,7 @@ export abstract class BaseCollector implements DataCollector {
       if (events.length > 0) {
         this.pollCallback(events);
       }
+      this.notifySuccess(events);
 
       // Resume normal polling
       this.scheduleNext();

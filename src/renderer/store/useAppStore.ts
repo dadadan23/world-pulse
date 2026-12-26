@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 import type { Event, ConnectionStatus, CollectorHealth } from '@shared/types';
 import {
+  FEATURED_MIN_SEVERITY,
   selectFeaturedEvent,
   rotateFeaturedEvent as rotateFeaturedEventFn,
 } from './eventPrioritizer';
+import { useSettingsStore } from './useSettingsStore';
 
 export type GeolocationStatus = 'pending' | 'granted' | 'denied';
 
@@ -48,6 +50,17 @@ interface AppState {
   setGeolocationDenied: () => void;
 }
 
+/** Events whose type the viewer has not muted; only these may be featured. */
+function unmuted(events: Event[]): Event[] {
+  const { mutedEventTypes } = useSettingsStore.getState();
+  return events.filter((e) => !mutedEventTypes.includes(e.type));
+}
+
+/** The latest version of the featured event, so that a moving one (the ISS) stays current. */
+function refreshed(featured: Event | null, events: Event[]): Event | null {
+  return events.find((e) => e.id === featured?.id) ?? featured;
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   // Initial state
   connectionStatus: 'connecting',
@@ -74,11 +87,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   setServerStatus: (status) => set({ serverStatus: status }),
 
   setEvents: (events) => {
-    set({ events });
     // Auto-select featured event if none set
-    if (!get().featuredEvent && events.length > 0) {
-      set({ featuredEvent: selectFeaturedEvent(events) });
-    }
+    const featuredEvent =
+      refreshed(get().featuredEvent, events) ?? selectFeaturedEvent(unmuted(events));
+    set({ events, featuredEvent });
   },
 
   addEvents: (newEvents) => {
@@ -91,20 +103,25 @@ export const useAppStore = create<AppState>((set, get) => ({
     // Combine: new events first, then existing (without duplicates)
     const combined = [...newEvents, ...filtered].slice(0, 100);
 
-    set({ events: combined });
+    // Update featured to the highest-priority event from the new batch. Sources arrive in
+    // separate batches, so one without a location must also give way to located events elsewhere.
+    const best = selectFeaturedEvent(unmuted(newEvents));
+    const takesOver =
+      best !== null &&
+      (best.severity ?? 0) >= FEATURED_MIN_SEVERITY &&
+      (best.location !== null || !unmuted(combined).some((e) => e.location));
 
-    // Update featured to the highest-priority event from the new batch
-    const best = selectFeaturedEvent(newEvents);
-    if (best && (best.severity ?? 0) >= 5) {
-      set({ featuredEvent: best });
-    }
+    set({
+      events: combined,
+      featuredEvent: takesOver ? best : refreshed(get().featuredEvent, newEvents),
+    });
   },
 
   setFeaturedEvent: (event) => set({ featuredEvent: event }),
 
   rotateFeaturedEvent: () => {
     const { events, featuredEvent } = get();
-    set({ featuredEvent: rotateFeaturedEventFn(events, featuredEvent) });
+    set({ featuredEvent: rotateFeaturedEventFn(unmuted(events), featuredEvent) });
   },
 
   setSelectedEvent: (event) => set({ selectedEvent: event }),

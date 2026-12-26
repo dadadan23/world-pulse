@@ -77,10 +77,10 @@ Single command for all four: `npm run validate`
 |---|---|---|---|
 | Version bumped in `package.json` | `npm version <patch\|minor\|major>` | [ ] | _New version string_ |
 | CHANGELOG updated | Edit `CHANGELOG.md` | [ ] | _Entry added_ |
+| Release workflow rehearsed (publishes nothing) | GitHub Actions → Release → Run workflow | [ ] | _Workflow run URL_ |
 | Tag created and pushed | `git tag v<X.Y.Z> && git push origin v<X.Y.Z>` | [ ] | _Tag URL_ |
 | Release workflow triggered | GitHub Actions → Release workflow | [ ] | _Workflow run URL_ |
-| Draft release assets attached (`.dmg`, `.AppImage`) | GitHub Releases page | [ ] | _Release URL_ |
-| Draft release promoted to published | GitHub Releases → Publish | [ ] | _Release URL_ |
+| Release assets attached (`.AppImage`, `.deb`, `latest-linux.yml`) | GitHub Releases page | [ ] | _Release URL_ |
 
 **Remediation:** If the release workflow fails, check artifact paths in `release.yml` match `electron-builder` output (`release/*`).
 
