@@ -1,32 +1,29 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { FEATURED_ROTATION_MS } from '../store/eventPrioritizer';
 import { useAppStore } from '../store/useAppStore';
-import { selectFeaturedEvent } from '../store/eventPrioritizer';
+import { useSettingsStore } from '../store/useSettingsStore';
 
-/** Rotation interval (ms) -- cycle featured event every 60 seconds */
-const ROTATION_INTERVAL_MS = 60_000;
+function rotate(): void {
+  const { events, rotateFeaturedEvent } = useAppStore.getState();
+  if (events.length > 0) rotateFeaturedEvent();
+}
 
 /**
- * Auto-rotates the featured event every 60 seconds.
- * Picks the next-best event that is not the current featured event,
- * falling back to the top pick when only one candidate remains.
+ * Moves the featured slot to the next-best event every 60 seconds, and straight away when the
+ * viewer mutes the featured event's type.
  */
 export function useAutoRotation(): void {
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
   useEffect(() => {
-    timerRef.current = setInterval(() => {
-      const { events, featuredEvent, setFeaturedEvent } = useAppStore.getState();
-      if (events.length === 0) return;
-
-      // Exclude the current featured event so we rotate to something new
-      const candidates = featuredEvent ? events.filter((e) => e.id !== featuredEvent.id) : events;
-
-      const next = selectFeaturedEvent(candidates.length > 0 ? candidates : events);
-      if (next) setFeaturedEvent(next);
-    }, ROTATION_INTERVAL_MS);
+    const timer = setInterval(rotate, FEATURED_ROTATION_MS);
+    const unsubscribe = useSettingsStore.subscribe((state, previous) => {
+      if (state.mutedEventTypes === previous.mutedEventTypes) return;
+      const { featuredEvent } = useAppStore.getState();
+      if (!featuredEvent || state.mutedEventTypes.includes(featuredEvent.type)) rotate();
+    });
 
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      clearInterval(timer);
+      unsubscribe();
     };
   }, []);
 }
