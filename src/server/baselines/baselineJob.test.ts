@@ -8,7 +8,7 @@ describe('parseWindowDays', () => {
     ['', 30],
     ['a month', 30],
     ['60', 60],
-    ['1', 14],
+    ['1', 21],
     ['365', 89],
   ])('%s becomes %i', (value, days) => expect(parseWindowDays(value)).toBe(days));
 });

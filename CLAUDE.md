@@ -317,7 +317,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `NODE_ENV` | — | `development` / `production` |
 | `PORT` | — | Backend port (default: 3000) |
 | `DB_PATH` | — | Event history file (default: `./data/world-pulse.db`; the installed desktop app and Docker set their own) |
-| `BASELINE_WINDOW_DAYS` | — | Days of history behind "normal" (default: 30, from 14 to 89) |
+| `BASELINE_WINDOW_DAYS` | — | Days of history behind "normal" (default: 30, from 21 to 89) |
 | `LOG_LEVEL` | — | Logging level (default: `info`) |
 
 **Never commit secrets.** The `.env.local` file is gitignored.

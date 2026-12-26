@@ -19,6 +19,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - The volcano layer reads the current USGS response, places volcanoes on the globe, and shows the
   source as degraded when a response is not recognised (#541)
+- An alert that is still in force no longer chimes or takes the featured slot again on every
+  update; only new or worsening events do (#541)
 - Event history survives a clock that runs ahead, repeated corruption, a damaged index and a file
   deleted while the app runs (#542)
 

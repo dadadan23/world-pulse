@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { useAppStore } from '../store/useAppStore';
+import { newOrWorse, useAppStore } from '../store/useAppStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { armChimeOnFirstInteraction, playChime, shouldPlayChime } from '../utils/chime';
 import { SERVER_URL } from '../config';
@@ -104,13 +104,11 @@ export function useSocket() {
     // Handle new events
     socket.on('events:new', (data: EventsPayload) => {
       console.warn(`[Socket] Received ${data.events.length} new events`);
+      const news = newOrWorse(data.events, useAppStore.getState().events);
       addEvents(data.events);
 
       const { audioChimeEnabled, severityThreshold, mutedEventTypes } = useSettingsStore.getState();
-      if (
-        audioChimeEnabled &&
-        shouldPlayChime(data.events, { mutedEventTypes, severityThreshold })
-      ) {
+      if (audioChimeEnabled && shouldPlayChime(news, { mutedEventTypes, severityThreshold })) {
         playChime();
       }
     });

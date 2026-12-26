@@ -16,10 +16,12 @@
   },
   "engineer": {
     "role": "engineer",
-    "status": "active",
+    "status": "complete",
     "issue": "541",
     "branch": "claude/project-thread-waxfeq",
-    "startedAt": "2026-12-26T18:45:20Z"
+    "startedAt": "2026-12-26T18:45:20Z",
+    "completedAt": "2026-12-26T19:01:59Z",
+    "artifacts": []
   },
   "reviewer": {
     "status": "idle",

@@ -82,6 +82,7 @@ describe('VolcanoCollector', () => {
   it.each([
     ['UNASSIGNED', 'WARNING', 'red', 'warning', 10],
     ['YELLOW', 'UNASSIGNED', 'yellow', 'advisory', 4],
+    [null, 'WATCH', 'orange', 'watch', 7],
   ])('fills in %s / %s from the other scale', async (color, alert, colorCode, level, severity) => {
     const entry = { ...greatSitkin, color_code: color, alert_level: alert };
     respond({ getElevatedVolcanoes: [entry], getUSVolcanoes: locations });

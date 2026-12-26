@@ -26,7 +26,8 @@ function event(type: EventType, id: string, data: Record<string, unknown>, rest 
 }
 const quake = (id: string, magnitude: number, timestamp = NOW) =>
   event('earthquake', id, { magnitude }, { timestamp });
-const kp = (id: string, kpIndex: number) => event('aurora', id, { kpIndex });
+const kp = (id: string, kpIndex: number, timestamp = NOW) =>
+  event('aurora', id, { kpIndex }, { timestamp });
 const volcano = (id: string, colorCode: string, severity: number) =>
   event('volcano', id, { colorCode }, { severity });
 
@@ -106,8 +107,16 @@ describe('HistoryStore', () => {
     it('leaves offline hours unmarked', () => {
       store.record('aurora', [kp('a1', 3)]);
       vi.setSystemTime(NOW + 3 * HOUR);
-      store.record('aurora', [kp('a2', 3)]);
+      store.record('aurora', [kp('a2', 3, NOW + 3 * HOUR)]);
       expect(store.read('aurora', 0).coveredHours).toEqual([thisHour, thisHour + 3 * HOUR]);
+    });
+
+    it('does not count a stalled feed that repeats its last reading', () => {
+      for (let h = 0; h < 5; h++) {
+        vi.setSystemTime(NOW + h * HOUR);
+        store.record('aurora', [kp('a1', 3)]);
+      }
+      expect(store.read('aurora', 0).coveredHours).toEqual([thisHour]);
     });
 
     it('treats an empty result as unknown and keeps what is stored', () => {

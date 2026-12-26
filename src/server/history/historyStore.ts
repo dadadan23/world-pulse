@@ -64,6 +64,8 @@ export interface HistoryRange {
   coveredHours: number[];
 }
 
+const hourOf = (time: number) => Math.floor(time / HOUR_MS) * HOUR_MS;
+
 type Extractor = (event: Event, now: number) => Observation | null;
 
 function observation(event: Event, id: string, time: number, value: unknown): Observation | null {
@@ -188,9 +190,12 @@ export class HistoryStore {
       const noneElevated = type === 'volcano' && events.every((e) => validateEventPayload(e).valid);
       if (rows.length === 0 && !noneElevated) return;
 
-      const hour = Math.floor(now / HOUR_MS) * HOUR_MS;
+      const hour = hourOf(now);
       const firstHour =
         type === 'earthquake' ? hour - (EARTHQUAKE_LOOKBACK_HOURS - 1) * HOUR_MS : hour;
+      // A stalled NOAA feed repeats its last reading, which says nothing about the hours since.
+      const covered = type === 'aurora' ? rows.map((r) => hourOf(r.time)) : [];
+      for (let h = firstHour; type !== 'aurora' && h <= hour; h += HOUR_MS) covered.push(h);
 
       transaction(db, () => {
         if (type === 'earthquake') {
@@ -206,7 +211,7 @@ export class HistoryStore {
         for (const r of rows) upsert.run(type, r.id, r.time, r.value, r.lat, r.lon);
 
         const cover = db.prepare('INSERT OR IGNORE INTO coverage (type, hour) VALUES (?, ?)');
-        for (let h = firstHour; h <= hour; h += HOUR_MS) cover.run(type, h);
+        for (const h of covered) cover.run(type, h);
 
         if (Math.abs(now - this.lastPrunedAt) >= DAY_MS) this.prune(db, now);
       });

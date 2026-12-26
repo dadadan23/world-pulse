@@ -5,8 +5,8 @@ import { RETENTION_DAYS, type HistoryStore } from '../history/historyStore';
 import { BASELINE_TYPES, computeBaseline, windowStart } from './computeBaseline';
 
 const DEFAULT_WINDOW_DAYS = 30;
-/** Long enough for the slowest rule in BASELINE_RULES to be reached. */
-const MIN_WINDOW_DAYS = 14;
+/** A week more than the slowest rule in BASELINE_RULES, so a few missed days are no setback. */
+const MIN_WINDOW_DAYS = 21;
 /** One day less than is kept, because the window starts at midnight. */
 const MAX_WINDOW_DAYS = RETENTION_DAYS - 1;
 

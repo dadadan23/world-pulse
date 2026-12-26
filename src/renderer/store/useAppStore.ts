@@ -58,6 +58,15 @@ function unmuted(events: Event[]): Event[] {
   return events.filter((e) => !mutedEventTypes.includes(e.type));
 }
 
+/**
+ * Events not seen before, or worse than when last seen. Sources resend their whole list on every
+ * update, and an alert that has lasted for months is not news each time.
+ */
+export function newOrWorse(incoming: Event[], known: Event[]): Event[] {
+  const severities = new Map(known.map((e) => [e.id, e.severity ?? 0]));
+  return incoming.filter((e) => (e.severity ?? 0) > (severities.get(e.id) ?? -1));
+}
+
 /** The latest version of the featured event, so that a moving one (the ISS) stays current. */
 function refreshed(featured: Event | null, events: Event[]): Event | null {
   return events.find((e) => e.id === featured?.id) ?? featured;
@@ -106,9 +115,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     // Combine: new events first, then existing (without duplicates)
     const combined = [...newEvents, ...filtered].slice(0, 100);
 
-    // Update featured to the highest-priority event from the new batch. Sources arrive in
+    // Update featured to the highest-priority event that is news in this batch. Sources arrive in
     // separate batches, so one without a location must also give way to located events elsewhere.
-    const best = selectFeaturedEvent(unmuted(newEvents));
+    const best = selectFeaturedEvent(unmuted(newOrWorse(newEvents, events)));
     const takesOver =
       best !== null &&
       (best.severity ?? 0) >= FEATURED_MIN_SEVERITY &&

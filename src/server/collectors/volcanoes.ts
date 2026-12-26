@@ -21,8 +21,8 @@ interface VolcanoStatus {
   volcano_name: string;
   /** Smithsonian volcano number; null for a few regional entries. */
   vnum: string | null;
-  color_code: string;
-  alert_level: string;
+  color_code: string | null;
+  alert_level: string | null;
   /** UTC without a zone, e.g. `2026-06-19 19:22:36`. */
   sent_utc: string;
 }
@@ -44,10 +44,10 @@ const ALERT_FOR_COLOR: Record<ColorCode, AlertLevel> = {
 };
 const SEVERITY: Record<ColorCode, number> = { green: 1, yellow: 4, orange: 7, red: 10 };
 
-/** USGS can leave either scale UNASSIGNED, so each one fills in for the other. */
+/** USGS can leave either scale UNASSIGNED (or empty), so each one fills in for the other. */
 function readStatus(entry: VolcanoStatus): { alertLevel: AlertLevel; colorCode: ColorCode } {
-  const alert = entry.alert_level.toLowerCase();
-  const color = entry.color_code.toLowerCase();
+  const alert = (entry.alert_level ?? '').toLowerCase();
+  const color = (entry.color_code ?? '').toLowerCase();
   const knownAlert = alert in COLOR_FOR_ALERT ? (alert as AlertLevel) : null;
   const knownColor = color in ALERT_FOR_COLOR ? (color as ColorCode) : null;
   return {
@@ -55,6 +55,8 @@ function readStatus(entry: VolcanoStatus): { alertLevel: AlertLevel; colorCode: 
     colorCode: knownColor ?? (knownAlert ? COLOR_FOR_ALERT[knownAlert] : 'green'),
   };
 }
+
+const isScale = (value: unknown) => value === null || typeof value === 'string';
 
 function isElevated(entry: VolcanoStatus): boolean {
   const { alertLevel, colorCode } = readStatus(entry);
@@ -87,8 +89,8 @@ export class VolcanoCollector extends BaseCollector {
         if (typeof entry !== 'object' || entry === null) return false;
         return (
           typeof entry.volcano_name === 'string' &&
-          typeof entry.color_code === 'string' &&
-          typeof entry.alert_level === 'string' &&
+          isScale(entry.color_code) &&
+          isScale(entry.alert_level) &&
           typeof entry.sent_utc === 'string'
         );
       })
