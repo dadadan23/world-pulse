@@ -116,7 +116,7 @@ The location is kept in server memory. The display sends it again when it reconn
 | Event | Payload | When |
 |---|---|---|
 | `events:initial` | `{ events, timestamp }` | On connect |
-| `events:new` | `{ events, timestamp }` | After each successful poll |
+| `events:new` | `{ events, expired, timestamp }` | After a poll that brings something to show. `expired` lists the ids that made way |
 | `baselines:update` | `BaselinesPayload` | On connect once computed, then every 5 minutes |
 | `space-weather:update` | `SpaceWeather` | On connect once read, then every 5 minutes |
 | `collector:disabled` | `{ name, reason, timestamp }` | When a source is disabled |
@@ -153,7 +153,15 @@ Space Wx mode replaces the aurora widget with a panel of Kp, solar wind, Bz and 
 
 ### Featured event
 
-Notable events (severity 5 and up, last 30 minutes) come first, by severity. Events with a location are preferred. The slot moves on every 60 seconds among the top five.
+Notable events (severity 5 and up, last 30 minutes) come first, by severity, then the rest by relevance: severity less a point for every four hours of age. Events with a location are preferred, and historical sites come last. The slot moves on every 60 seconds among the top five.
+
+### Start view
+
+The globe starts at the viewer's longitude and holds still for 15 seconds, then turns to the featured event. The longitude comes from the place in settings, then the device's location, then the time zone. Taking hold of the globe ends the start view.
+
+### Which events are kept
+
+Live events have 12 places on each continent. When it is full, a new event replaces the least relevant one there; age alone removes nothing. Six historical sites are on the globe at a time, and one changes every two minutes. Rules: [ADR-559](./docs/adr/ADR-559.md).
 
 ### Critical alerts
 
@@ -193,7 +201,7 @@ Development reads `.env.local`, then `.env`.
 
 | Limit | Effect | Tracking |
 |---|---|---|
-| Event expiry is not started | Events leave the cache only when 100 newer ones arrive, so old ones can stay on a quiet day. Expired weather and rate-limit entries stay in memory. The written 60-minute rule does not match the decided behaviour: live events are to be replaced by relevance on each continent, and historical events rotated | PRD R4.7 and R4.8 |
+| Event counts cover what is on display | Event Rate, By Type and Severity count the events kept (12 per continent), not all that happened | [ADR-559](./docs/adr/ADR-559.md) |
 | ISS track is approximate | A few minutes ahead only; not for prediction | #366 |
 | No key entry in the installed app | Keys must be set in the environment | No issue yet |
 | Frame budgets are assumptions | No real device has been measured | #434, #549 |

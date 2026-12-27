@@ -25,7 +25,7 @@ interface WSMessage {
 | Event name | Payload | When |
 |---|---|---|
 | `events:initial` | `{ events: Event[], timestamp }` | On client connect |
-| `events:new` | `{ events: Event[], timestamp }` | When collector emits new data |
+| `events:new` | `EventsUpdate`: `{ events, expired, timestamp }` | When collector emits data worth showing; `expired` lists ids to remove |
 
 Do not invent new event names without adding them to `src/shared/types.ts`.
 
@@ -37,7 +37,7 @@ Event names use `domain:action` kebab format:
 - `events:initial` — domain `events`, action `initial`
 - `events:new` — domain `events`, action `new`
 
-New events follow the same pattern: `events:expired`, `collector:status`, etc.
+New events follow the same pattern: `collector:status`, etc.
 
 ---
 
@@ -86,7 +86,7 @@ Always use these exact strings when calling `setConnectionStatus`. Never add new
 
 ## Event Cache
 
-The server caches max **100 events** in memory. The `addEvents` action in the Zustand store deduplicates by `id` and trims to 100. TTL is enforced by each collector's `expiresAt` field.
+The server keeps a fixed number of live events per continent and drops the least relevant when a new one needs the place (`src/server/eventRetention.ts`, `docs/adr/ADR-559.md`). Age alone removes nothing. The `addEvents` action in the Zustand store deduplicates by `id` and removes the `expired` ids.
 
 ---
 

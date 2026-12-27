@@ -29,6 +29,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Space Wx mode (key 8): the Kp index with its storm level, solar wind speed over 24 hours, the
   direction of the magnetic field and the X-ray flare class, from NOAA. Old readings are marked as
   stale. Off by default (#412, #413)
+- The globe starts at the viewer's location, or in their time zone when that is not available, and
+  turns to the featured event after 15 seconds (#559)
+- Historical sites take turns on the globe, six at a time. Ones that were featured or opened leave
+  first, and ones related to live events come first where possible (#559)
+
+### Changed
+
+- A live event stays until a more relevant one needs its place on the same continent, instead of
+  leaving when 100 newer events have arrived. Markers and the featured event favour recent events
+  over strong old ones (#559)
 
 ### Fixed
 
