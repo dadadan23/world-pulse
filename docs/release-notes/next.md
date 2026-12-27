@@ -1,8 +1,8 @@
 # Notes for the next release
 
-Draft of the GitHub release text for the work merged since v0.3.0 (PRs #545, #550 and #552). Nothing here is published. These are new features, so the version should be **0.4.0**.
+Draft of the GitHub release text for the work merged since v0.3.0 (PRs #545, #550, #552 and #557). Nothing here is published. These are new features, so the version should be **0.4.0**.
 
-Before publishing, check the known limits against the open issues, add fixes merged since (expected: #553, #554 and opening the web build from another device), replace `v0.4.0` if another version is chosen, and follow [`RELEASE.md`](../RELEASE.md). Copy everything below the line.
+Before publishing, check the known limits against the open issues, confirm that PR #557 is merged (the last three fixes come from it), add fixes merged since, replace `v0.4.0` if another version is chosen, and follow [`RELEASE.md`](../RELEASE.md). Copy everything below the line.
 
 ---
 
@@ -34,6 +34,9 @@ Three things are on by default after this update. Each can be changed or turned 
 - In portrait, header panels no longer cover the widgets, and the callout stays readable.
 - An alert that is still in force no longer chimes on every update.
 - Event history survives clock errors, a damaged file and a deleted file.
+- Panels, buttons and the ticker have their intended spacing.
+- The battles of Thermopylae and Marathon are dated BC.
+- The web version opens from other devices on your network, not only on the machine that runs the server.
 
 ## Known limits
 

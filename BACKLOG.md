@@ -1,6 +1,6 @@
 # World Pulse: Backlog
 
-**Updated:** 2026-12-27, after PR #552
+**Updated:** 2026-12-27, after PR #557
 
 GitHub issues are the source of truth. This page explains the order. What each item is for is in the [PRD](./docs/prd/PRD-world-pulse.md).
 
@@ -11,12 +11,9 @@ GitHub issues are the source of truth. This page explains the order. What each i
 | #545 | Baselines, working volcano feed, display quality setting |
 | #550 | Critical event alerts, portrait layout and time fixes |
 | #552 | Scenes, Showtime, hold to preview, featured rotation |
+| #557 | Bug fixes: BC dates (#553), spacing (#554), web version blank on other devices |
 
 These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
-
-## In progress
-
-Bug fixes, in one pull request: #553 (BC battles dated AD), #554 (CSS reset cancels Tailwind spacing), and the web build showing a blank page when opened from another device.
 
 ## Ready to pick up
 

@@ -311,7 +311,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `OPENWEATHER_API_KEY` | For weather | Without it the source is skipped |
 | `NEWSAPI_KEY` | For headlines | Without it the source is skipped |
 | `NASA_API_KEY` | No | Asteroids; defaults to the rate-limited `DEMO_KEY` |
-| `VITE_SERVER_URL` | No | Server address, fixed at build time (default: `http://localhost:3000`) |
+| `VITE_SERVER_URL` | No | Only when page and server have different origins; fixed at build time. Default: the page's own address in a production web build, `http://localhost:3000` in development and the desktop app |
 | `NODE_ENV` | — | `development` / `production` |
 | `PORT` | — | Backend port (default: 3000) |
 | `DB_PATH` | — | Event history file (default: `./data/world-pulse.db`; the installed desktop app and Docker set their own) |

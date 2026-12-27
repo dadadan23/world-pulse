@@ -172,7 +172,7 @@ Collectors are fully pluggable. A `VisualizationRegistry` exists for globe layer
 | `DB_PATH` | `./data/world-pulse.db` | History file. The installed app and Docker set their own |
 | `BASELINE_WINDOW_DAYS` | 30 | From 21 to 89 |
 | `NODE_ENV` | none | `production` makes the server serve the built display |
-| `VITE_SERVER_URL` | `http://localhost:3000` | Server address, fixed when the display is **built** |
+| `VITE_SERVER_URL` | the page's own address | Only needed when the page and server have different origins. Fixed when the display is **built**. Development and the desktop app default to `http://localhost:3000` |
 
 Development reads `.env.local`, then `.env`.
 

@@ -169,7 +169,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R12.1 | Linux AppImage and `.deb` that update without asking | Shipped in v0.3.0. No real update between two published versions has happened yet |
 | R12.2 | macOS and Windows packages | Open. macOS is blocked by Apple Developer signing (#533) |
 | R12.3 | Enter API keys inside the installed app | Open; no issue yet. Keys come from environment variables |
-| R12.4 | One web server showing the display on other devices | **In progress.** The fix for loading it from another device is being made together with #553 and #554 |
+| R12.4 | One web server showing the display on other devices | Shipped with PR #557 |
 
 ## 5. Success measures
 
