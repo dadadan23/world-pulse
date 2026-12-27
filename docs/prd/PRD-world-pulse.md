@@ -184,7 +184,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | Alert load | Few enough alerts that nobody turns them off | Not measured with live feeds |
 | Quality gate | `npm run validate` and end-to-end tests pass | Checked on every pull request |
 
-The glance, unattended-run and alert-load measures are new in this version and are proposals until the owner agrees to them.
+The owner agreed to the glance, unattended-run and alert-load measures on 2026-12-27.
 
 ## 6. Roadmap
 
