@@ -104,6 +104,8 @@ export async function runSoak(simulatedDays: number): Promise<SoakResult> {
     page.on('load', () => {
       if (++loads > 1) faults.push('The page reloaded');
     });
+    // tsx compiles with esbuild, which wraps functions in a `__name` helper the page doesn't have.
+    await page.addInitScript({ content: 'globalThis.__name = (fn) => fn;' });
     await page.addInitScript(installScaledClock, clock);
     await page.goto(`http://127.0.0.1:${port}/`);
     await page.waitForSelector('canvas');
