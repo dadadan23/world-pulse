@@ -22,11 +22,12 @@ Decided by the owner on 2026-12-27, being built, no issue yet:
 - Start the globe at the viewer's location or region (PRD R2.2).
 - Replace live events by relevance on each continent, and rotate historical events (PRD R4.7 and R4.8).
 
+- #412 to #414: space weather panel and an aurora zone that follows Kp.
+
 ## Ready to pick up
 
 | Priority | Issue | Note |
 |---|---|---|
-| P2 | #412 to #414 Space weather | Architect review; extends the aurora source |
 | P2 | #409 to #411 Wildfires | Architect review; needs a free FIRMS key |
 | P2 | #448 CI performance probe | Workflow change, so architect review |
 | P3 | #377 Mode sound | Off by default |

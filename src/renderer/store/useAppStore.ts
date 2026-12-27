@@ -1,5 +1,11 @@
 import { create } from 'zustand';
-import type { BaselinesPayload, Event, ConnectionStatus, CollectorHealth } from '@shared/types';
+import type {
+  BaselinesPayload,
+  Event,
+  ConnectionStatus,
+  CollectorHealth,
+  SpaceWeather,
+} from '@shared/types';
 import {
   FEATURED_MIN_SEVERITY,
   FEATURED_ROTATION_SIZE,
@@ -25,6 +31,7 @@ interface AppState {
   recentFeaturedIds: string[];
   selectedEvent: Event | null;
   baselines: BaselinesPayload | null;
+  spaceWeather: SpaceWeather | null;
 
   // UI state
   isInitialized: boolean;
@@ -47,6 +54,7 @@ interface AppState {
   rotateFeaturedEvent: () => void;
   setSelectedEvent: (event: Event | null) => void;
   setBaselines: (baselines: BaselinesPayload) => void;
+  setSpaceWeather: (spaceWeather: SpaceWeather) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
   setSourceDirectoryOpen: (open: boolean) => void;
@@ -91,6 +99,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   recentFeaturedIds: [],
   selectedEvent: null,
   baselines: null,
+  spaceWeather: null,
   isInitialized: false,
   hasEverConnected: false,
   skyMapOpen: false,
@@ -158,6 +167,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   setSelectedEvent: (event) => set({ selectedEvent: event }),
 
   setBaselines: (baselines) => set({ baselines }),
+
+  setSpaceWeather: (spaceWeather) => set({ spaceWeather }),
 
   setInitialized: (initialized) => set({ isInitialized: initialized }),
 

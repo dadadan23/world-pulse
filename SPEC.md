@@ -54,6 +54,7 @@ One Node.js server polls the feeds and pushes events to any number of displays. 
 | Local weather | OpenWeather | 15 min | `OPENWEATHER_API_KEY` | Primary |
 | Headlines | NewsAPI | 15 min | `NEWSAPI_KEY` | Primary |
 | Aurora (Kp index) | NOAA SWPC | 5 min | No | Supplementary |
+| Solar wind and X-rays (readings, not events) | NOAA SWPC | 5 min | No | Supplementary |
 | ISS position | wheretheiss.at, Open Notify | 10 s | No | Supplementary |
 | Near-Earth asteroids | NASA NeoWs | 30 min | `NASA_API_KEY`, optional | Supplementary |
 | Planets and Moon | Computed on the server | 1 h | No | Supplementary |
@@ -117,6 +118,7 @@ The location is kept in server memory. The display sends it again when it reconn
 | `events:initial` | `{ events, timestamp }` | On connect |
 | `events:new` | `{ events, timestamp }` | After each successful poll |
 | `baselines:update` | `BaselinesPayload` | On connect once computed, then every 5 minutes |
+| `space-weather:update` | `SpaceWeather` | On connect once read, then every 5 minutes |
 | `collector:disabled` | `{ name, reason, timestamp }` | When a source is disabled |
 
 There is no authentication. The location endpoint can be changed by anyone who can reach the server, so do not expose it to the internet.
@@ -144,6 +146,10 @@ Persisted values are checked on load, and an unusable one falls back to its defa
 ### Modes, scenes and Showtime
 
 Modes are declared in `src/renderer/modes/registry.ts`, each with its hotkey, default and rendering cost. Scenes are lists of modes in `scenes.ts`. What is on screen is decided in this order: a held preview, then Showtime, then the viewer's choice. Previews and Showtime are never saved.
+
+### Space weather and the aurora zone
+
+Space Wx mode replaces the aurora widget with a panel of Kp, solar wind, Bz and X-ray class. A reading older than 30 minutes is marked as stale. The aurora zone's edge is at 66° magnetic latitude, less 2° for each Kp step, around the geomagnetic pole. Feeds, rule and limits: [ADR-412](./docs/adr/ADR-412.md).
 
 ### Featured event
 

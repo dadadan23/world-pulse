@@ -93,7 +93,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R4.2 | Pulse rings: one from severity 5, two from 7, three from 9; at most 8 moving at once | Shipped |
 | R4.3 | A featured event that the globe turns to, changing every 60 seconds among the top five | Shipped |
 | R4.4 | A callout that connects the featured event to its readout | Shipped, off by default |
-| R4.5 | Aurora shown as polar zones that brighten with severity | Shipped |
+| R4.5 | Aurora shown as polar zones that brighten with severity and reach as far as the Kp index suggests | Shipped (#414) |
 | R4.6 | ISS ground track for the next 90 minutes | **Partial.** A great-circle approximation of about 7 minutes ahead. True passes are #366 |
 | R4.7 | A live event stays until a newer, more relevant live event on the same continent replaces it | **Open.** Decided 2026-12-27. Today an event leaves only when 100 newer ones arrive |
 | R4.8 | Historical events rotate: ones already shown or opened make way for others and can return in a later rotation. Those related to a live event come first where possible | **Open.** Decided 2026-12-27 |
@@ -113,7 +113,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 
 | ID | Requirement | Status |
 |---|---|---|
-| R6.1 | Seven modes, toggled by touch, mouse, number key or TV remote; choices persist | Shipped |
+| R6.1 | Eight modes, toggled by touch, mouse, number key or TV remote; choices persist | Shipped |
 | R6.2 | Hold a mode to preview it; release to revert | Shipped |
 | R6.3 | Four scenes that each switch a set of modes | Shipped with placeholder contents. See OQ-3 |
 | R6.4 | Showtime cycles the scenes when nobody is there and restores the viewer's modes on any input | Shipped, on by default after 30 seconds |
@@ -143,7 +143,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 
 | ID | Requirement | Status |
 |---|---|---|
-| R9.1 | Space weather: Kp, solar wind, flares (#368) | Open |
+| R9.1 | Space weather: Kp, solar wind, flares (#368) | Shipped as Space Wx mode, off by default ([ADR-412](../adr/ADR-412.md)). No scene includes it yet |
 | R9.2 | Wildfires from NASA FIRMS (#367) | Open; needs a free key |
 | R9.3 | Disaster alerts from GDACS or EONET (#369) | Open; spike first |
 
@@ -190,7 +190,7 @@ The glance, unattended-run and alert-load measures are new in this version and a
 
 | Order | Work | Depends on |
 |---|---|---|
-| Next | Space weather (#412 to #414) and wildfires (#409 to #411) | Architect review; a FIRMS key for wildfires |
+| Next | Wildfires (#409 to #411) | Architect review; a FIRMS key |
 | Then | CI performance probe (#448), deck sound (#377) | Nothing |
 | Later | ISS passes (#366), disaster alerts (#369) | Their spikes (#407, #415) |
 | Blocked | Sweep (#360), phosphor and burn-in drift (#362) | Test on real hardware (#437), then Pi setup (#540) |

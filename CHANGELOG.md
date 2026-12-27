@@ -26,6 +26,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Turning a mode on or off names it on screen, and turning one on closes the chip's brackets and
   glitches the globe for a moment. Reduced motion keeps only the message (#376, #378)
 - The Mode Deck shrinks to a strip of LEDs after 6 seconds without input (#375)
+- Space Wx mode (key 8): the Kp index with its storm level, solar wind speed over 24 hours, the
+  direction of the magnetic field and the X-ray flare class, from NOAA. Old readings are marked as
+  stale. Off by default (#412, #413)
 
 ### Fixed
 
@@ -50,6 +53,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- The aurora zone's edge follows the Kp index, using NOAA's rule, and is centred on the magnetic pole
+  instead of the geographic one (#414)
 - The volcano source is credited to USGS, which it always came from, instead of Volcano Discovery
 - The PRD, specification, README and other documents describe the current product, with an index in
   `docs/README.md` (#555)

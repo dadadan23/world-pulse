@@ -12,7 +12,7 @@ import { CITIES } from './cityData';
 import { focusOrientation } from './globeFocus';
 import { lonToGlobeRotationY, shortestAngleDiff } from './globeRotation';
 import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './issGroundTrack';
-import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
+import { auroraCap, auroraHemispheres, auroraZoneOpacity, GEOMAGNETIC_POLE } from './auroraZone';
 import { Terminator } from './Terminator';
 import { EventMarkers } from './EventMarkers';
 import { selectAlertEvent, useAlertStore } from '../../alert/useAlertStore';
@@ -415,21 +415,28 @@ function AuroraDisc({
   );
 }
 
+/** Turns the globe's axis to the geomagnetic one, which the aurora is centred on. */
+const TO_GEOMAGNETIC_POLE = new THREE.Quaternion().setFromUnitVectors(
+  new THREE.Vector3(0, 1, 0),
+  latLonToVector3(GEOMAGNETIC_POLE.lat, GEOMAGNETIC_POLE.lon, 1)
+);
+const UPRIGHT = new THREE.Quaternion();
+
 /** Renders translucent polar-cap discs for the latest aurora event, per PRD R5. */
 function AuroraZones({ reducedMotion }: { reducedMotion: boolean }) {
   const auroraEvent = useAppStore((state) =>
     state.events.find((e): e is AuroraEvent => e.type === 'aurora')
   );
 
-  if (!auroraEvent?.location) return null;
+  const cap = auroraEvent && auroraCap(auroraEvent);
+  if (!cap) return null;
 
-  const visibleLatBoundary = Math.abs(auroraEvent.location.lat);
-  const capAngleRad = (90 - visibleLatBoundary) * (Math.PI / 180);
+  const capAngleRad = THREE.MathUtils.degToRad(90 - cap.boundaryLat);
   const opacity = auroraZoneOpacity(auroraEvent.severity ?? 0);
   const poles = auroraHemispheres(auroraEvent.data.hemisphere);
 
   return (
-    <group>
+    <group quaternion={cap.magnetic ? TO_GEOMAGNETIC_POLE : UPRIGHT}>
       {poles.map((pole) => (
         <AuroraDisc
           key={pole}
