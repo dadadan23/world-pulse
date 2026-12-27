@@ -62,6 +62,10 @@ Collectors fetch data on a polling interval and emit `Event[]`. Every collector 
 ## 3. Visualization Extensions
 
 Visualization plugins render a globe/overlay/HUD layer for one or more event types.
+> **Current state:** the registry is built and tested, but the globe does not load plugins from it yet. To ship
+> a layer today, add it in `src/renderer/components/Globe/Globe.tsx`, and add an entry to
+> `src/renderer/modes/registry.ts` if viewers can toggle it.
+
 Plugins register against a `VisualizationRegistry` (`src/renderer/visualization/registry.ts`)
 with a manifest and a factory, mirroring the collector pattern server-side.
 

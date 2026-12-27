@@ -75,7 +75,7 @@ severity <  4  ->  --ob-accent-cyan  (#00d4ff)  nominal
 featured event ->  --ob-accent-amber            selection highlight
 ```
 
-TypeScript constant: `OB_COLORS` in `src/renderer/components/Globe/Globe.tsx`.
+TypeScript constant: `OB_COLORS` in `src/renderer/components/Globe/palette.ts`.
 
 ## Typography
 
@@ -186,10 +186,10 @@ Applied to the root container. Provides depth without competing with data ink.
 ### Globe (Three.js / r3f)
 
 - Sphere radius: 2 units.
-- Atmosphere: back-facing sphere at 1.06x scale, `meshBasicMaterial` opacity 0.15,
-  color `#00d4ff`.
+- Atmosphere: two back-facing shells (opacity 0.24 and 0.16), color `#00d4ff`. The outer one goes
+  at ladder L5.
 - Coastlines: `LineSegments` from GeoJSON, color `--ob-accent-cyan`.
-- Event markers: `SphereGeometry` sized by severity, color by severity mapping above.
+- Event markers: instanced spheres, color by severity mapping above; the featured one is larger.
 - Background: `#050510` (not pure black -- always tint blacks).
 - Camera: `PerspectiveCamera` fov 45, auto-rotating unless user drags.
 - Pulse rings: severity 5+ gets 1, 7+ gets 2, 9+ gets 3, on the `--ob-timing-pulse`
@@ -209,10 +209,11 @@ Dashboard (`src/renderer/components/Dashboard/Dashboard.tsx`) stacks layers:
 | Layer             | z-index | Component                               |
 | ----------------- | ------- | --------------------------------------- |
 | Globe             | 0       | `<Globe>` canvas, `fixed inset-0`       |
-| HUD panels        | 20      | Header, SideColumns, EventPanel, Ticker |
+| HUD panels        | 10-20   | Side columns at 10; the rest at 20      |
 | Mode Deck         | 20      | `<ModeDeck>`, centered above the ticker |
 | Critical alert    | 30      | `<AlertOverlay>`, dims the panels below |
-| Connection banner | 30      | `<ConnectionBanner>`                    |
+| Source banner     | 40      | `<PrimaryDegradedBanner>`               |
+| Connection banner | 50      | `<ConnectionBanner>`                    |
 | Modals            | 50+     | Modal overlays                          |
 
 HUD panels must be `fixed` positioned, never `absolute`. This keeps them
@@ -260,15 +261,16 @@ Badge always shows numeric severity AND text label. Color alone is not sufficien
 
 ### Ticker
 
-`<Ticker>` is `fixed bottom-0 left-0 right-0 z-20`. Scrolls
-event summaries at `--ob-timing-scroll` (30s loop). Pauses on hover.
+`<Ticker>` is `fixed bottom-0 left-0 right-0 z-20`. Scrolls up to 10 headlines, or the most severe
+events when there are none, at `--ob-timing-scroll`. Pauses on hover. The speed is a
+setting.
 
 ## Layout
 
 - Viewport: full-screen, no scroll. The globe occupies 100vw x 100vh.
-- Side columns: left and right strips, `fixed` positioned, 280px wide.
-- Header: `fixed top-0 left-0 right-0`, height ~48px.
-- EventPanel: `fixed right-0`, appears when an event is selected.
+- Side columns: left and right strips, `fixed` positioned, 220px and 240px wide.
+- Status and source panels: `fixed` in the top corners.
+- Event panel: `fixed`, right center, appears when an event is selected and closes after 8 s.
 - All spacing follows 4px base grid (Tailwind default spacing scale).
 
 ## Motion and Severity Checklist
@@ -332,7 +334,7 @@ window size (rare for a mounted display, but not guaranteed).
 |                                                                |
 | Left  |                                              | Right  |
 | Column|                  Globe (100vw x 100vh)        | Column |
-| (280px|                                               | (280px |
+| (220px|                                               | (240px |
 |  wide)|                                               |  wide) |
 |       |                                               |        |
 +--------------------------------------------------------------+
@@ -368,7 +370,7 @@ window size (rare for a mounted display, but not guaranteed).
    when a panel grows and is never covered. The source list shows only sources
    that need attention; the summary line counts all of them, and [ SOURCES ]
    lists them
-2. `LeftColumn` widgets -- collapse from a 280px vertical strip into a
+2. `LeftColumn` widgets -- collapse from a vertical strip into a
    full-width horizontal band directly under the header
 3. Globe canvas -- fills all remaining vertical space between the stacked
    side columns and the ticker; this is still the largest single region of

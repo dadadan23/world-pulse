@@ -478,6 +478,8 @@ export interface HistoricalContext {
   /**
    * ISO 8601 date or partial date string when the event occurred.
    * Partial dates are allowed: '1912', '1912-04', '1912-04-15'.
+   * A minus sign means BC, with four digits: '-0480' is 480 BC. This is the year historians
+   * use, not strict ISO 8601, which has a year 0 and would write 480 BC as '-0479'.
    */
   date: string;
   /** Human-readable era label (e.g. 'World War II', 'Age of Sail'). */

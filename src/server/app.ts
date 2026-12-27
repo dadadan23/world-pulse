@@ -100,7 +100,9 @@ export function createApp(options?: {
   }
 
   // Middleware
-  app.use(helmet());
+  // This server speaks plain HTTP. Asking browsers to upgrade requests to HTTPS leaves the page
+  // blank on every device except localhost, which browsers exempt.
+  app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
   app.use(cors({ origin: corsOrigin }));
   app.use(express.json());
 

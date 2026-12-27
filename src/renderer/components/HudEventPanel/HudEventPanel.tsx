@@ -31,7 +31,7 @@ function MetaRow({
   valueClass?: string;
 }) {
   return (
-    <div className="flex justify-between items-start gap-4 py-1.5 border-b border-ob-border/40 last:border-0">
+    <div className="flex justify-between items-start gap-4 py-1 border-b border-ob-border/40 last:border-0">
       <span className="ob-label text-ob-text-dim shrink-0">{label}</span>
       <span className={`ob-label text-right ${valueClass ?? 'text-ob-text'}`}>{value}</span>
     </div>
@@ -60,9 +60,9 @@ function HudEventDetail({ event, historicalEvents, onClose }: HudEventDetailProp
     : '--';
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col max-h-[calc(100vh-118px)] overflow-y-auto">
       {/* Panel header */}
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-ob-border">
+      <div className="flex items-center justify-between mb-3 pb-2 border-b border-ob-border">
         <span className="ob-label text-ob-amber tracking-ultrawide">{typeLabel} EVENT</span>
         <button
           onClick={onClose}
@@ -73,10 +73,10 @@ function HudEventDetail({ event, historicalEvents, onClose }: HudEventDetailProp
       </div>
 
       {/* Event title */}
-      <div className="text-ob-text font-medium text-sm mb-4 leading-snug">{event.title}</div>
+      <div className="text-ob-text font-medium text-sm mb-2 leading-snug">{event.title}</div>
 
       {/* Meta grid */}
-      <div className="flex flex-col mb-4">
+      <div className="flex flex-col mb-2">
         <MetaRow label="REGION" value={locationStr} />
         <MetaRow label="TYPE" value={typeLabel} />
         {event.severity !== undefined && (
@@ -94,14 +94,14 @@ function HudEventDetail({ event, historicalEvents, onClose }: HudEventDetailProp
 
       {/* Description */}
       {event.description && (
-        <div className="text-ob-text-dim text-[11px] leading-relaxed border-t border-ob-border pt-3">
+        <div className="text-ob-text-dim text-[11px] leading-relaxed border-t border-ob-border pt-2">
           {event.description}
         </div>
       )}
 
       {/* Severity bar */}
       {event.severity !== undefined && event.severity > 0 && (
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-3">
           <div className="flex items-center gap-2 mb-1">
             <span className="ob-label text-ob-text-dim">INTENSITY</span>
             <span className={`ob-label ${getSeverityClass(event.severity)}`}>

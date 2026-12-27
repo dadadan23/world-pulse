@@ -16,7 +16,8 @@ seismic activity is more interesting than a screensaver.
 
 World Pulse is a real-time information radiator: a 24/7 ambient dashboard that
 streams live global events (earthquakes, ISS position, aurora alerts,
-near-Earth asteroids, volcano activity, planet visibility) and renders them on
+near-Earth asteroids, volcano activity, planet visibility, local weather and
+headlines) and renders them on
 an interactive 3D globe. The interface is mission-control, not consumer-app --
 every pixel earns its place by conveying state. Success means a user can glance
 at the display from across the room and immediately read the world's pulse.
@@ -30,8 +31,9 @@ selection highlights, monospace type, and mechanical motion timing.
 Three-word personality: cinematic, precise, ambient.
 
 The interface is a tool used by someone who leaves it running -- it must earn
-passive attention without demanding active attention. No notifications, no CTAs,
-no onboarding. Just live data rendered with craft.
+passive attention without demanding active attention. No CTAs, no onboarding, and
+one exception to "no interruptions": a critical event may take over the display,
+for a bounded time, and viewers can turn that off.
 
 ## Anti-references
 
@@ -109,9 +111,11 @@ No proportional fonts anywhere. No weight above 500 for body text.
   that show live data.
 - **Globe**: Three.js sphere (r3f) with atmosphere glow, coastline mesh, event
   markers, and arc lines. z-0 fixed-fill.
-- **HUD panels**: fixed-position overlays at z-20 (Header, SideColumns,
-  EventPanel, Ticker). Never absolutely positioned.
-- **ConnectionBanner**: full-width status banner at z-30 on disconnect.
+- **HUD panels**: fixed-position overlays (status, sources, side columns, event
+  panel, ticker). Never absolutely positioned. Layers are in `DESIGN.md`.
+- **Mode Deck**: mode chips, scenes and Showtime above the ticker.
+- **Critical alert**: dims the panels and holds the globe on one event.
+- **ConnectionBanner**: full-width status banner on disconnect.
 - **Severity badge**: color-coded by severity threshold (>=7 danger, >=4 amber,
   <4 cyan).
 

@@ -1,0 +1,49 @@
+# Notes for the next release
+
+Draft of the GitHub release text for the work merged since v0.3.0 (PRs #545, #550, #552 and #557). Nothing here is published. These are new features, so the version should be **0.4.0**.
+
+Before publishing, check the known limits against the open issues, confirm that PR #557 is merged (the last three fixes come from it), add fixes merged since, replace `v0.4.0` if another version is chosen, and follow [`RELEASE.md`](../RELEASE.md). Copy everything below the line.
+
+---
+
+World Pulse now tells you what matters, whether it is unusual, and puts on a show when nobody is watching. For 64-bit Intel/AMD Linux.
+
+**Download:** use the AppImage for unattended displays, because it updates itself in place. Updates to the .deb may ask for an administrator password.
+
+## Your display will behave differently
+
+Three things are on by default after this update. Each can be changed or turned off in Settings.
+
+- **Critical event alerts:** an event of severity 7 or higher dims the panels and holds the globe on it for 45 seconds.
+- **Showtime:** after 30 seconds without input, the display cycles through four scenes. Any input stops it and brings your own modes back.
+- **The Mode Deck shrinks** to a strip of lights after 6 seconds without input.
+
+## New
+
+- **Now versus normal:** Baselines mode (key 7) compares the last 24 hours of earthquakes, Kp index and volcano alerts with the median day of the past 30. It needs 7 days of history first, or 14 for volcanoes, and shows its progress until then.
+- **Scenes:** Ambient, Analyst, Cinema and Storm switch a whole set of modes at once (keys Q, W, E and R).
+- **Preview a mode** by holding its key or chip. It reverts when you let go.
+- **Display quality setting:** Auto, Full or Lite.
+- **Alert drill:** see what an alert looks like, from Settings.
+
+## Fixed
+
+- The volcano layer works again with the current USGS feed.
+- The featured event now moves on every 60 seconds, and the globe turns to each one.
+- Times are shown in UTC, and historical sites show their own date.
+- In portrait, header panels no longer cover the widgets, and the callout stays readable.
+- An alert that is still in force no longer chimes on every update.
+- Event history survives clock errors, a damaged file and a deleted file.
+- Panels, buttons and the ticker have their intended spacing.
+- The battles of Thermopylae and Marathon are dated BC.
+- The web version opens from other devices on your network, not only on the machine that runs the server.
+
+## Known limits
+
+- Weather and headlines need API keys, set as `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment that starts the app.
+- The contents of the four scenes may still change.
+- Not yet tested on a Raspberry Pi. macOS and Windows packages are not available.
+
+**Undo:** the app does not downgrade itself. To go back, install the v0.3.0 file by hand; your settings and history are kept. A running v0.3.0 will be offered this version again.
+
+Full list: https://github.com/dadadan23/world-pulse/blob/v0.4.0/CHANGELOG.md

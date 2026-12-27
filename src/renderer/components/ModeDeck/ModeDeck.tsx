@@ -91,7 +91,7 @@ export function ModeDeck({ isPortrait = false }: { isPortrait?: boolean }) {
       aria-label="Display modes"
       data-idle={idle || undefined}
       className={`ob-deck fixed z-20 ${
-        isPortrait ? 'bottom-[182px] left-5 right-5' : 'bottom-[52px] left-[260px] right-[260px]'
+        isPortrait ? 'bottom-[190px] left-5 right-5' : 'bottom-[52px] left-[260px] right-[260px]'
       }`}
       onKeyDown={handleKeyDown}
     >

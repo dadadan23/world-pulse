@@ -87,7 +87,7 @@ Use SQLite embedded database.
 - Works offline
 - Good performance for read-heavy workloads
 - Portable single-file database
-- Mature Node.js bindings (`better-sqlite3`)
+- Mature Node.js bindings (`better-sqlite3`; never adopted, see ADR-534)
 
 **Consequences:**
 - Not suitable for high-concurrency web deployment (use PostgreSQL/MySQL for that)
@@ -196,4 +196,13 @@ Use Vitest for unit and integration tests.
 
 ---
 
-_New decisions will be added as the project evolves._
+## Later decisions
+
+Newer decisions have their own files:
+
+| ADR | Decision |
+|---|---|
+| [ADR-534](./docs/adr/ADR-534.md) | Keep 90 days of event history in SQLite through Node's built-in `node:sqlite` |
+| [ADR-400](./docs/adr/ADR-400.md) | Define "normal" as the rolling median of daily values |
+
+Performance targets and the quality ladder are in [SPEC-384](./docs/specs/SPEC-384.md).

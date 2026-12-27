@@ -1,5 +1,7 @@
 # World Pulse - Visual Concepts
 
+> **Historical.** The product went with a full-screen globe (closest to Concept C) in the Oblivion style. See [`DESIGN.md`](../DESIGN.md).
+
 **Created:** 2026-01-31  
 **Purpose:** Explore different UI/UX directions before implementation
 

@@ -1,5 +1,7 @@
 # Next Steps - Getting Started
 
+> **Historical (January 2026).** All of this is done. For current work see the [backlog](./BACKLOG.md); to run the app see the [README](./README.md).
+
 **Project Status:** Specification complete, scaffold created, ready to begin Phase 0.
 
 ---
