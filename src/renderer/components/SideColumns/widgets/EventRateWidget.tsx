@@ -45,7 +45,7 @@ export function EventRateWidget() {
 
   return (
     <div className="ob-hud-panel">
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-ob-border">
+      <div className="flex items-center justify-between mb-3 pb-2 portrait:mb-1 portrait:pb-1 border-b border-ob-border">
         <span className="ob-label text-ob-text-dim tracking-ultrawide">◆ EVENT RATE / 24H</span>
       </div>
       <svg className="ob-sparkline" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} height={HEIGHT}>

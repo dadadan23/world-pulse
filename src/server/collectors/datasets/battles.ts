@@ -7,7 +7,7 @@ export const BATTLES: HistoricalContext[] = [
     category: 'conflict',
     subcategory: 'land_battle',
     location: { lat: 38.8, lon: 22.55, name: 'Thermopylae Pass, Greece' },
-    date: '480',
+    date: '-0480',
     era: 'Greco-Persian Wars',
     summary:
       'The Spartan King Leonidas led 300 Spartans and allies in a three-day last stand against the Persian army of Xerxes I, delaying the invasion of Greece.',
@@ -138,7 +138,7 @@ export const BATTLES: HistoricalContext[] = [
     category: 'conflict',
     subcategory: 'land_battle',
     location: { lat: 38.1, lon: 24.0, name: 'Marathon Plain, Attica, Greece' },
-    date: '490',
+    date: '-0490',
     era: 'Greco-Persian Wars',
     summary:
       'Athenian and Plataean forces defeated a Persian army despite being outnumbered, securing Athenian independence. The legendary run to Athens to announce victory inspired the modern marathon.',

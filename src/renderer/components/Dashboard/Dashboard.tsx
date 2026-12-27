@@ -51,19 +51,26 @@ export function Dashboard() {
       {/* HUD overlays -- z-20 and above */}
 
       {/* Status and clock on the left, collector badges and sky map toggle on the right. In
-          portrait the widget band follows them in one flow, so no panel can cover it. */}
+          portrait the widget band follows them in one flow, in landscape each side column does, so
+          no panel can cover the widgets however tall it grows. */}
       {isPortrait ? (
         <div className="ob-portrait-header fixed top-5 left-0 right-0 z-20">
           <div className="ob-portrait-header-row">
-            <HudStatusPanel isPortrait />
+            <HudStatusPanel />
             <HudCollectorPanel isPortrait />
           </div>
           <LeftColumn isPortrait />
         </div>
       ) : (
         <>
-          <HudStatusPanel />
-          <HudCollectorPanel />
+          <div className="ob-side-stack fixed top-5 left-5 z-20">
+            <HudStatusPanel />
+            <LeftColumn />
+          </div>
+          <div className="ob-side-stack fixed top-5 right-5 z-20">
+            <HudCollectorPanel />
+            <RightColumn />
+          </div>
         </>
       )}
 
@@ -71,17 +78,16 @@ export function Dashboard() {
       <SettingsTrigger />
       <SettingsModal />
 
-      {/* Left/right side columns: mission-control telemetry widgets, z-10.
-          Stack into full-width bands in portrait orientation (DESIGN.md addendum). */}
-      {!isPortrait && <LeftColumn />}
-      <RightColumn isPortrait={isPortrait} />
+      {/* Portrait: the right column's widgets are a full-width band above the ticker
+          (DESIGN.md addendum) */}
+      {isPortrait && <RightColumn isPortrait />}
       {isPortrait && <BaselineWidget isPortrait />}
-
-      {/* Right center: event detail slide-in */}
-      <HudEventPanel />
 
       {/* Bottom center: display modes, scenes and Showtime, above the ticker */}
       <ModeDeck isPortrait={isPortrait} />
+
+      {/* Right center: event detail slide-in. After the deck, so a tall panel stays readable. */}
+      <HudEventPanel />
 
       {/* Bottom: scrolling event ticker */}
       <div className="fixed bottom-0 left-0 right-0 z-20" data-callout-avoid>

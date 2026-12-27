@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { Event, HistoricalCategory, HistoricalEvent } from '@shared/types';
 import { getPastEchoes } from '../../historical/pastEchoes';
+import { formatHistoricalDate } from '../../utils/time';
 
 function formatYear(date: string): string {
-  const match = /^-?\d+/.exec(date);
-  return match ? match[0] : date;
+  return formatHistoricalDate(/^-?\d+/.exec(date)?.[0] ?? date);
 }
 
 type CategoryFilter = HistoricalCategory | 'all';
@@ -49,7 +49,7 @@ export function PastEchoes({ event, historicalEvents }: PastEchoesProps) {
   if (matches.length === 0) return null;
 
   return (
-    <div className="mt-4 pt-3 border-t border-ob-border">
+    <div className="mt-3 pt-2 border-t border-ob-border">
       <button
         onClick={() => setExpanded((v) => !v)}
         className="w-full flex items-center justify-between cursor-pointer"
@@ -62,9 +62,9 @@ export function PastEchoes({ event, historicalEvents }: PastEchoesProps) {
       </button>
 
       {expanded && (
-        <div className="flex flex-col gap-3 mt-3">
+        <div className="flex flex-col gap-2 mt-2">
           <div
-            className="flex gap-2 flex-wrap"
+            className="flex gap-1 flex-wrap"
             role="group"
             aria-label="Filter past echoes by category"
           >
@@ -73,7 +73,7 @@ export function PastEchoes({ event, historicalEvents }: PastEchoesProps) {
                 key={value}
                 onClick={() => setCategoryFilter(value)}
                 aria-pressed={categoryFilter === value}
-                className={`ob-label px-1.5 py-0.5 border cursor-pointer ${
+                className={`ob-label px-1 py-0.5 border cursor-pointer ${
                   categoryFilter === value
                     ? 'border-ob-cyan text-ob-cyan'
                     : 'border-ob-border text-ob-text-dim'

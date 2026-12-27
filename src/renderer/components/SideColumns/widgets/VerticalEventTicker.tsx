@@ -38,7 +38,7 @@ export function VerticalEventTicker({ headerLabel, events }: VerticalEventTicker
 
   return (
     <div className="ob-hud-panel ob-scanline">
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-ob-border">
+      <div className="flex items-center justify-between mb-3 pb-2 portrait:mb-1 portrait:pb-1 border-b border-ob-border">
         <span className="ob-label text-ob-text-dim tracking-ultrawide">{headerLabel}</span>
       </div>
       {rows.length > 0 ? (
@@ -53,7 +53,7 @@ export function VerticalEventTicker({ headerLabel, events }: VerticalEventTicker
                   <button
                     type="button"
                     onClick={() => setSelectedEvent(event)}
-                    className={`flex items-center gap-2 py-1.5 px-1 text-left cursor-pointer transition-colors duration-150 hover:bg-ob-cyan/5 ${
+                    className={`flex items-center gap-2 py-1.5 portrait:py-0 px-1 text-left cursor-pointer transition-colors duration-150 hover:bg-ob-cyan/5 ${
                       isSelected ? 'bg-ob-cyan/10' : ''
                     }`}
                     style={

@@ -26,7 +26,7 @@ function makeHistoricalEvent(
     category: 'disaster' as const,
     subcategory: 'land_battle',
     location: { lat: 38.8, lon: 22.55, name: 'Thermopylae Pass, Greece' },
-    date: '480',
+    date: '-0480',
     summary: 'A last stand against the Persian army.',
     attribution: 'Herodotus, Histories',
     license: 'Public Domain',
@@ -76,7 +76,7 @@ describe('PastEchoes', () => {
     await user.click(screen.getByRole('button'));
 
     expect(screen.getByText('Battle of Thermopylae')).toBeDefined();
-    expect(screen.getByText('480')).toBeDefined();
+    expect(screen.getByText('480 BC')).toBeDefined();
     expect(screen.getByText('HISTORICAL CONTEXT')).toBeDefined();
   });
 

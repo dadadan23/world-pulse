@@ -20,7 +20,7 @@ const WIDGETS = [NightSkyTicker, ISSWidget, AuroraWidget, AsteroidWidget, Weathe
 export function RightColumn({ isPortrait = false }: RightColumnProps) {
   if (isPortrait) {
     return (
-      <div className="fixed left-0 right-0 bottom-[42px] z-10 h-[132px] overflow-x-auto overflow-y-hidden px-5">
+      <div className="fixed left-0 right-0 bottom-[42px] z-10 h-[140px] overflow-x-auto overflow-y-hidden px-5">
         <div className="flex flex-row gap-3 h-full">
           {WIDGETS.map((Widget) => (
             <div key={Widget.name} className="w-[220px] shrink-0">
@@ -33,10 +33,7 @@ export function RightColumn({ isPortrait = false }: RightColumnProps) {
   }
 
   return (
-    <div
-      className="fixed right-5 top-[460px] ob-side-column z-10 w-[240px] overflow-y-auto"
-      style={{ maxHeight: 'calc(100vh - 460px - 70px)' }}
-    >
+    <div className="ob-side-column w-[240px] overflow-y-auto">
       <div className="flex flex-col gap-3">
         <NightSkyTicker />
         <ISSWidget />

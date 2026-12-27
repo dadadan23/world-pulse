@@ -21,10 +21,9 @@ function formatCoord(lat: number | null, lon: number | null): string {
 }
 
 /**
- * Top-left HUD: system status, UTC clock, event count, user location. In portrait it is a cell
- * of the header row (see Dashboard) instead of fixing itself to the corner.
+ * Top-left HUD: system status, UTC clock, event count, user location. Dashboard places it.
  */
-export function HudStatusPanel({ isPortrait = false }: { isPortrait?: boolean }) {
+export function HudStatusPanel() {
   const connectionStatus = useAppStore((state) => state.connectionStatus);
   const events = useAppStore((state) => state.events);
   const userLat = useAppStore((state) => state.userLat);
@@ -50,10 +49,7 @@ export function HudStatusPanel({ isPortrait = false }: { isPortrait?: boolean })
   const status = statusConfig[connectionStatus] ?? { label: 'UNKNOWN', cls: 'text-ob-warning' };
 
   return (
-    <div
-      className={`w-[270px] ob-hud-panel ${isPortrait ? '' : 'fixed top-5 left-5 z-20'}`}
-      data-testid="status-panel"
-    >
+    <div className="w-[270px] ob-hud-panel" data-testid="status-panel">
       {/* Logo row */}
       <div className="flex items-center gap-3 mb-3 pb-3 border-b border-ob-border">
         <div className="w-2 h-2 bg-ob-cyan ob-glow" />

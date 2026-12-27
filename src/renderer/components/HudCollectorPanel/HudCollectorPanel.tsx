@@ -29,8 +29,8 @@ function CollectorSummary({ total, healthy }: { total: number; healthy: number }
 
 /**
  * Top-right HUD: data source / collector health badges + sky map / source directory toggles.
- * In portrait it is a cell of the header row (see Dashboard) and lists only the sources that need
- * attention, so that the header leaves the height to the globe.
+ * In portrait it lists only the sources that need attention, so that the header leaves the height
+ * to the globe. Dashboard places it.
  */
 export function HudCollectorPanel({ isPortrait = false }: { isPortrait?: boolean }) {
   const { serverStatus, skyMapOpen, setSkyMapOpen, sourceDirectoryOpen, setSourceDirectoryOpen } =
@@ -63,11 +63,7 @@ export function HudCollectorPanel({ isPortrait = false }: { isPortrait?: boolean
   };
 
   return (
-    <div
-      className={`ob-sources w-[240px] flex flex-col gap-2 ${
-        isPortrait ? '' : 'fixed top-5 right-5 z-20'
-      }`}
-    >
+    <div className="ob-sources w-[240px] flex flex-col gap-2">
       {/* Collector health panel */}
       <div className="ob-hud-panel">
         <div className="ob-label text-ob-text-dim tracking-ultrawide mb-3 pb-2 border-b border-ob-border">

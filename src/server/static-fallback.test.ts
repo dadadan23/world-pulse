@@ -42,6 +42,13 @@ describe('Production static frontend fallback', () => {
     expect(res.text).toContain('World Pulse');
   });
 
+  it('does not ask browsers to fetch the assets over HTTPS, which this server does not speak', async () => {
+    const res = await request(setup()).get('/');
+    const policy = res.headers['content-security-policy'];
+    expect(policy).toContain("default-src 'self'");
+    expect(policy).not.toContain('upgrade-insecure-requests');
+  });
+
   it('falls back to index.html for unknown client-side routes', async () => {
     const res = await request(setup()).get('/some/deep/client/route');
     expect(res.status).toBe(200);

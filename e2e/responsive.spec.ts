@@ -39,6 +39,13 @@ test.beforeEach(({ page }) =>
   )
 );
 
+test('Tailwind spacing classes take effect (#554)', async ({ page }) => {
+  await page.goto('/');
+  await waitForConnected(page);
+  // px-4 on the ticker's label
+  await expect(page.getByText('LIVE FEED').locator('..')).toHaveCSS('padding-left', '16px');
+});
+
 test.describe('Responsive layout - narrow landscape window', () => {
   test.use({ viewport: { width: 720, height: 560 } });
 
@@ -138,6 +145,13 @@ for (const viewport of VIEWPORTS) {
           expect(overlaps).toBe(false);
         }
       }
+    });
+
+    test('status panel does not cover the left column', async ({ page }) => {
+      test.skip(viewport.height > viewport.width, 'portrait has no left-hand column');
+      const panel = (await page.getByTestId('status-panel').boundingBox())!;
+      const column = (await page.locator('.ob-side-column').first().boundingBox())!;
+      expect(panel.y + panel.height).toBeLessThanOrEqual(column.y);
     });
 
     test('data sources panel does not cover the right column', async ({ page }) => {

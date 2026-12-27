@@ -37,16 +37,16 @@ function SourceCard({ entry }: { entry: SourceDirectoryEntry }) {
         <StatusBadge state={badgeState}>{label}</StatusBadge>
       </div>
       <p className="text-sm text-ob-text-dim leading-relaxed">{entry.description}</p>
-      <div className="flex items-center justify-between text-xs text-ob-text-dim ob-label">
+      <div className="flex items-center justify-between gap-3 text-xs text-ob-text-dim ob-label">
         <span>{entry.cadenceLabel}</span>
-        <span>{entry.visualizationIdentity}</span>
+        <span className="text-right">{entry.visualizationIdentity}</span>
       </div>
       {entry.sourceUrl && (
         <a
           href={entry.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="text-xs text-ob-cyan hover:text-ob-cyan-dim transition-colors duration-150"
+          className="text-xs break-all text-ob-cyan hover:text-ob-cyan-dim transition-colors duration-150"
         >
           {entry.sourceUrl}
         </a>
