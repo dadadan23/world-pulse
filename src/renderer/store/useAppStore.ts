@@ -6,7 +6,18 @@ import {
   selectFeaturedEvent,
   rotateFeaturedEvent as rotateFeaturedEventFn,
 } from './eventPrioritizer';
+import {
+  EMPTY_ROTATION,
+  fillRotation,
+  markSeen,
+  turnRotation,
+  withoutResting,
+  type HistoricalRotation,
+} from '../historical/rotation';
 import { useSettingsStore } from './useSettingsStore';
+
+/** Backstop only: the server limits the events it sends, to about 140 in all. */
+export const MAX_EVENTS = 200;
 
 export type GeolocationStatus = 'pending' | 'granted' | 'denied';
 
@@ -24,6 +35,8 @@ interface AppState {
   /** Ids that rotation has moved on from lately, oldest first. */
   recentFeaturedIds: string[];
   selectedEvent: Event | null;
+  /** Which historical sites are on the globe; the others wait for their turn. */
+  historicalRotation: HistoricalRotation;
   baselines: BaselinesPayload | null;
 
   // UI state
@@ -42,9 +55,11 @@ interface AppState {
   setConnectionStatus: (status: ConnectionStatus) => void;
   setServerStatus: (status: AppState['serverStatus']) => void;
   setEvents: (events: Event[]) => void;
-  addEvents: (events: Event[]) => void;
+  /** `expired` lists events that made way for the new ones. */
+  addEvents: (events: Event[], expired?: string[]) => void;
   setFeaturedEvent: (event: Event | null) => void;
   rotateFeaturedEvent: () => void;
+  turnHistorical: () => void;
   setSelectedEvent: (event: Event | null) => void;
   setBaselines: (baselines: BaselinesPayload) => void;
   setInitialized: (initialized: boolean) => void;
@@ -62,10 +77,10 @@ export function selectModalOpen(
   return state.settingsOpen || state.skyMapOpen || state.sourceDirectoryOpen;
 }
 
-/** Events whose type the viewer has not muted; only these may be featured. */
-function unmuted(events: Event[]): Event[] {
+/** Events on display, that is neither muted nor resting; only these may be featured. */
+function onDisplay(events: Event[], rotation: HistoricalRotation): Event[] {
   const { mutedEventTypes } = useSettingsStore.getState();
-  return events.filter((e) => !mutedEventTypes.includes(e.type));
+  return withoutResting(events, rotation).filter((e) => !mutedEventTypes.includes(e.type));
 }
 
 /**
@@ -90,6 +105,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   featuredEvent: null,
   recentFeaturedIds: [],
   selectedEvent: null,
+  historicalRotation: EMPTY_ROTATION,
   baselines: null,
   isInitialized: false,
   hasEverConnected: false,
@@ -111,51 +127,86 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setEvents: (events) => {
     // Auto-select featured event if none set
+    const rotation = fillRotation(get().historicalRotation, events);
     const featuredEvent =
-      refreshed(get().featuredEvent, events) ?? selectFeaturedEvent(unmuted(events));
-    set({ events, featuredEvent });
+      refreshed(get().featuredEvent, events) ?? selectFeaturedEvent(onDisplay(events, rotation));
+    set({ events, featuredEvent, historicalRotation: markSeen(rotation, featuredEvent) });
   },
 
-  addEvents: (newEvents) => {
-    const { events } = get();
+  addEvents: (newEvents, expired = []) => {
+    const { events, featuredEvent, recentFeaturedIds } = get();
 
     // Deduplicate: Remove existing events with matching IDs
-    const newIds = new Set(newEvents.map((e) => e.id));
-    const filtered = events.filter((e) => !newIds.has(e.id));
+    const replaced = new Set([...newEvents.map((e) => e.id), ...expired]);
+    const filtered = events.filter((e) => !replaced.has(e.id));
 
     // Combine: new events first, then existing (without duplicates)
-    const combined = [...newEvents, ...filtered].slice(0, 100);
+    const combined = [...newEvents, ...filtered].slice(0, MAX_EVENTS);
+    const historicalRotation = fillRotation(get().historicalRotation, combined);
 
     // Update featured to the highest-priority event that is news in this batch. Sources arrive in
     // separate batches, so one without a location must also give way to located events elsewhere.
-    const best = selectFeaturedEvent(unmuted(newOrWorse(newEvents, events)));
+    const best = selectFeaturedEvent(onDisplay(newOrWorse(newEvents, events), historicalRotation));
     const takesOver =
       best !== null &&
       (best.severity ?? 0) >= FEATURED_MIN_SEVERITY &&
-      (best.location !== null || !unmuted(combined).some((e) => e.location));
+      (best.location !== null || !onDisplay(combined, historicalRotation).some((e) => e.location));
+
+    let featured = takesOver ? best : refreshed(featuredEvent, newEvents);
+    if (featured && expired.includes(featured.id)) {
+      // The featured event made way, so its slot goes to the next in line.
+      featured = rotateFeaturedEventFn(
+        onDisplay(combined, historicalRotation),
+        null,
+        recentFeaturedIds
+      );
+    }
 
     set({
       events: combined,
-      featuredEvent: takesOver ? best : refreshed(get().featuredEvent, newEvents),
+      featuredEvent: featured,
+      historicalRotation: markSeen(historicalRotation, featured),
     });
   },
 
-  setFeaturedEvent: (event) => set({ featuredEvent: event }),
+  setFeaturedEvent: (event) =>
+    set((state) => ({
+      featuredEvent: event,
+      historicalRotation: markSeen(state.historicalRotation, event),
+    })),
 
   rotateFeaturedEvent: () => {
-    const { events, featuredEvent, recentFeaturedIds } = get();
+    const { events, featuredEvent, recentFeaturedIds, historicalRotation } = get();
     const recent = featuredEvent
       ? [...recentFeaturedIds.filter((id) => id !== featuredEvent.id), featuredEvent.id].slice(
           1 - FEATURED_ROTATION_SIZE
         )
       : [];
+    const next = rotateFeaturedEventFn(
+      onDisplay(events, historicalRotation),
+      featuredEvent,
+      recent
+    );
     set({
-      featuredEvent: rotateFeaturedEventFn(unmuted(events), featuredEvent, recent),
+      featuredEvent: next,
       recentFeaturedIds: recent,
+      historicalRotation: markSeen(historicalRotation, next),
     });
   },
 
-  setSelectedEvent: (event) => set({ selectedEvent: event }),
+  turnHistorical: () =>
+    set(({ historicalRotation, events, featuredEvent, selectedEvent }) => ({
+      historicalRotation: turnRotation(historicalRotation, events, [
+        featuredEvent?.id,
+        selectedEvent?.id,
+      ]),
+    })),
+
+  setSelectedEvent: (event) =>
+    set((state) => ({
+      selectedEvent: event,
+      historicalRotation: markSeen(state.historicalRotation, event),
+    })),
 
   setBaselines: (baselines) => set({ baselines }),
 

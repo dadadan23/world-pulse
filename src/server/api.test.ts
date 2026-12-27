@@ -189,7 +189,7 @@ describe('Server API', () => {
       expect(matches[0].title).toBe('Updated');
     });
 
-    it('should cap events at 100', async () => {
+    it('should cap events that share a type and have no location', async () => {
       const { app: expressApp, addEvents } = setup();
       const events = Array.from({ length: 120 }, (_, i) => ({
         id: `event-${i}`,
@@ -203,7 +203,7 @@ describe('Server API', () => {
       addEvents(events);
 
       const res = await request(expressApp).get('/api/events');
-      expect(res.body.events.length).toBeLessThanOrEqual(100);
+      expect(res.body.events.length).toBe(10);
     });
   });
 
@@ -346,38 +346,27 @@ describe('Server API', () => {
     });
   });
 
-  describe('Event TTL sweep', () => {
-    it('should remove stale events when sweep runs', () => {
-      vi.useFakeTimers();
-      try {
-        const { addEvents, getEventCache, startSweep, stopSweep: stop } = setup();
-        const staleTimestamp = Date.now() - 2 * 60 * 60 * 1000; // 2 hours ago
-        addEvents([
-          makeEvent({ id: 'stale-1', timestamp: staleTimestamp }),
-          makeEvent({ id: 'fresh-1', timestamp: Date.now() }),
-        ]);
-        expect(getEventCache()).toHaveLength(2);
-
-        startSweep();
-        // Advance past the 60-second sweep interval
-        vi.advanceTimersByTime(61_000);
-        stop();
-
-        const remaining = getEventCache();
-        expect(remaining).toHaveLength(1);
-        expect(remaining[0].id).toBe('fresh-1');
-      } finally {
-        vi.useRealTimers();
-      }
+  describe('Event replacement', () => {
+    it('keeps an old event while nothing replaces it', () => {
+      const { addEvents, getEventCache } = setup();
+      addEvents([makeEvent({ id: 'old-1', timestamp: Date.now() - 48 * 60 * 60 * 1000 })]);
+      addEvents([makeEvent({ id: 'fresh-1', timestamp: Date.now() })]);
+      expect(getEventCache().map((e) => e.id)).toEqual(['fresh-1', 'old-1']);
     });
 
-    it('should keep fresh events in cache', async () => {
-      const { app: expressApp, addEvents } = setup();
-      addEvents([makeEvent({ id: 'fresh-1', timestamp: Date.now() })]);
-
-      const res = await request(expressApp).get('/api/events');
-      expect(res.body.events).toHaveLength(1);
-      expect(res.body.events[0].id).toBe('fresh-1');
+    it('tells clients which events made way', () => {
+      const { io, addEvents } = setup();
+      const emit = vi.spyOn(io, 'emit');
+      const aurora = { type: 'aurora' as const, location: null };
+      addEvents([makeEvent({ id: 'aurora-1', ...aurora })]);
+      addEvents([makeEvent({ id: 'aurora-2', ...aurora })]);
+      expect(emit).toHaveBeenLastCalledWith(
+        'events:new',
+        expect.objectContaining({
+          events: [expect.objectContaining({ id: 'aurora-2' })],
+          expired: ['aurora-1'],
+        })
+      );
     });
   });
 });

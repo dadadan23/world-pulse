@@ -104,10 +104,10 @@ export function useSocket() {
     });
 
     // Handle new events
-    socket.on('events:new', (data: EventsPayload) => {
+    socket.on('events:new', (data: EventsPayload & { expired?: string[] }) => {
       console.warn(`[Socket] Received ${data.events.length} new events`);
       const news = newOrWorse(data.events, useAppStore.getState().events);
-      addEvents(data.events);
+      addEvents(data.events, data.expired);
       useAlertStore.getState().receiveNew(data.events);
 
       const { audioChimeEnabled, severityThreshold, mutedEventTypes } = useSettingsStore.getState();
