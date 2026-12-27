@@ -72,7 +72,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | ID | Requirement | Status |
 |---|---|---|
 | R2.1 | Ask for location once, with a 10 second limit, and carry on silently if refused | Shipped |
-| R2.2 | Start the globe at the viewer's location or general region | **Open.** Wanted (owner, 2026-12-27). Today the globe turns to the featured event |
+| R2.2 | Start the globe at the viewer's location or general region | Shipped. For 15 seconds, then it turns to the featured event. Uses the place from settings, then the device's location, then the time zone (#559) |
 | R2.3 | Pulse a beacon at the viewer's location | Shipped |
 | R2.4 | Let the operator set the location for local weather and headlines | Shipped |
 
@@ -95,8 +95,8 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R4.4 | A callout that connects the featured event to its readout | Shipped, off by default |
 | R4.5 | Aurora shown as polar zones that brighten with severity and reach as far as the Kp index suggests | Shipped (#414) |
 | R4.6 | ISS ground track for the next 90 minutes | **Partial.** A great-circle approximation of about 7 minutes ahead. True passes are #366 |
-| R4.7 | A live event stays until a newer, more relevant live event on the same continent replaces it | **Open.** Decided 2026-12-27. Today an event leaves only when 100 newer ones arrive |
-| R4.8 | Historical events rotate: ones already shown or opened make way for others and can return in a later rotation. Those related to a live event come first where possible | **Open.** Decided 2026-12-27 |
+| R4.7 | A live event stays until a newer, more relevant live event on the same continent replaces it | Shipped, with 12 places on each continent (#559, [ADR-559](../adr/ADR-559.md)) |
+| R4.8 | Historical events rotate: ones already shown or opened make way for others and can return in a later rotation. Those related to a live event come first where possible | Shipped. Six at a time, one changes every 2 minutes (#559) |
 
 ### R5: Panels
 
@@ -154,7 +154,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R10.1 | 60 fps on recommended hardware, 30 fps on the minimum | Unverified on real hardware. Budgets: [SPEC-384](../specs/SPEC-384.md) |
 | R10.2 | Reduce effects automatically when frames are missed, and recover | Shipped |
 | R10.3 | Never remove severity cues to save frames | Shipped |
-| R10.4 | Memory stays bounded over weeks | **Partial.** Events are capped at 100. The unused 60-minute expiry does not match R4.7. No long run has been measured |
+| R10.4 | Memory stays bounded over weeks | **Partial.** Every group of events has a fixed number of places (ADR-559). No long run has been measured |
 
 ### R11: Accessibility
 
@@ -184,7 +184,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | Alert load | Few enough alerts that nobody turns them off | Not measured with live feeds |
 | Quality gate | `npm run validate` and end-to-end tests pass | Checked on every pull request |
 
-The glance, unattended-run and alert-load measures are new in this version and are proposals until the owner agrees to them.
+The owner agreed to the glance, unattended-run and alert-load measures on 2026-12-27.
 
 ## 6. Roadmap
 
@@ -224,4 +224,4 @@ Automated tests and screenshots cover the behaviour above, using a software rend
 - [Technical specification](../../SPEC.md)
 - [Next-phase proposal](../proposals/NEXT-PHASE-EPICS.md), with the reasoning behind epics #347 to #350
 - [Display targets and frame budget](../specs/SPEC-384.md)
-- [Baselines](../adr/ADR-400.md) and [event history](../adr/ADR-534.md)
+- [Baselines](../adr/ADR-400.md), [event history](../adr/ADR-534.md) and [event replacement](../adr/ADR-559.md)

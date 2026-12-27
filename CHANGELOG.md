@@ -29,6 +29,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Space Wx mode (key 8): the Kp index with its storm level, solar wind speed over 24 hours, the
   direction of the magnetic field and the X-ray flare class, from NOAA. Old readings are marked as
   stale. Off by default (#412, #413)
+- The globe starts at the viewer's location, or in their time zone when that is not available, and
+  turns to the featured event after 15 seconds (#559)
+- Historical sites take turns on the globe, six at a time. Ones that were featured or opened leave
+  first, and ones related to live events come first where possible (#559)
 
 ### Fixed
 
@@ -53,15 +57,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- A live event stays until a more relevant one needs its place on the same continent, instead of
+  leaving when 100 newer events have arrived. Markers and the featured event favour recent events
+  over strong old ones (#559)
 - The aurora zone's edge follows the Kp index, using NOAA's rule, and is centred on the magnetic pole
   instead of the geographic one (#414)
 - The volcano source is credited to USGS, which it always came from, instead of Volcano Discovery
 - The PRD, specification, README and other documents describe the current product, with an index in
   `docs/README.md` (#555)
-
-### Known limits
-
-- Events leave the server when 100 newer ones arrive, not after 60 minutes as intended
 
 ## [0.3.0] - 2026-12-26
 

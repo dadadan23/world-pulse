@@ -1,6 +1,6 @@
 # World Pulse: Backlog
 
-**Updated:** 2026-12-27, after PR #557
+**Updated:** 2026-12-27, after PR #561
 
 GitHub issues are the source of truth. This page explains the order. What each item is for is in the [PRD](./docs/prd/PRD-world-pulse.md).
 
@@ -12,15 +12,11 @@ GitHub issues are the source of truth. This page explains the order. What each i
 | #550 | Critical event alerts, portrait layout and time fixes |
 | #552 | Scenes, Showtime, hold to preview, featured rotation |
 | #557 | Bug fixes: BC dates (#553), spacing (#554), web version blank on other devices |
+| #560 | Globe starts near the viewer, live events replaced by relevance on each continent, historical sites rotate (#559) |
 
 These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## In progress
-
-Decided by the owner on 2026-12-27, being built, no issue yet:
-
-- Start the globe at the viewer's location or region (PRD R2.2).
-- Replace live events by relevance on each continent, and rotate historical events (PRD R4.7 and R4.8).
 
 - #412 to #414: space weather panel and an aurora zone that follows Kp.
 

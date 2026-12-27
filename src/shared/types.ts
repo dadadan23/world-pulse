@@ -17,6 +17,15 @@ export interface Event {
   data: Record<string, unknown>; // Source-specific data
 }
 
+/** Payload of the `events:new` Socket.io event. */
+export interface EventsUpdate {
+  /** New events, and new versions of known ones. */
+  events: Event[];
+  /** Ids of events that made way for more relevant ones; remove them. */
+  expired: string[];
+  timestamp: number;
+}
+
 /**
  * Source-level metadata for a data collector
  */

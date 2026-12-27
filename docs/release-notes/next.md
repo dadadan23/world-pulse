@@ -12,11 +12,13 @@ World Pulse now tells you what matters, whether it is unusual, and puts on a sho
 
 ## Your display will behave differently
 
-Three things are on by default after this update. Each can be changed or turned off in Settings.
+These things are on by default after this update. The first three can be changed or turned off in Settings.
 
 - **Critical event alerts:** an event of severity 7 or higher dims the panels and holds the globe on it for 45 seconds.
 - **Showtime:** after 30 seconds without input, the display cycles through four scenes. Any input stops it and brings your own modes back.
 - **The Mode Deck shrinks** to a strip of lights after 6 seconds without input.
+- **The globe starts where you are,** or in your time zone if your location is not available, and turns to the featured event after 15 seconds.
+- **Events stay until something more relevant replaces them** on the same continent. Historical sites take turns, a few at a time.
 
 ## New
 
@@ -44,6 +46,7 @@ Three things are on by default after this update. Each can be changed or turned 
 
 - Weather and headlines need API keys, set as `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment that starts the app.
 - The contents of the four scenes may still change.
+- Event Rate and the other counting widgets count the events on display, which on a busy day is fewer than happened.
 - Not yet tested on a Raspberry Pi. macOS and Windows packages are not available.
 
 **Undo:** the app does not downgrade itself. To go back, install the v0.3.0 file by hand; your settings and history are kept. A running v0.3.0 will be offered this version again.
