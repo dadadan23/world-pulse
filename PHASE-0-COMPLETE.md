@@ -1,5 +1,7 @@
 # Phase 0: Foundation - COMPLETE ✅
 
+> **Historical (January 2026).** For the current state see the [documentation index](./docs/README.md).
+
 **Completed:** 2026-01-31  
 **Commit:** `bc6deb3` - feat: initial project scaffold with CI/CD and tooling  
 **Status:** Ready for Phase 1 (Backend Development)

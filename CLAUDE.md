@@ -2,22 +2,24 @@
 
 ## Project Overview
 
-World Pulse is a real-time information radiator that visualizes global events on an interactive 3D globe. It is designed to run 24/7 as an ambient dashboard on dedicated hardware (TV, iPad, monitor). The app streams live data from multiple sources (earthquakes, ISS tracking, aurora, volcanoes, asteroids, planet visibility) and renders them on a Three.js globe with a dark "Oblivion" aesthetic.
+World Pulse is a real-time information radiator that visualizes global events on an interactive 3D globe. It is designed to run 24/7 as an ambient dashboard on dedicated hardware (TV, iPad, monitor). The app streams live data from multiple sources (earthquakes, ISS tracking, aurora, volcanoes, asteroids, planet visibility, weather, headlines) and renders them on a Three.js globe with a dark "Oblivion" aesthetic.
 
-**Current status:** v0.2.0+ — Phase 1 (MVP), Phase 2 (epics #142/#143) and four later epics (#208 headline news ticker; #226/#227/#228/#229 ambient settings, adaptive layout, severity alerting, Electron auto-update) are shipped and closed. **A new "next phase" is planned and open: 4 epics (#347–#350), 19 features and 46 stories — 70 open issues as of 2026-10-18** (see "Next Phase" below).
+**Current status:** v0.3.0 is released (Linux). Baselines, critical alerts, scenes and Showtime are merged and not released. Open work is under epics #347-#350; see `BACKLOG.md`.
 
 ---
 
-## Project Status (as of 2026-12-26)
+## Project Status (as of 2026-12-27)
 
 | Area | Status | Notes |
 |---|---|---|
-| Phase 1, Phase 2, news/tickers, ambient settings, adaptive layout, severity alerting, Electron auto-update | Done | `DESIGN.md`/`PRODUCT.md` are the canonical design references. |
-| Next phase (#347-#350) | In progress | v0.3.0 is out (Linux). Merged since the plan: Mode Deck, sun and terminator, callouts, pulse rings, quality governor, lineage, event history, baselines (PR #545). Critical event alerts are #395-#397 (`src/renderer/alert/`). Hold to preview, feedback, scenes, Showtime and the idle strip are #375, #376, #378-#383 (`src/renderer/modes/`). |
+| Documents | Current | `docs/README.md` is the index and says which files are historical or blank templates. `docs/prd/PRD-world-pulse.md` has the status of every requirement; `SPEC.md` is as built, with known limits. |
+| Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines. Open: sound #377, sweep #360, phosphor #362, ISS passes #366, new data layers #367-#369. |
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
-| `CHANGELOG.md` | Current | Unreleased section covers work since v0.2.0. |
+| `CHANGELOG.md` | Current | Unreleased covers work since v0.3.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
 
-Suggested next: space weather #412-#414 and wildfires #409-#411 (both need architect review). The deck's optional sound (#377) is still open. Check GitHub for the state of each issue. #434 needs the owner's Raspberry Pi 5.
+Suggested next: space weather #412-#414 and wildfires #409-#411 (both need architect review). #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
+
+**Keep documents true:** a change to behaviour, defaults, configuration or API updates the PRD status, `SPEC.md` and the README in the same PR.
 
 ## Next Phase (epics opened 2026-10-17; proposal: `docs/proposals/NEXT-PHASE-EPICS.md`)
 
@@ -34,13 +36,9 @@ Suggested next: space weather #412-#414 and wildfires #409-#411 (both need archi
 
 **macOS dependency (owner decision, 2026-12-26):** any release or feature that involves the macOS app is blocked by Apple Developer signing setup (#533); mark new macOS issues as blocked by it. Releases are Linux only until then. Browser and Electron features come first.
 
-**Suggested sequence** (derived from epic text and titles; story-level blocked-by links were not verified):
-1. Foundation (P1): ~~#384 frame-budget spike~~ (done), #434 on-device Pi 5 baseline (owner), #433 guardrails doc, #431 quality profile, #432 instanced markers, #385 reduced-motion utility, #370 → #371 mode registry/persistence.
-2. In parallel: Deck UX #372 → #373 → #374; lineage #405 → #406; sun #386 → #387; start baseline server job #400–#402 early so history accumulates.
-3. P2 layers: fires #409–#411, space weather #412–#414, gauges #403–#404, callouts/rings #389–#392, alert state machine/drill #395–#397, remaining deck stories.
-4. P3 after spikes: sweep #393–#394, phosphor #398–#399, sound #377, ISS #407/#408, GDACS #415/#369.
+**Remaining order:** see `BACKLOG.md`.
 
-**Open concerns:** stories touching `src/shared/**` or `src/server/**` need architect review (#370, #371, #400, #401, #405, #409, #412 are likely candidates) but no ADR tasks exist; #395–#397 may overlap shipped alerting (#228); several P1 stories sit under P2 epics; no cross-viewport/E2E validation story, no release/CHANGELOG story, and no config/security story for the FIRMS `MAP_KEY` and new external hosts. The prototypes the epics cite (`docs/prototypes/mode-deck.html`, `next-phase-concepts.html`) are not on `main`.
+**Open concerns:** the remaining stories that touch `src/shared/**` or `src/server/**` (#409, #412) need architect review; there is no config or security story for the FIRMS `MAP_KEY` and the new external hosts.
 
 ## Active Branches
 
@@ -73,7 +71,7 @@ This is enforced in `.agentx/workflows/story.toml`, `bug.toml`, and `docs.toml` 
 
 ## Critical Path
 
-The original critical path (CI green → Globe GeoJSON → Oblivion design system → Degraded UX → Release readiness) is complete. The active path for the next phase is: quality profile/instancing (#431/#432) alongside mode registry (#370/#371) → Mode Deck UI and mode-producing features. Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
+The foundation of the next phase (quality profile, instancing, mode registry, Mode Deck, alerts, baselines) is complete. What remains is the new data layers. Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
 
 ## Issue Lifecycle (REQUIRED — automated via `.github/workflows/pr-issue-link.yml`)
 
@@ -131,7 +129,7 @@ AgentX content from `.github/` and `.agentx/` is exposed to Claude Code under `.
 - **Commands:** `/ax-prd`, `/ax-architecture`, `/ax-ux-design`, `/ax-test-gen`, `/ax-refactor`, `/ax-bug-triage`, `/ax-code-review`, `/ax-security-review`, `/ax-devops`, `/ax-ai-agent`, `/ax-evaluation`.
 - **Rules** (`.claude/rules/`): path-scoped guidance for TypeScript, React, server API, workflows/YAML, UX and (not used by this stack) C#, Blazor, Python, SQL, Terraform, Bicep, AI.
 - **AgentX CLI on Linux/macOS/cloud:** use `./.agentx/agentx.sh` (the `.ps1` forms in `AGENTS.md` are the Windows equivalents). Hook phases: `start`, `complete`, `failed`.
-- If `AGENTS.md`/agent files disagree with this file, this file wins (e.g. coverage target >70%).
+- If `AGENTS.md`/agent files disagree with this file, this file wins (e.g. the coverage threshold).
 
 ## Agent Coordination
 
@@ -214,7 +212,7 @@ world-pulse/
 ### Key Architectural Patterns
 
 - **Plugin-based data collection:** All data sources extend `BaseCollector` (in `src/server/collectors/base.ts`). Each collector implements `fetch()` and `validate()`, runs on a polling interval, and auto-disables after 5 consecutive errors.
-- **Event streaming:** Backend emits events via Socket.io (`events:initial` on connect, `events:new` for live updates). Max 100 events cached.
+- **Event streaming:** Backend emits events via Socket.io (`events:initial` on connect, `events:new` for live updates). Max 100 events cached. The 60-minute expiry (`startSweep`) exists but is not started.
 - **State management:** Zustand store (`useAppStore`) — not Redux. Flat state with actions for connection status, events, featured/selected event, and initialization.
 - **Path aliases:** `@/` → `src/`, `@shared/` → `src/shared/`, `@renderer/` → `src/renderer/`, `@server/` → `src/server/` (configured in tsconfig.json and vitest.config.ts).
 
@@ -222,13 +220,13 @@ world-pulse/
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, Three.js, react-three-fiber, react-three-drei |
-| Styling | Tailwind CSS 3 + custom "Oblivion" CSS (dark navy/cyan/amber) |
+| Frontend | React 19, Three.js, react-three-fiber, react-three-drei |
+| Styling | Tailwind CSS 4 + custom "Oblivion" CSS (dark navy/cyan/amber) |
 | State | Zustand |
-| Backend | Express 4, Socket.io |
+| Backend | Express 5, Socket.io |
 | Database | SQLite (Node's built-in `node:sqlite`; see `docs/adr/ADR-534.md`) |
-| Language | TypeScript 5 (strict mode) |
-| Build | Vite 6 (frontend), esbuild (backend bundle), electron-vite (desktop main/preload) |
+| Language | TypeScript 6 (strict mode) |
+| Build | Vite 8 (frontend), esbuild (backend bundle), electron-vite (desktop main/preload) |
 | Desktop | Electron |
 | Testing | Vitest (unit/integration), Playwright (E2E) |
 | Linting | ESLint + Prettier |
@@ -272,7 +270,7 @@ Pre-commit hook runs `lint-staged` which auto-fixes ESLint and Prettier on stage
 - **Environment:** `jsdom` for `src/renderer/**` tests, `node` for `src/server/**` tests (auto-selected via `environmentMatchGlobs`).
 - **Setup file:** `src/test/setup.ts` (imports testing-library utilities).
 - **Test file pattern:** `src/**/*.test.{ts,tsx}` — co-locate tests next to source files.
-- **Coverage:** V8 provider, target >70%.
+- **Coverage:** V8 provider, the coverage run fails below 80%.
 - **Component testing:** `@testing-library/react` + `@testing-library/user-event`.
 - **API testing:** `supertest` for Express endpoint tests.
 - **E2E:** Playwright (`npm run test:e2e`).
@@ -292,7 +290,7 @@ The GitHub Actions CI (`.github/workflows/ci.yml`) runs on pushes/PRs to `main` 
 3. **Test** — Vitest with coverage, uploaded to Codecov
 4. **Build** — Full production build (depends on all above passing)
 
-Additional workflows: `security.yml` (npm audit, Snyk, CodeQL — weekly + on push), `release.yml` (Electron builds on version tags).
+Additional workflows: `security.yml` (npm audit, CodeQL — weekly, on push and on PRs), `release.yml` (Electron builds on version tags).
 
 ## Adding a New Data Collector
 
@@ -310,15 +308,14 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 
 | Variable | Required | Description |
 |---|---|---|
-| `OPENWEATHER_API_KEY` | Yes | OpenWeather API key |
-| `NEWSAPI_KEY` | Yes | NewsAPI key |
-| `SPOTIFY_CLIENT_ID` | No | Spotify integration |
-| `SPOTIFY_CLIENT_SECRET` | No | Spotify integration |
+| `OPENWEATHER_API_KEY` | For weather | Without it the source is skipped |
+| `NEWSAPI_KEY` | For headlines | Without it the source is skipped |
+| `NASA_API_KEY` | No | Asteroids; defaults to the rate-limited `DEMO_KEY` |
+| `VITE_SERVER_URL` | No | Server address, fixed at build time (default: `http://localhost:3000`) |
 | `NODE_ENV` | — | `development` / `production` |
 | `PORT` | — | Backend port (default: 3000) |
 | `DB_PATH` | — | Event history file (default: `./data/world-pulse.db`; the installed desktop app and Docker set their own) |
 | `BASELINE_WINDOW_DAYS` | — | Days of history behind "normal" (default: 30, from 21 to 89) |
-| `LOG_LEVEL` | — | Logging level (default: `info`) |
 
 **Never commit secrets.** The `.env.local` file is gitignored.
 
@@ -329,6 +326,8 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | GET | `/health` | Health check (`{ status, timestamp, history, ... }`; `history` is `ok` or `unavailable`) |
 | GET | `/api/status` | Server readiness, active collectors, event count |
 | GET | `/api/events` | Retrieve cached events |
+| GET | `/api/weather` | Weather for `lat`, `lon`; 10 requests per minute per IP |
+| POST, DELETE | `/api/settings/location` | Set or clear the "near you" location |
 
 ### WebSocket Events (Socket.io)
 

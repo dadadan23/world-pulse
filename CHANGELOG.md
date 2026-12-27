@@ -46,6 +46,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - The volcano source is credited to USGS, which it always came from, instead of Volcano Discovery
+- The PRD, specification, README and other documents describe the current product, with an index in
+  `docs/README.md` (#555)
+
+### Known limits
+
+- The web build and Docker image show the display only in a browser on the same machine
+- Events leave the server when 100 newer ones arrive, not after 60 minutes as intended
 
 ## [0.3.0] - 2026-12-26
 

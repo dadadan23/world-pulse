@@ -1,208 +1,219 @@
-# PRD -- World Pulse
+# PRD: World Pulse
 
-**Version**: 2.0 (Vision Realignment)
-**Date**: 2026-04-25
-**Status**: Active
+**Version:** 3.0 (as shipped, plus the open phase)
+**Date:** 2026-12-27
+**Status:** Active
+**Replaces:** 2.0 "Vision Realignment" (2026-04-25), which is in the git history of this file
 
----
-
-## 1. Vision Statement
-
-World Pulse is a cinematic, always-on ambient display for a large screen. A photorealistic 3D globe fills the entire viewport. Real-world events -- earthquakes, ISS passes, aurora, volcanic activity, near-Earth asteroids -- surface as glowing animated markers on the globe. Translucent HUD panels overlay the globe with live data feeds and status indicators. The globe auto-centers on the user's physical location on first load.
-
-The aesthetic benchmark: **Oblivion (2013 film, GMUNK motion graphics)** + **NASA Blue Marble / Eyes on the Solar System** + **Star Trek LCARS** accents. Not a data dashboard. Not a news feed. A mission control display for planet Earth.
+Requirement status comes from reading the code on `main` after PR #552. "Shipped" means the behaviour is in the code. It does not mean it was tested on a real display; see [section 8](#8-what-has-not-been-verified).
 
 ---
 
-## 2. Core Problem
+## 1. Vision
 
-The current prototype lays out Globe, SkyMap, and EventPanel as equal-weight side-by-side columns. The globe is just another panel. The result looks like a generic monitoring dashboard, not a cinematic Earth visualization. It does not feel like a NASA visualization or a sci-fi HUD.
+World Pulse is a cinematic, always-on display of what is happening on Earth right now. A 3D globe fills the screen. Earthquakes, volcanoes, aurora, the ISS and other events appear on it as they happen, with translucent panels around it. Someone who glances at it from across the room should know within seconds what matters, whether it is unusual, and whether the data can be trusted.
 
-The user wants to put this on a large display (TV, monitor) and have it be visually compelling at a glance, with no interaction required.
+The visual benchmark is the interface design of the film *Oblivion*, with NASA's Earth visualizations. The design rules are in [`DESIGN.md`](../../DESIGN.md), and the product voice is in [`PRODUCT.md`](../../PRODUCT.md).
 
----
+## 2. Users and constituents
 
-## 3. Users
+| Who | What they need | How the product answers |
+|---|---|---|
+| **The Observer** (primary): leaves it running on a TV, monitor or tablet and glances at it | Readable from 2 to 3 metres, calm, no interaction required | Featured event, callouts, Showtime, critical alerts that end by themselves |
+| **The operator**: installs it and keeps it running | Few keys to manage, unattended updates, survives failures | Works without API keys, silent updates, degraded states, quality governor |
+| **People sensitive to motion or colour** | No forced motion, no colour-only meaning | Reduced-motion mode; severity always has a number or word |
+| **Contributors** | Add a source or mode without touching the core | Collector manifests, mode registry, [authoring guide](../extensions/AUTHORING_GUIDE.md) |
+| **Data providers** | Fair use | Fixed polling intervals, backoff, attribution in the source list |
 
-**Primary persona: "The Observer"** -- A person who leaves this running on a dedicated display 24/7 (a TV, large monitor, iPad). They glance at it, not interact with it. They want to feel the pulse of the planet. They are technically capable but this is ambient, not a tool they operate.
+**Context of use:** 1080p to 4K, landscape or portrait, always on, usually with no keyboard or mouse. Phones are out of scope.
 
-**Context of use**: Large screen (1080p-4K), dark room or ambient lighting, 2-10 feet viewing distance, no mouse/keyboard interaction expected. Always-on, auto-updating.
+## 3. Goals and non-goals
 
----
+### Goals
 
-## 4. Goals & Non-Goals
+1. The globe is the interface. Everything else is laid over it.
+2. One event at a time has the viewer's attention.
+3. The display says whether today is normal.
+4. Every source shows whether it is live, stale or missing.
+5. It runs unattended for weeks and slows down gracefully on weak hardware.
 
-### Goals (this PRD / Phase 2)
-- Globe fills 100% of viewport -- it IS the UI, not a panel within it
-- All data panels are translucent HUD overlays positioned on top of the globe
-- Globe auto-orients to the user's geolocation on first load
-- A "home" beacon marker pulses at the user's location
-- Globe uses high-fidelity NASA satellite imagery (Blue Marble) not a canvas-drawn texture
-- Atmosphere glow and star field create a sense of floating in space
-- ISS orbital path renders as a live animated arc on the globe surface
-- Aurora events render as glowing polar zone overlays, not just point markers
-- SkyMap moves to a secondary toggled overlay mode, not a permanent column
-- The overall experience passes the "60-second wow test": someone unfamiliar sits in front of it for 60 seconds and says it looks like NASA or a sci-fi movie
+### Non-goals
 
-### Non-Goals (explicit)
-- NOT a user-interactive tool (no search, no filter, no settings UI)
-- NOT mobile-optimized (desktop/Electron first)
-- NOT a data analytics platform (no charts, no time-series graphs)
-- NOT a news reader (events are geospatial markers, not article summaries)
-- No user accounts, auth, or persistence beyond the 100-event server cache
-- SkyMap is NOT removed -- it moves to secondary mode, NOT deleted
+- User accounts, sign-in or multi-user state
+- Mobile phones
+- An analytics tool. Baselines answer "is this normal?" and stop there
+- A news reader. Headlines scroll in the ticker; articles are not shown
+- Emergency alerting. Alerts are for awareness and depend on third-party feeds that can be late or down
 
----
+### Changed since version 2.0
 
-## 5. Requirements
+| Version 2.0 said | Now | Why |
+|---|---|---|
+| No settings UI | There is a settings panel | Epic #226: a shared display needs mutes, location and speed |
+| No persistence beyond 100 events | 90 days of slim history on the server | #534: baselines need it |
+| No charts or time series | Small baseline gauges with a 30-day trace | Epic #349: a count means nothing without "normal" |
+| No interaction | Still not required, but there are modes, scenes and hotkeys | Epic #347 |
 
-### R1 -- Globe-Dominant Layout
-- **R1.1**: The Three.js canvas renders at exactly `100vw x 100vh` with `position: fixed`.
-- **R1.2**: All UI panels are `position: absolute` or `position: fixed` overlays on top of the canvas.
-- **R1.3**: The globe canvas is never occluded by more than 30% of screen area by overlay panels in default state.
-- **R1.4**: On a 1920x1080 display, the globe diameter is >=900px at the initial camera distance.
+## 4. Requirements
 
-### R2 -- User Geolocation
-- **R2.1**: On first render, the app calls `navigator.geolocation.getCurrentPosition()` with a 10-second timeout.
-- **R2.2**: If geolocation succeeds, the globe camera animates (over 2000ms) to center on the user's lat/lon.
-- **R2.3**: If geolocation is denied or times out, the globe centers on `lat:30, lon:-40` (mid-Atlantic, neutral default) with no error shown to the user.
-- **R2.4**: A pulsing cyan "home" beacon marker is placed at the user's location (or omitted if geolocation denied).
-- **R2.5**: User lat/lon is stored in Zustand and passed as `observerLat`/`observerLon` to SkyMap.
-- **R2.6**: Geolocation is requested once per session; the result is cached in the store.
+Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built, but the target was never measured).
 
-### R3 -- Globe Visual Fidelity
-- **R3.1**: Earth surface texture is a high-resolution satellite image (>=2048x1024px Blue Marble or equivalent), NOT a canvas-drawn procedural texture.
-- **R3.2**: The atmosphere glow layer has opacity >=0.12 (currently 0.03 -- invisible).
-- **R3.3**: A star field with >=800 stars surrounds the globe.
-- **R3.4**: The globe has a visible specular highlight on the sun-facing side.
+### R1: Globe-first layout
 
-### R4 -- ISS Orbital Visualization
-- **R4.1**: When an ISS event is in the event list, its current position renders as a station icon marker.
-- **R4.2**: An orbital arc (TubeGeometry or Line) renders the ISS ground track for the next 90 minutes.
-- **R4.3**: The arc animates -- a bright leading point moves along the track in real time.
+| ID | Requirement | Status |
+|---|---|---|
+| R1.1 | The globe canvas fills the viewport and the page never scrolls | Shipped |
+| R1.2 | Panels are fixed overlays above the canvas | Shipped |
+| R1.3 | Panels cover at most 30% of the screen by default | Unverified |
+| R1.4 | Portrait displays get a stacked layout with no widget removed (#227) | Shipped |
 
-### R5 -- Aurora Zone Visualization
-- **R5.1**: Aurora events render as translucent elliptical polar zone overlays (not point markers).
-- **R5.2**: Aurora zones use a gradient from cyan to transparent with opacity proportional to event severity.
+### R2: Location
 
-### R6 -- HUD Overlay Panels
-- **R6.1**: A top-left status HUD shows: connection status, event count, UTC time. Max width 280px. Background `rgba(10,10,15,0.75)`.
-- **R6.2**: A top-right HUD shows collector health badges. Max width 240px.
-- **R6.3**: A bottom full-width ticker strip scrolls the 10 most recent events. Max height 64px.
-- **R6.4**: A right-edge event detail panel slides in when an event marker is clicked, and slides out after 8 seconds or on globe click. Width 320px.
-- **R6.5**: All HUD panels use `backdrop-filter: blur(8px)` for depth.
+| ID | Requirement | Status |
+|---|---|---|
+| R2.1 | Ask for location once, with a 10 second limit, and carry on silently if refused | Shipped |
+| R2.2 | Turn the globe to the viewer's location on first load | **Open.** The globe turns to the featured event instead. Needs a product decision: see OQ-1 |
+| R2.3 | Pulse a beacon at the viewer's location | Shipped |
+| R2.4 | Let the operator set the location for local weather and headlines | Shipped |
 
-### R7 -- SkyMap Secondary Mode
-- **R7.1**: SkyMap is removed from the default Dashboard grid layout.
-- **R7.2**: A toggle button (top-right HUD area) opens SkyMap as a full-overlay modal at 80vw x 80vh, centered.
-- **R7.3**: SkyMap modal closes on Escape key or click-outside.
+### R3: Globe fidelity
 
-### R8 -- Aesthetic Compliance
-- **R8.1**: All UI text uses JetBrains Mono (already in design system).
-- **R8.2**: Color palette is strictly the existing Oblivion system: `--ob-accent-cyan: #00d4ff`, `--ob-accent-amber: #ff8c42`, `--ob-bg-primary: #0a0a0f`.
-- **R8.3**: No purple gradients, green terminal text, or glassmorphism that diverges from the Oblivion palette.
-- **R8.4**: New event markers animate in with a 300ms expand+fade. Markers do not snap into existence.
+| ID | Requirement | Status |
+|---|---|---|
+| R3.1 | Satellite-image earth surface | **Open.** The surface is drawn from Natural Earth outlines in the Oblivion style. See OQ-2 |
+| R3.2 | Visible atmosphere glow and a star field of at least 800 stars | Shipped |
+| R3.3 | Day and night follow the real position of the sun (#357) | Shipped |
+| R3.4 | City lights on the night side | Shipped as city points; no night texture (its source and licence were never chosen) |
 
-### R9 -- Performance (ambient display)
-- **R9.1**: Globe renders at >=30fps on a modern laptop (M1 or equivalent) with <=20 active markers.
-- **R9.2**: Memory does not grow unboundedly -- event list is capped at 100 items (already spec'd).
-- **R9.3**: The app does not show a loading spinner after initial boot; it degrades gracefully to "awaiting events."
+### R4: Events on the globe
 
----
+| ID | Requirement | Status |
+|---|---|---|
+| R4.1 | Up to 50 markers, coloured by severity, appearing over 300 ms | Shipped |
+| R4.2 | Pulse rings: one from severity 5, two from 7, three from 9; at most 8 moving at once | Shipped |
+| R4.3 | A featured event that the globe turns to, changing every 60 seconds among the top five | Shipped |
+| R4.4 | A callout that connects the featured event to its readout | Shipped, off by default |
+| R4.5 | Aurora shown as polar zones that brighten with severity | Shipped |
+| R4.6 | ISS ground track for the next 90 minutes | **Partial.** A great-circle approximation of about 7 minutes ahead. True passes are #366 |
 
-## 6. Success Metrics
+### R5: Panels
 
-| Metric | Target | How to Verify |
-|--------|--------|---------------|
-| Globe fill | Globe canvas >= 100vw x 100vh | CSS inspection |
-| Geolocation | Camera centers within 2000ms of permission grant | Manual test |
-| Atmosphere visible | Atmosphere opacity >= 0.12 | Code review / visual |
-| ISS track visible | Arc renders when ISS event present | Manual test |
-| Aurora zones visible | Polar zone renders for aurora events | Manual test |
-| Frame rate | >=30fps on M1 MacBook with 20 markers | Chrome DevTools |
-| 60-second wow test | Person unfamiliar with the project says "that looks like NASA" | User observation |
-| CI | `npm run validate` passes | CI |
+| ID | Requirement | Status |
+|---|---|---|
+| R5.1 | Status panel: connection, UTC time, event count, location | Shipped |
+| R5.2 | Source list with state and age of the last update; full directory on request | Shipped |
+| R5.3 | Ticker of up to 10 items: headlines when available, otherwise the most severe events | Shipped |
+| R5.4 | Event details open on click and close after 8 seconds | Shipped |
+| R5.5 | Sky Map in a dialog, not in the main layout | Shipped |
+| R5.6 | Past Echoes: historical events near the selected one | Shipped |
 
----
+### R6: Modes, scenes and Showtime (epic #347)
 
-## 7. Implementation Stories (Phase 2)
+| ID | Requirement | Status |
+|---|---|---|
+| R6.1 | Seven modes, toggled by touch, mouse, number key or TV remote; choices persist | Shipped |
+| R6.2 | Hold a mode to preview it; release to revert | Shipped |
+| R6.3 | Four scenes that each switch a set of modes | Shipped with placeholder contents. See OQ-3 |
+| R6.4 | Showtime cycles the scenes when nobody is there and restores the viewer's modes on any input | Shipped, on by default after 30 seconds |
+| R6.5 | The deck shrinks when idle | Shipped, after 6 seconds |
+| R6.6 | Optional sound when a mode changes (#377) | Open |
 
-### Story A -- Globe-Dominant Layout Refactor
-Remove the column grid from `Dashboard.tsx`. Render the Globe canvas at `100vw x 100vh`. Convert all other UI elements to absolute-positioned overlay components. Remove SkyMap from the default layout (move to modal).
+### R7: Critical event alerts (#361)
 
-**AC**:
-- Dashboard has no CSS grid columns; Globe is the only root-level element
-- Header, Ticker, EventPanel are overlay components with `position: fixed` or `position: absolute`
-- SkyMap is not rendered on page load; only renders when toggle is activated
+| ID | Requirement | Status |
+|---|---|---|
+| R7.1 | An event at or above a threshold dims the panels and turns the globe to it | Shipped, on by default from severity 7 |
+| R7.2 | Every alert is bounded, shows its countdown and can be dismissed | Shipped, 45 seconds by default |
+| R7.3 | The same event does not alert twice unless it gets clearly worse; old news does not alert | Shipped |
+| R7.4 | Operators can change the threshold and hold time, turn alerts off, and run a drill marked as not real | Shipped |
+| R7.5 | Optional audio chime | Shipped, off by default |
 
-### Story B -- Geolocation Store + Globe Centering
-Add `userLat`, `userLon`, `geolocationStatus` to Zustand store. On app boot, call `navigator.geolocation.getCurrentPosition()`. Animate Globe camera to user location. Place home beacon marker.
+### R8: Context and trust (epic #349)
 
-**AC**:
-- `useAppStore` has `userLat: number | null`, `userLon: number | null`, `geolocationStatus: 'pending' | 'granted' | 'denied'`
-- Globe camera animates to user location within 2000ms of permission grant
-- A pulsing cyan marker at radius `GLOBE_RADIUS * 1.012` renders at user position when `geolocationStatus === 'granted'`
-- If denied, `lat:30, lon:-40` is used silently
+| ID | Requirement | Status |
+|---|---|---|
+| R8.1 | Compare the last 24 hours with the median day for earthquakes, Kp index and volcano alerts | Shipped, off by default |
+| R8.2 | Never show "normal" before there is enough history; show progress instead | Shipped: 7 days, or 14 for volcanoes |
+| R8.3 | Show an outage as unknown, never as a quiet day | Shipped |
+| R8.4 | Predict ISS passes over the viewer (#366) | Open; spike first |
 
-### Story C -- Globe Texture Upgrade (Blue Marble)
-Replace the procedural canvas texture in `earthTexture.ts` with a NASA Blue Marble satellite image. Increase atmosphere opacity. Add a night-side city lights layer.
+### R9: New data (epic #350)
 
-**AC**:
-- `earthTexture.ts` loads a 2K+ satellite image URL (NASA CDN or bundled asset)
-- Atmosphere sphere opacity >= 0.12
-- Specular highlight visible on sun-facing side (MeshPhongMaterial or MeshStandardMaterial with metalness)
+| ID | Requirement | Status |
+|---|---|---|
+| R9.1 | Space weather: Kp, solar wind, flares (#368) | Open |
+| R9.2 | Wildfires from NASA FIRMS (#367) | Open; needs a free key |
+| R9.3 | Disaster alerts from GDACS or EONET (#369) | Open; spike first |
 
-### Story D -- ISS Orbital Arc
-When an ISS event exists in the store, compute the next-90-minute ground track from current TLE/position data and render it as a `TubeGeometry` arc on the globe surface.
+### R10: Performance
 
-**AC**:
-- ISS position marker renders as a distinct icon (not a generic sphere)
-- Orbital arc renders as a cyan `TubeGeometry` line, 90 minutes forward
-- A bright leading point animates along the arc in real time (useFrame)
+| ID | Requirement | Status |
+|---|---|---|
+| R10.1 | 60 fps on recommended hardware, 30 fps on the minimum | Unverified on real hardware. Budgets: [SPEC-384](../specs/SPEC-384.md) |
+| R10.2 | Reduce effects automatically when frames are missed, and recover | Shipped |
+| R10.3 | Never remove severity cues to save frames | Shipped |
+| R10.4 | Memory stays bounded over weeks | **Partial.** Events are capped at 100, but the 60-minute expiry is written and not switched on. No long run has been measured |
 
-### Story E -- Aurora Polar Zones
-Replace point-marker rendering for aurora events with translucent elliptical disc overlays over the north/south poles.
+### R11: Accessibility
 
-**AC**:
-- Aurora events with `location.lat > 60` render as a cyan elliptical disc at the north pole
-- Disc opacity scales with `event.severity` (0-1 mapped to 0.05-0.3)
-- Aurora events with `location.lat < -60` render a south pole disc
+| ID | Requirement | Status |
+|---|---|---|
+| R11.1 | With reduced motion, nothing pulses, spins or sweeps, and the globe is drawn only when something changes | Shipped |
+| R11.2 | Severity always has a number, word or shape as well as a colour | Shipped |
+| R11.3 | Controls work from a keyboard | Shipped for the deck and dialogs. No full WCAG 2.1 AA audit has been done |
 
-### Story F -- HUD Panel Components
-Create `HudStatusPanel`, `HudCollectorBadges` fixed-position overlay components. Convert `Ticker` to fixed-bottom. Remove `Header` from flow layout.
+### R12: Installation and updates
 
-**AC**:
-- `HudStatusPanel` renders top-left, `position: fixed`, shows status + time + event count
-- `HudCollectorBadges` renders top-right, `position: fixed`
-- `Ticker` renders `position: fixed; bottom: 0`
-- No layout elements (divs, grids) wrap the Globe canvas at the Dashboard level
+| ID | Requirement | Status |
+|---|---|---|
+| R12.1 | Linux AppImage and `.deb` that update without asking | Shipped in v0.3.0. No real update between two published versions has happened yet |
+| R12.2 | macOS and Windows packages | Open. macOS is blocked by Apple Developer signing (#533) |
+| R12.3 | Enter API keys inside the installed app | Open; no issue yet. Keys come from environment variables |
+| R12.4 | One web server showing the display on other devices | **Open.** The web build works only in a browser on the same machine. See [README](../../README.md#docker) |
 
-### Story G -- Concept HUD Prototype (HTML)
-Build `docs/prototypes/concept-hud.html` -- a self-contained static HTML file that demonstrates the full-screen globe + Oblivion HUD overlay layout using only HTML/CSS/JS (no build step). Use a CSS animated sphere to simulate the globe.
+## 5. Success measures
 
-**AC**:
-- File opens in any browser with no server
-- Globe fills 100% of viewport
-- HUD panels overlay the globe as described in R6
-- Oblivion color system applied (no green terminal text, no purple gradients)
+| Measure | Target | State |
+|---|---|---|
+| 60-second test | Someone new says it looks like NASA or a film | Not run |
+| Glance test | From 3 metres, a viewer can name the most important event within 5 seconds | Not run |
+| Frame rate | R10.1 on real devices | Blocked: Raspberry Pi (#540), other GPUs (#549) |
+| Unattended run | 7 days without a restart or growing memory | Not run |
+| Alert load | Few enough alerts that nobody turns them off | Not measured with live feeds |
+| Quality gate | `npm run validate` and end-to-end tests pass | Checked on every pull request |
 
----
+The glance, unattended-run and alert-load measures are new in this version and are proposals until the owner agrees to them.
 
-## 8. Open Questions
+## 6. Roadmap
 
-| # | Question | Impact |
-|---|----------|--------|
-| OQ-1 | What NASA Blue Marble texture URL is stable and royalty-free? | Story C texture URL |
-| OQ-2 | Do we bundle the texture asset or load from CDN? CDN needs network; bundle adds ~3MB. | Story C |
-| OQ-3 | ISS TLE data -- are we computing the ground track client-side or does the server collector provide the arc? | Story D architecture |
+| Order | Work | Depends on |
+|---|---|---|
+| Next | Space weather (#412 to #414) and wildfires (#409 to #411) | Architect review; a FIRMS key for wildfires |
+| Then | CI performance probe (#448), deck sound (#377) | Nothing |
+| Later | ISS passes (#366), disaster alerts (#369) | Their spikes (#407, #415) |
+| Blocked | Sweep (#360), phosphor and burn-in drift (#362) | Test on real hardware (#437), then Pi setup (#540) |
+| Blocked | macOS app | Apple Developer signing (#533) |
 
----
+Features proposed in 2026 but not planned: news sentiment map, calendar, music and ocean data. They were in the original specification and have no open issues.
+
+## 7. Open questions for the owner
+
+| # | Question | Recommendation |
+|---|---|---|
+| OQ-1 | Should the globe start at the viewer's location (R2.2), or keep going to the featured event? | Keep the featured event and drop R2.2. The beacon already marks home |
+| OQ-2 | Is a satellite-image earth (R3.1) still wanted? | Drop it. The drawn surface fits the Oblivion style, and a photo needs a source and licence |
+| OQ-3 | What should each scene contain (R6.3)? | Try the current four on the real display, then decide |
+| OQ-4 | Which night-lights texture, under which licence (R3.4)? | Leave the city points unless the night side looks empty on the real display |
+
+Closed: version 2.0 asked where the ISS track is computed. It is approximated in the browser (`src/renderer/components/Globe/issGroundTrack.ts`).
+
+## 8. What has not been verified
+
+Automated tests and screenshots cover the behaviour above, using a software renderer and mostly sample data. These have not been tested: a real GPU, a touch screen, a TV remote, a long unattended run, and the installed app with every live feed.
 
 ## 9. References
 
-- CLAUDE.md -- architecture overview, commands, conventions
-- `src/renderer/index.css` -- Oblivion design system tokens
-- `src/renderer/components/Globe/Globe.tsx` -- current globe implementation
-- `docs/prototypes/` -- prior concept prototypes (concepts A/B are deprecated direction)
-- NASA Blue Marble imagery: https://visibleearth.nasa.gov/images/73909/december-blue-marble-next-generation-w-topography-and-bathymetry
-- Oblivion (2013) GMUNK motion graphics: reference aesthetic benchmark
+- [Technical specification](../../SPEC.md)
+- [Next-phase proposal](../proposals/NEXT-PHASE-EPICS.md), with the reasoning behind epics #347 to #350
+- [Display targets and frame budget](../specs/SPEC-384.md)
+- [Baselines](../adr/ADR-400.md) and [event history](../adr/ADR-534.md)

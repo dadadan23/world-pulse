@@ -2,22 +2,26 @@
 
 > A real-time information radiator visualizing global events on an interactive 3D globe.
 
-**Status:** 🟢 Phase 1 (backend + MVP globe) substantially complete  
-**Version:** 0.3.0
+**Latest release:** [0.3.0](https://github.com/dadadan23/world-pulse/releases/latest) (Linux)  
+**On `main`, not released yet:** baselines, critical alerts, scenes and Showtime. See the [draft notes](./docs/release-notes/next.md)
 
 ---
 
 ## What Is This?
 
-World Pulse is a 24/7 ambient dashboard, designed to run on dedicated hardware (TV, iPad, monitor), that streams live global events from plugin-based collectors and renders them on a dark "Oblivion"-styled 3D globe. It combines:
+World Pulse is a 24/7 ambient display for a TV, tablet or spare monitor. It streams live events and shows them on a dark 3D globe in the style of the film *Oblivion*.
 
-- 🌍 Real-time global events (earthquakes, ISS position, aurora/space weather, near-Earth asteroids, weather, volcanoes, planet visibility)
-- 🛰️ Mission-control side-column telemetry widgets (seismic activity, event rate, type/severity distribution, ISS/aurora/asteroid readouts)
-- 📜 A live scrolling event ticker and degraded/connection-status HUD panels
+- 🌍 **Live events:** earthquakes, US volcanoes, aurora, the ISS, near-Earth asteroids, planets, local weather and headlines
+- 🎯 **One thing at a time:** the globe turns to a featured event every 60 seconds
+- 🚨 **Critical alerts:** a severe event takes over the display for a short, bounded time
+- 📊 **Now versus normal:** today against the median day of the past 30
+- 🎬 **Modes, scenes and Showtime:** change the look with one key, or let it cycle by itself
+- 🛰️ **Honest data:** every source shows whether it is live, stale or missing
+- ♿ **Reduced motion** and severity that never relies on colour alone
 
-All visualized on a 3D globe with supporting dashboards.
+![World Pulse with Callouts and Baselines on](./docs/screenshots/dashboard.png)
 
-![World Pulse dashboard](./docs/screenshots/dashboard.png)
+_Current `main`, shown with sample data._
 
 ---
 
@@ -43,7 +47,7 @@ that starts the app. macOS and Windows packages are not available yet.
 
 **Prerequisites:**
 - Node.js 24 LTS
-- npm or pnpm
+- npm
 - macOS/Windows/Linux
 
 **Setup:**
@@ -72,28 +76,49 @@ npm run dev:electron
 
 ## API Keys
 
-You'll need free API keys for:
+The app runs without any keys. Each key turns on or improves one source:
 
-1. **OpenWeather** - [Get key](https://openweathermap.org/api)
-2. **NewsAPI** - [Get key](https://newsapi.org/)
-3. **NASA** (optional, for the Near-Earth Asteroids collector) - [Get key](https://api.nasa.gov/) — defaults to `DEMO_KEY` (rate-limited) if unset
-4. **Spotify** (optional) - [Get credentials](https://developer.spotify.com/)
+| Key | Source | Without it |
+|---|---|---|
+| [OpenWeather](https://openweathermap.org/api) | Local weather | Source shows KEY MISSING |
+| [NewsAPI](https://newsapi.org/) | Headlines | Source shows KEY MISSING; the ticker shows events instead |
+| [NASA](https://api.nasa.gov/) | Asteroids | Uses `DEMO_KEY`, which has a low daily limit |
 
 Add them to `.env.local`:
 ```env
 OPENWEATHER_API_KEY=your_key_here
 NEWSAPI_KEY=your_key_here
 NASA_API_KEY=your_key_here
-SPOTIFY_CLIENT_ID=your_id_here
-SPOTIFY_CLIENT_SECRET=your_secret_here
 ```
+
+---
+
+## Using the Display
+
+| Key | Action |
+|---|---|
+| `1` to `7` | Toggle Terminator, Cities, Grid, ISS Track, Aurora, Callouts, Baselines |
+| Hold `1` to `7` | Preview the mode; it reverts on release |
+| `Q` `W` `E` `R` | Scenes: Ambient, Analyst, Cinema, Storm |
+| `Space` | Start or stop Showtime |
+| `Esc` | Close a dialog |
+
+Everything on the Mode Deck also works by touch, mouse, or arrow keys and Enter.
+
+These are on by default and can be changed in Settings (the gear icon):
+
+- **Showtime** starts after 30 seconds without input and stops on any input.
+- **Critical alerts** start at severity 7 and last 45 seconds. **Run alert drill** shows what one looks like.
+- **The Mode Deck** shrinks after 6 seconds without input.
+
+Settings also has event mutes, ticker speed, display quality, an audio chime and your location.
 
 ---
 
 ## Event History
 
-The server keeps 90 days of earthquake, aurora and volcano observations in a small SQLite file for
-upcoming "is this normal?" comparisons.
+The server keeps 90 days of earthquake, aurora and volcano observations in a small SQLite file. The
+Baselines mode uses it to show what is normal, once it has 7 days (14 for volcanoes).
 The app works without it: if the file cannot be used, `/health` reports `"history": "unavailable"`.
 
 | Build | Location |
@@ -105,11 +130,17 @@ The app works without it: if the file cannot be used, `/health` reports `"histor
 Set `DB_PATH` to use another location. Keep it on a local disk rather than a network share, and run
 only one server per file.
 
-With Docker, mount a volume or the history is lost when the container is replaced:
+### Docker
+
+Mount a volume or the history is lost when the container is replaced:
 
 ```bash
 docker run -p 3000:3000 -v world-pulse-data:/app/data ghcr.io/dadadan23/world-pulse:latest
 ```
+
+Then open `http://localhost:3000` on the same machine. Opening it from another device shows a blank page
+for now (see [known limits](./SPEC.md#10-known-limits)). The server has no sign-in, so keep it off the
+internet.
 
 A bind-mounted host folder must be writable by the image's `node` user (uid 1000).
 
@@ -120,17 +151,13 @@ A bind-mounted host folder must be writable by the image's `node` user (uid 1000
 ```
 world-pulse/
 ├── src/
-│   ├── renderer/          # React frontend (Vite + Three.js)
-│   │   ├── components/    # Dashboard, Globe, HUD panels, SideColumns, Ticker
-│   │   ├── hooks/         # useSocket, etc.
-│   │   ├── store/         # Zustand state management (useAppStore)
-│   │   └── index.css      # Oblivion design system
-│   ├── server/            # Node.js backend (Express + Socket.io)
-│   │   └── collectors/    # Plugin-based data source collectors
-│   └── shared/            # Shared TypeScript types/constants
-├── docs/                  # ADRs, specs, prototypes, screenshots
-├── .github/                # CI/CD workflows
-└── SPEC.md                 # Technical specification
+│   ├── main/         # Electron: window, server process, updates
+│   ├── renderer/     # React + Three.js display
+│   ├── server/       # Express + Socket.io, collectors, history, baselines
+│   └── shared/       # Types used by every layer
+├── e2e/              # Playwright tests
+├── docs/             # PRD, decisions, specs, release notes
+└── scripts/          # Build, release and performance tools
 ```
 
 ---
@@ -152,31 +179,30 @@ npm run format           # Format with Prettier
 npm run typecheck        # TypeScript type checking
 npm run validate         # Full pre-push check: typecheck + test + lint + build
 npm run build            # Production build (renderer + server)
-npm run build:electron   # Package desktop app
+npm run build:electron   # Package desktop app (Linux is the only published target)
 ```
 
 ---
 
 ## Documentation
 
-- [Technical Specification](./SPEC.md) - Architecture, tech stack, roadmap
-- [Contributing Guide](./CONTRIBUTING.md) - Development workflow
-- [Architecture Overview](./ARCHITECTURE.md) - System design
-- [Release Process & Manual Recovery](./docs/RELEASE.md) - How releases publish, how auto-update works, and how to roll back a broken release
-- [docs/](./docs) - ADRs, specs, and prototypes per feature
+The [documentation index](./docs/README.md) lists everything. Most used:
+
+- [PRD](./docs/prd/PRD-world-pulse.md): what it should do, and what is missing
+- [Technical specification](./SPEC.md): how it works, API, configuration, known limits
+- [Architecture decisions](./ARCHITECTURE.md) and [design](./DESIGN.md)
+- [Contributing](./CONTRIBUTING.md) and [adding a data source](./docs/extensions/AUTHORING_GUIDE.md)
+- [Changelog](./CHANGELOG.md) and [release process](./docs/RELEASE.md)
 
 ---
 
 ## Roadmap
 
-**Phase 1 (MVP):** Globe rendering + earthquakes + weather + basic ticker  
-**Phase 2:** News sentiment heat map  
-**Phase 3:** Personal calendar integration  
-**Phase 4:** Music, astronomy, ocean data  
-**Phase 5:** Production polish + auto-updates  
-**Phase 6:** Web deployment option
+**Next:** space weather and wildfire layers  
+**Later:** ISS passes over your location, disaster alerts  
+**Blocked:** macOS app (Apple signing, #533); Raspberry Pi tuning (hardware, #540)
 
-See [SPEC.md](./SPEC.md) for detailed milestones.
+Details and reasons are in the [PRD](./docs/prd/PRD-world-pulse.md#6-roadmap).
 
 ---
 
@@ -205,7 +231,7 @@ See [Security Policy](./SECURITY.md) for reporting vulnerabilities.
 
 ## License
 
-MIT (or choose your license)
+[MIT](./LICENSE)
 
 ---
 

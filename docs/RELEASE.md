@@ -5,7 +5,8 @@
 Releases are **Linux only** for now. macOS auto-update needs a signed and notarized app, so macOS
 joins once Apple Developer signing is set up (#533).
 
-1. Bump `version` in `package.json` and date its `CHANGELOG.md` section, then merge to `main`.
+1. Bump `version` in `package.json` and date its `CHANGELOG.md` section, then merge to `main`. Check the
+   draft text in [`release-notes/next.md`](./release-notes/next.md) against what was merged.
 2. Rehearse: run the **Release** workflow by hand (Actions > Release > Run workflow). It builds and
    checks the packages and never publishes. Install the uploaded artifact on a real machine.
 3. Push the tag `v<version>` on the merged commit. `.github/workflows/release.yml` then:
@@ -15,6 +16,11 @@ joins once Apple Developer signing is set up (#533).
      versions differ or if a file named in the metadata is missing;
    - publishes a **non-draft** GitHub Release. Non-draft is required: `electron-updater`'s GitHub
      provider only discovers published releases, never drafts.
+4. Put the release notes in the GitHub release, and start a new `release-notes/next.md`.
+
+Instead of pushing the tag by hand, the owner can create it with GitHub's "new release" page: tag
+`v<version>`, target the exact merged commit, and paste the notes. The tag starts the same workflow, which
+adds the files a few minutes later. Every release needs the owner's approval.
 
 A tag with a suffix, such as `v0.4.0-rc.1`, is published as a pre-release, which installed stable
 versions are not offered.

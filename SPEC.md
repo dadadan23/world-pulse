@@ -1,520 +1,217 @@
-# World Pulse - Technical Specification
+# World Pulse: Technical Specification
 
-**Version:** 0.2.0  
-**Created:** 2026-01-31  
-**Status:** Planning
+**Describes:** `main` as of 2026-12-27 (v0.3.0 plus PRs #545, #550 and #552)
+**Status:** As built. The original plan (2026-01-31) is in the git history of this file
 
----
-
-## 1. Project Overview
-
-**World Pulse** is a real-time information radiator that visualizes global events, natural phenomena, and personal context on an interactive 3D globe with supporting data displays.
-
-### Vision
-A command center for life - showing what's happening around the world (weather, earthquakes, news sentiment, astronomical events, cultural moments) alongside personal schedule and recommendations, reducing stress through context and awareness.
-
-### Inspiration
-- Movie aesthetics: Oblivion, The Matrix
-- GitHub global commit visualizer
-- Real-time security attack maps
-
-### Primary Use Case
-Large screen display (TV/iPad/dedicated monitor) running 24/7 as an ambient information dashboard.
+What the product should do, and what is still open, is in the [PRD](./docs/prd/PRD-world-pulse.md). This document says how it works.
 
 ---
 
-## 2. Goals
+## 1. System overview
 
-### Functional Goals
-- **Real-time global visualization** of natural/news/astronomical events
-- **News sentiment heat mapping** by geographic region
-- **Personal context integration** (calendar, weather for user location, recommendations)
-- **Portable deployment** (desktop app primary, web app secondary)
-- **Modular data pipeline** for easy addition of new sources
-
-### Non-Functional Goals
-- **Testable:** Unit tests for business logic, integration tests for data pipelines
-- **Secure:** Dependency scanning, CVE remediation, API key management
-- **Production-ready:** CI/CD pipeline, logging, error handling, graceful degradation
-- **Performant:** Smooth 60fps globe rendering, efficient data updates
-- **Maintainable:** Clean architecture, documented code, conventional commits
-
----
-
-## 3. Architecture
-
-### High-Level Architecture
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Presentation Layer                    │
-│  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐  │
-│  │ 3D Globe    │  │ Ticker Tape  │  │ Side Panels   │  │
-│  │ (Three.js)  │  │              │  │ (Reports)     │  │
-│  └─────────────┘  └──────────────┘  └───────────────┘  │
-└─────────────────────────────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────┐
-│                    Application Layer                     │
-│  ┌──────────────────┐  ┌─────────────────────────────┐  │
-│  │ Event Bus        │  │ State Management            │  │
-│  │ (real-time sync) │  │ (Zustand/Redux)             │  │
-│  └──────────────────┘  └─────────────────────────────┘  │
-└─────────────────────────────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────┐
-│                      Data Layer                          │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌─────────┐ │
-│  │ API      │  │ Cache    │  │ Aggreg.  │  │ Storage │ │
-│  │ Gateway  │  │ (Redis?) │  │          │  │ (SQLite)│ │
-│  └──────────┘  └──────────┘  └──────────┘  └─────────┘ │
-└─────────────────────────────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────┐
-│                  Data Collectors (Plugins)               │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌─────────┐ │
-│  │ Weather  │  │ News API │  │ USGS     │  │ Spotify │ │
-│  │          │  │ GDELT    │  │ Quakes   │  │ Music   │ │
-│  └──────────┘  └──────────┘  └──────────┘  └─────────┘ │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  F[Public feeds] --> C[Collectors]
+  C -->|validated events| M[Event cache<br/>100 newest, in memory]
+  C -->|slim observations| H[(SQLite history<br/>90 days)]
+  H --> B[Baseline job<br/>every 5 min]
+  M -->|Socket.io| R[React + Three.js display]
+  B -->|Socket.io| R
+  R -->|REST: status, weather, location| M
 ```
 
-### Deployment Modes
+One Node.js server polls the feeds and pushes events to any number of displays. The display holds its own settings. The server works without the history file, without API keys, and with any feed down.
 
-**Mode 1: Desktop App (Primary)**
-- Electron wrapper around web frontend
-- Node.js backend runs in-process
-- Single executable, auto-updates
-- Local SQLite for historical data
+### Deployment modes
 
-**Mode 2: Web App (Secondary)**
-- Same frontend code deployed to web server
-- Shared Node.js backend (containerized)
-- Multiple clients can connect
-- Deployed via Docker/Docker Compose
+| Mode | How it runs | State |
+|---|---|---|
+| Desktop (primary) | Electron starts the server as a child process and restarts it up to 3 times after a crash | Released for Linux |
+| Web, single process | Express serves the API, Socket.io and the built display on one port. Also the Docker image | Works in a browser on the same machine only ([section 10](#10-known-limits)) |
+| Development | Vite on 5173, server on 3000 | Works |
 
----
+## 2. Technology
 
-## 4. Technology Stack
+| Layer | Choice |
+|---|---|
+| Runtime | Node.js 24 LTS |
+| Language | TypeScript 6, strict, ES modules |
+| Display | React 19, Three.js with react-three-fiber 9 and drei 10, Zustand 5, Tailwind CSS 4 plus the Oblivion CSS |
+| Server | Express 5, Socket.io 4, axios, helmet |
+| Storage | SQLite through Node's built-in `node:sqlite` ([ADR-534](./docs/adr/ADR-534.md)) |
+| Desktop | Electron 44, electron-builder, electron-updater |
+| Build | Vite 8, electron-vite 6, esbuild |
+| Tests | Vitest 5, Testing Library, Supertest, Playwright |
 
-### Frontend
-- **Framework:** React 18+ (functional components, hooks)
-- **3D Rendering:** Three.js + react-three-fiber
-- **State Management:** Zustand (simpler than Redux, good for real-time)
-- **Styling:** Tailwind CSS (utility-first, easy theming)
-- **Build Tool:** Vite (fast dev server, optimized builds)
+`package.json` has the exact versions. Decisions and their reasons are in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
-**Justification:** React ecosystem is mature, Three.js is industry standard for WebGL, Vite gives us speed.
+## 3. Data sources
 
-### Backend
-- **Runtime:** Node.js 20+ LTS
-- **Framework:** Express (lightweight, well-understood)
-- **WebSocket:** Socket.io (real-time event streaming)
-- **Database:** SQLite (embedded, zero-config, good for desktop)
-- **Cache:** In-memory Map (start simple, can add Redis later)
-- **HTTP Client:** axios with retry logic
+| Source | Provider | Poll | Key | Tier |
+|---|---|---|---|---|
+| Earthquakes, magnitude 2.5 and up, last 24 hours | USGS | 5 min | No | Primary |
+| Volcanoes above their normal alert level (US only) | USGS | 15 min | No | Primary |
+| Local weather | OpenWeather | 15 min | `OPENWEATHER_API_KEY` | Primary |
+| Headlines | NewsAPI | 15 min | `NEWSAPI_KEY` | Primary |
+| Aurora (Kp index) | NOAA SWPC | 5 min | No | Supplementary |
+| ISS position | wheretheiss.at, Open Notify | 10 s | No | Supplementary |
+| Near-Earth asteroids | NASA NeoWs | 30 min | `NASA_API_KEY`, optional | Supplementary |
+| Planets and Moon | Computed on the server | 1 h | No | Supplementary |
+| Historical events (shipwrecks, battles) | Bundled data | 24 h | No | Supplementary |
 
-**Justification:** Node.js for full-stack JS, Express is proven, SQLite eliminates external deps.
+Local weather and headlines find the server's location from its IP address through ipapi.co, unless the operator sets a location. All sources use HTTPS except Open Notify, which offers only HTTP.
 
-### Desktop Wrapper
-- **Electron:** Latest stable (security updates critical)
-- **Auto-updater:** electron-updater
-- **Packaging:** electron-builder
+### Collector rules
 
-### DevOps & Quality
-- **Testing:** Vitest (unit), Playwright (E2E), Supertest (API)
-- **Linting:** ESLint + Prettier
-- **Type Safety:** TypeScript (strict mode)
-- **Git Hooks:** Husky + lint-staged
-- **CI/CD:** GitHub Actions
-- **Security Scanning:** npm audit, Snyk, Dependabot
-- **Conventional Commits:** commitlint
+Every source extends `BaseCollector` and is registered with a manifest in `src/server/index.ts`.
 
----
+- Failed polls back off exponentially, up to 5 minutes. After 5 failures in a row the source is disabled, then tried again after 30 minutes.
+- A source with a missing required key is skipped and shown as KEY MISSING.
+- A source with no successful update within its expected time is shown as stale.
+- If any primary source is unhealthy, the display shows a banner.
+- Events that do not match the `Event` contract are dropped.
 
-## 5. Data Sources
+To add a source, follow the [authoring guide](./docs/extensions/AUTHORING_GUIDE.md).
 
-### Phase 1 (MVP)
+## 4. Event contract
 
-| Source | Provider | Data Type | Update Frequency | API Limits |
-|--------|----------|-----------|------------------|------------|
-| Weather | OpenWeather | Current conditions, forecasts | 10 min | 1000/day free |
-| Earthquakes | USGS | Recent seismic events | 5 min | No limit |
-| News | NewsAPI | Headlines by region | 15 min | 100 req/day free |
-| Astronomy | NASA APOD | Daily image/event | Daily | No limit |
-
-### Phase 2 (Expansion)
-
-| Source | Provider | Data Type | Notes |
-|--------|----------|-----------|-------|
-| News Sentiment | GDELT + local ML | Geo-tagged sentiment | Run sentiment analysis locally |
-| Music | Spotify API | New releases, recommendations | Requires OAuth |
-| Ocean Data | NOAA Buoys | Temperature, wave height | Real-time |
-| ISS Position | Open Notify | Current location | Real-time |
-| Historical Events | Wikipedia API | "On this day" | Daily |
-
-### Data Pipeline Pattern
-
-Each data source is a **plugin module**:
+Defined in `src/shared/types.ts`, which is the only place types are shared across layers.
 
 ```typescript
-interface DataCollector {
-  name: string;
-  interval: number; // ms between fetches
-  fetch(): Promise<Event[]>;
-  validate(data: unknown): data is Event[];
-}
-
 interface Event {
   id: string;
-  timestamp: number;
-  type: string; // 'weather' | 'quake' | 'news' | etc
-  location: { lat: number; lon: number } | null;
-  severity?: number; // 0-10 for visualization scaling
-  data: Record<string, any>;
+  timestamp: number; // Unix ms
+  type: EventType;
+  source: string;
+  location: { lat: number; lon: number; name?: string } | null;
+  severity?: number; // 0 to 10
+  title: string;
+  description?: string;
+  data: Record<string, unknown>;
 }
 ```
 
-**Benefits:**
-- Testable in isolation
-- Easy to add new sources
-- Graceful degradation if one source fails
-- Can mock for development
+**Severity** drives colour, order, rings and alerts: 7 and up is critical, 4 and up is elevated, below 4 is nominal.
 
----
+**Cache:** the server keeps the 100 newest events. A new event with the same id replaces the old one.
 
-## 6. Security
+## 5. API
 
-### Principles
-1. **Never commit secrets** - use environment variables
-2. **Regular dependency updates** - automated PRs via Dependabot
-3. **CVE scanning** - fail CI on high/critical vulnerabilities
-4. **Input validation** - sanitize all external API data
-5. **Rate limiting** - prevent API abuse
-6. **HTTPS only** - for web deployment mode
+### REST
 
-### Implementation
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Process health, memory, collectors, and `history`: `ok` or `unavailable` |
+| GET | `/api/status` | `ready` or `degraded`, and the health of each source |
+| GET | `/api/events` | Cached events |
+| GET | `/api/weather?lat=&lon=&name=` | Weather for a point. Cached for 10 minutes; 10 requests per minute per IP address |
+| POST | `/api/settings/location` | Set the location for local weather and headlines: `{ lat, lon, name?, countryCode? }` |
+| DELETE | `/api/settings/location` | Go back to the detected location |
 
-**Secrets Management:**
-```
-.env.local (gitignored)
-.env.example (template for developers)
-Use dotenv for Node.js
-Electron-store for desktop app config
-```
+The location is kept in server memory. The display sends it again when it reconnects.
 
-**Dependency Security:**
-- `npm audit` in CI (fail on high/critical)
-- Snyk integration for deeper scanning
-- Renovate or Dependabot for automated updates
-- Lock file (`package-lock.json`) committed
+### Socket.io, server to client
 
-**API Key Rotation:**
-- Document key rotation process
-- Support multiple API keys for failover
-- Log (but don't expose) API errors
+| Event | Payload | When |
+|---|---|---|
+| `events:initial` | `{ events, timestamp }` | On connect |
+| `events:new` | `{ events, timestamp }` | After each successful poll |
+| `baselines:update` | `BaselinesPayload` | On connect once computed, then every 5 minutes |
+| `collector:disabled` | `{ name, reason, timestamp }` | When a source is disabled |
 
----
+There is no authentication. The location endpoint can be changed by anyone who can reach the server, so do not expose it to the internet.
 
-## 7. Testing Strategy
+## 6. History and baselines
 
-### Unit Tests (70% coverage target)
-- **What:** Business logic, data transformers, utilities
-- **Tool:** Vitest
-- **Pattern:** Co-located `*.test.ts` files
+- **Stored:** earthquakes, Kp readings and elevated volcanoes, plus which hours were covered, for 90 days. No news text, weather or viewer location.
+- **Baseline:** the last 24 hours against the median of the complete UTC days in the window (30 days by default). Rules: [ADR-400](./docs/adr/ADR-400.md).
+- **Failure:** history never affects live events. A corrupt file is set aside and a new one is started.
 
-```typescript
-// Example
-describe('EventAggregator', () => {
-  it('should merge events from multiple sources', () => {
-    const weather = [/* ... */];
-    const quakes = [/* ... */];
-    const merged = aggregator.merge(weather, quakes);
-    expect(merged).toHaveLength(/* ... */);
-  });
-});
-```
+## 7. Display
 
-### Integration Tests
-- **What:** Data collector modules, API endpoints
-- **Tool:** Vitest + Supertest
-- **Pattern:** Mock external APIs, test real data flow
+The globe fills the viewport and everything else is a fixed overlay. Layers, colours, motion and portrait layout are in [`DESIGN.md`](./DESIGN.md).
 
-### E2E Tests
-- **What:** Critical user flows (app startup, globe interaction, ticker display)
-- **Tool:** Playwright
-- **Pattern:** Runs against packaged Electron app
+### State
 
-### Visual Regression (Future)
-- **Tool:** Percy or Chromatic
-- **What:** Ensure UI doesn't break unintentionally
+| Store | Holds | Persisted |
+|---|---|---|
+| `useAppStore` | Connection, events, featured and selected event, open dialogs | No |
+| `useSettingsStore` | Mutes, speeds, alerts, modes, Showtime, quality, location | In the browser, as `world-pulse-settings` |
+| `useAlertStore` | The current alert and its queue | No |
 
-### Test Commands
-```bash
-npm test              # Run all tests
-npm test:unit         # Unit tests only
-npm test:integration  # Integration tests
-npm test:e2e          # E2E tests
-npm test:coverage     # Generate coverage report
-```
+Persisted values are checked on load, and an unusable one falls back to its default.
 
----
+### Modes, scenes and Showtime
 
-## 8. Development Workflow
+Modes are declared in `src/renderer/modes/registry.ts`, each with its hotkey, default and rendering cost. Scenes are lists of modes in `scenes.ts`. What is on screen is decided in this order: a held preview, then Showtime, then the viewer's choice. Previews and Showtime are never saved.
 
-### Branch Strategy
-- `main` - production-ready code
-- `develop` - integration branch
-- `feature/*` - new features
-- `fix/*` - bug fixes
+### Featured event
 
-### Commit Convention
-Follow [Conventional Commits](https://www.conventionalcommits.org/):
-```
-feat: add earthquake visualization layer
-fix: resolve timezone bug in ticker
-docs: update API documentation
-test: add coverage for news aggregator
-chore: bump dependencies
-```
+Notable events (severity 5 and up, last 30 minutes) come first, by severity. Events with a location are preferred. The slot moves on every 60 seconds among the top five.
 
-### Code Review
-- All changes via PR
-- Required checks: tests pass, lint clean, no high CVEs
-- One approval required (can be self-approved for solo dev, but review own code)
+### Critical alerts
 
-### Local Development Setup
-```bash
-git clone <repo>
-cd world-pulse
-npm install
-cp .env.example .env.local
-# Edit .env.local with API keys
-npm run dev  # Start dev server
-```
+`src/renderer/alert/alertMachine.ts` is a pure state machine: ambient, alert, cooldown (60 seconds). At most 3 alerts wait. An event older than an hour does not alert (6 hours for aurora), and one that already alerted does so again only if its severity rises by at least 1. Events already present when the display connects do not alert.
 
----
+### Rendering quality
 
-## 9. Build & Deployment
+A check at startup picks a display tier, and a governor watches frame times and moves between seven levels, L0 (full) to L6. Rules and budgets are in [SPEC-384](./docs/specs/SPEC-384.md). With reduced motion the globe is drawn only when something changes.
 
-### Development Build
-```bash
-npm run dev        # Frontend (Vite) + Backend (Nodemon)
-npm run dev:electron  # Launch Electron wrapper
-```
+### Extension points
 
-### Production Build
-```bash
-npm run build      # Build optimized frontend
-npm run build:electron  # Package desktop app (macOS/Windows/Linux)
-npm run build:web  # Build for web deployment
-```
+Collectors are fully pluggable. A `VisualizationRegistry` exists for globe layers, but the globe does not use it yet: today a new layer is added in `Globe.tsx` and, if it can be toggled, in the mode registry.
 
-### Desktop App Distribution
-- **macOS:** .dmg (signed with Developer ID for Gatekeeper)
-- **Windows:** .exe installer (code signing recommended)
-- **Linux:** AppImage or .deb
+## 8. Configuration
 
-**Auto-update flow:**
-1. New version built, uploaded to GitHub releases
-2. App checks for updates on launch
-3. Downloads and installs in background
-4. Prompts user to restart
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENWEATHER_API_KEY` | none | Weather. Without it the source is off |
+| `NEWSAPI_KEY` | none | Headlines. Without it the source is off |
+| `NASA_API_KEY` | `DEMO_KEY` | Asteroids. The demo key has a low daily limit |
+| `PORT` | 3000 | Server port |
+| `DB_PATH` | `./data/world-pulse.db` | History file. The installed app and Docker set their own |
+| `BASELINE_WINDOW_DAYS` | 30 | From 21 to 89 |
+| `NODE_ENV` | none | `production` makes the server serve the built display |
+| `VITE_SERVER_URL` | `http://localhost:3000` | Server address, fixed when the display is **built** |
 
-### Web Deployment (Docker)
-```dockerfile
-FROM node:20-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-COPY dist ./dist
-EXPOSE 3000
-CMD ["node", "dist/server/index.js"]
-```
+Development reads `.env.local`, then `.env`.
 
-Deploy to VPS, Fly.io, or Render.com.
+## 9. Quality, security and release
 
----
+- **Every pull request:** lint, formatting, type check, unit tests with coverage (80% threshold), Playwright tests, build, CodeQL, `npm audit` (high and critical block for production dependencies) and a linked issue.
+- **Tests** sit next to the code as `*.test.ts(x)`; end-to-end tests are in `e2e/`.
+- **Security:** helmet headers, input checks on every endpoint, no Node access from the Electron window, secrets only in the environment. See [`SECURITY.md`](./SECURITY.md).
+- **Release:** a version tag builds and publishes the Linux packages. See [`docs/RELEASE.md`](./docs/RELEASE.md).
 
-## 10. Project Structure
+## 10. Known limits
+
+| Limit | Effect | Tracking |
+|---|---|---|
+| The web build does not load from another device over plain HTTP | Blank page: the security headers make the browser ask for the scripts over HTTPS. The build also expects the server at `localhost:3000` | No issue yet |
+| Event expiry is not started | Events leave the cache only when 100 newer ones arrive, so old ones can stay on a quiet day. Expired weather and rate-limit entries stay in memory | No issue yet |
+| BC battle dates are stored as AD | Marathon and Thermopylae show the wrong era | #553 |
+| A CSS reset cancels Tailwind spacing | Some spacing classes have no effect | #554 |
+| ISS track is approximate | A few minutes ahead only; not for prediction | #366 |
+| No key entry in the installed app | Keys must be set in the environment | No issue yet |
+| Frame budgets are assumptions | No real device has been measured | #434, #549 |
+
+## 11. Source layout
 
 ```
-world-pulse/
-├── .github/
-│   └── workflows/
-│       ├── ci.yml              # Run tests, lint, security scan
-│       ├── release.yml         # Build and publish desktop apps
-│       └── deploy-web.yml      # Deploy web version
-├── src/
-│   ├── main/                   # Electron main process
-│   │   ├── main.ts
-│   │   └── preload.ts
-│   ├── renderer/               # Frontend (React)
-│   │   ├── components/
-│   │   │   ├── Globe/
-│   │   │   ├── Ticker/
-│   │   │   └── Panels/
-│   │   ├── hooks/
-│   │   ├── store/              # Zustand state
-│   │   ├── utils/
-│   │   ├── App.tsx
-│   │   └── main.tsx
-│   ├── server/                 # Node.js backend
-│   │   ├── collectors/         # Data source plugins
-│   │   │   ├── weather.ts
-│   │   │   ├── earthquakes.ts
-│   │   │   ├── news.ts
-│   │   │   └── base.ts         # Abstract base class
-│   │   ├── aggregator.ts       # Merge events from collectors
-│   │   ├── api.ts              # Express routes
-│   │   ├── db.ts               # SQLite connection
-│   │   ├── socket.ts           # Socket.io setup
-│   │   └── index.ts            # Server entry
-│   └── shared/                 # Types, constants shared across layers
-│       └── types.ts
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   └── e2e/
-├── public/                     # Static assets
-├── docs/                       # Additional documentation
-├── scripts/                    # Build/deploy scripts
-├── .env.example
-├── .gitignore
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
-├── electron-builder.config.js
-└── README.md
+src/
+├── main/        Electron: window, server process, updates
+├── renderer/    Display
+│   ├── alert/       Critical event alerts
+│   ├── components/  Globe, panels, Mode Deck, dialogs
+│   ├── historical/  Past Echoes scoring and sensitivity rules
+│   ├── modes/       Mode registry, scenes, Showtime
+│   ├── quality/     Display tier, governor
+│   └── store/       Zustand stores
+├── server/      Express, Socket.io
+│   ├── baselines/   Rolling medians
+│   ├── collectors/  One file per source
+│   └── history/     SQLite store
+└── shared/      Types used by every layer
+e2e/             Playwright tests
+scripts/         Build, release and performance tools
 ```
-
----
-
-## 11. Development Phases
-
-### Phase 0: Foundation (Week 1)
-- [x] Project spec complete
-- [ ] Repository setup with CI/CD skeleton
-- [ ] Development environment documented
-- [ ] Basic project structure scaffolded
-- [ ] Linting, formatting, commit hooks configured
-
-### Phase 1: MVP - Globe + Basic Data (Week 2-3)
-- [ ] 3D globe rendering (rotate, zoom, basic interaction)
-- [ ] Earthquake data collector + visualization (pins on globe)
-- [ ] Weather data collector + simple overlay
-- [ ] Basic ticker showing recent events
-- [ ] Electron wrapper running locally
-
-**Success Criteria:** Can launch app, see spinning globe with earthquake pins and basic ticker.
-
-### Phase 2: News & Sentiment (Week 4)
-- [ ] News API integration
-- [ ] Basic sentiment analysis (positive/negative scoring)
-- [ ] Heat map overlay showing news density/sentiment
-- [ ] Side panel with news details on click
-
-**Success Criteria:** Globe shows colored regions based on news sentiment.
-
-### Phase 3: Personal Context (Week 5)
-- [ ] Calendar integration (Google Calendar or iCal)
-- [ ] Personal weather (location-based forecast)
-- [ ] Daily summary panel ("Your day at a glance")
-
-**Success Criteria:** Personal events displayed alongside global data.
-
-### Phase 4: Enrichment (Week 6+)
-- [ ] Music recommendations (Spotify)
-- [ ] Astronomical events (meteor showers, ISS passes)
-- [ ] Historical "on this day" facts
-- [ ] Ocean/marine data
-- [ ] Customizable data source toggles
-
-### Phase 5: Production Polish (Week 7-8)
-- [ ] Auto-update implementation
-- [ ] Performance optimization (lazy loading, data pagination)
-- [ ] Error monitoring (Sentry or similar)
-- [ ] User settings persistence
-- [ ] Theme customization (dark/light, color schemes)
-- [ ] Multi-monitor support
-- [ ] Accessibility audit
-
-### Phase 6: Web Deployment (Week 9)
-- [ ] Dockerize backend
-- [ ] Multi-user support (if needed)
-- [ ] Deploy to production server
-- [ ] Documentation for self-hosting
-
----
-
-## 12. Production Readiness Checklist
-
-Before declaring "production ready":
-
-**Functionality:**
-- [ ] All Phase 1-3 features working
-- [ ] Graceful degradation when data sources fail
-- [ ] User can customize which data sources are active
-- [ ] Settings persist across restarts
-
-**Quality:**
-- [ ] >70% test coverage
-- [ ] No high/critical CVEs
-- [ ] All lint warnings resolved
-- [ ] Performance: 60fps globe rendering, <5s app startup
-- [ ] Runs continuously for 24+ hours without memory leaks
-
-**Documentation:**
-- [ ] README with setup instructions
-- [ ] API documentation (if exposing endpoints)
-- [ ] Troubleshooting guide
-- [ ] Changelog
-
-**Operations:**
-- [ ] Logging to file (rotate daily)
-- [ ] Error reporting (Sentry or similar)
-- [ ] Auto-update working
-- [ ] Uninstaller tested
-
-**Security:**
-- [ ] No secrets in code
-- [ ] HTTPS for all external API calls
-- [ ] Dependencies up to date
-- [ ] Code signing (macOS/Windows)
-
----
-
-## 13. Open Questions / Future Considerations
-
-1. **Multi-language support?** Start English-only, add i18n later if needed.
-2. **Mobile version?** Not in scope initially, but React Native could be explored.
-3. **Customizable layouts?** User-defined grid/panel arrangements?
-4. **Data export?** Allow users to export historical event data?
-5. **Collaboration?** Multi-user mode where teams share a dashboard?
-6. **Voice commands?** "Hey Pulse, show me weather over Europe."
-7. **AR/VR mode?** Globe in VR headset could be wild.
-
----
-
-## 14. References
-
-**Inspiration:**
-- [Oblivion UI Design](https://www.youtube.com/watch?v=...)
-- [GitHub Globe Visualization](https://github.blog/2020-12-21-get-up-to-speed-with-partial-clone-and-shallow-clone/)
-- [Kaspersky Cybermap](https://cybermap.kaspersky.com/)
-
-**Technical:**
-- [Three.js Documentation](https://threejs.org/docs/)
-- [Electron Security Checklist](https://www.electronjs.org/docs/latest/tutorial/security)
-- [USGS Earthquake API](https://earthquake.usgs.gov/fdsnws/event/1/)
-- [OpenWeather API](https://openweathermap.org/api)
-- [GDELT Project](https://www.gdeltproject.org/)
-
----
-
-**End of Specification**
-
-_This document will evolve as we build. Revisit and update as decisions are made._

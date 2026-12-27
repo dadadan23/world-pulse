@@ -8,6 +8,24 @@
 
 > **How to read the numbers.** Every number is labelled with how it was measured. Container numbers come from headless Chromium 141 using **SwiftShader software GL** on a 4-vCPU Intel Xeon 2.1 GHz VM. That makes them good for **relative** comparisons (element A vs B, 1080p vs 4K, 0 vs 50 markers) and for **exact counts** (draw calls, triangles, texture bytes). They are **not** an estimate of fps on any real display. Hardware targets below are **assumptions** until someone runs the on-device procedure.
 
+## Implementation status (2026-12-27)
+
+The measurements in sections 1 and 4 describe the globe **before** this work. They have not been repeated on real hardware.
+
+| Part | State |
+| --- | --- |
+| Display tiers, quality profiles, pixel-ratio cap (#431, #449) | Shipped, in `src/renderer/quality/` |
+| Instanced markers and rings (#432), hidden-label culling (#436) | Shipped |
+| Governor and ladder L0 to L6 (#435) | Shipped. L1 and L2 change nothing yet, because bloom and sweep do not exist |
+| Reduced motion with on-demand drawing (#385) | Shipped |
+| Terminator (#357), callout (#358), pulse rings (#359), alert dim (#361) | Shipped |
+| Sweep (#360), phosphor (#362) | Blocked by criterion 8 (#437) |
+| Fire markers (#367) | Open |
+| On-device rows in section 7.1 (#434) | Deferred until a Raspberry Pi is set up (#540) |
+| CI probe job (#448) | Open |
+
+One difference from section 2: a Showpiece display may use a pixel ratio of up to 2, but never renders more than 3840x2160 (`canvasDpr` in `qualityProfile.ts`).
+
 ---
 
 ## 1. Summary

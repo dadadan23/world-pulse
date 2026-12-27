@@ -2,19 +2,15 @@
 
 ## Supported Versions
 
-We release patches for security vulnerabilities for the following versions:
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.x.x   | :white_check_mark: |
+Only the latest release gets security fixes. Installed apps update to it by themselves.
 
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability, please **DO NOT** open a public issue.
 
-Instead, please email: [your-email@example.com]
+If the repository's [Security tab](https://github.com/dadadan23/world-pulse/security) shows **Report a vulnerability**, use it. Otherwise open an issue that says only that you want to report a vulnerability privately, with no details, and the owner will arrange a private channel.
 
-Include:
+Include in the private report:
 - Description of the vulnerability
 - Steps to reproduce
 - Potential impact
@@ -28,8 +24,8 @@ This project follows these security practices:
 
 1. **Dependency Management**
    - Automated weekly dependency updates via Dependabot
-   - Security scanning with npm audit and Snyk
-   - High/critical CVEs block CI pipeline
+   - Security scanning with npm audit
+   - High and critical vulnerabilities in production dependencies block CI
 
 2. **Secrets Management**
    - API keys in environment variables only
@@ -38,8 +34,7 @@ This project follows these security practices:
 
 3. **Code Security**
    - TypeScript strict mode
-   - ESLint security rules
-   - CodeQL analysis on every push
+   - CodeQL analysis on every pull request and weekly
 
 4. **Supply Chain Security**
    - Lock files committed
@@ -48,11 +43,16 @@ This project follows these security practices:
 
 ## Security Features
 
-- HTTPS-only external API calls
+- HTTPS for external API calls, except the fallback ISS source (Open Notify), which offers only HTTP
 - Input validation on all external data
-- Rate limiting on data collectors
-- Sandboxed Electron environment (if applicable)
+- Backoff on failing data sources, and a rate limit on weather lookups
+- The Electron window has context isolation on and no Node access
+
+## Known Exposure
+
+The server has no sign-in. Anyone who can reach its port can read events and change the location used for
+weather and headlines. Run it on a trusted network, not on the internet.
 
 ## Contact
 
-For questions about security: [your-email@example.com]
+For general security questions, open an issue. Never put vulnerability details in one.
