@@ -1,3 +1,4 @@
+import { relevance } from '@shared/relevance';
 import type { Event } from '@shared/types';
 import { SEVERITY_LEVELS } from '@shared/types';
 
@@ -6,8 +7,8 @@ export const DEFAULT_HIGH_SEVERITY_THRESHOLD = SEVERITY_LEVELS.high;
 
 /**
  * Sort events for ticker display: events at or above `threshold` are pinned
- * ahead of routine events (regardless of relative timestamp), ordered by
- * severity then recency among themselves. Routine events keep pure recency
+ * ahead of routine events until they have faded (about a day at severity 7),
+ * ordered by severity then recency among themselves. Routine events keep pure recency
  * ordering.
  */
 export function sortBySeverityThenRecency<T extends Event>(
@@ -16,9 +17,10 @@ export function sortBySeverityThenRecency<T extends Event>(
 ): T[] {
   const high: T[] = [];
   const routine: T[] = [];
+  const now = Date.now();
 
   for (const event of events) {
-    if ((event.severity ?? 0) >= threshold) {
+    if ((event.severity ?? 0) >= threshold && relevance(event, now) > 0) {
       high.push(event);
     } else {
       routine.push(event);

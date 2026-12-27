@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { newOrWorse, useAppStore } from '../store/useAppStore';
+import { knownEvents, newOrWorse, useAppStore } from '../store/useAppStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { armChimeOnFirstInteraction, playChime, shouldPlayChime } from '../utils/chime';
 import { useAlertStore } from '../alert/useAlertStore';
 import { SERVER_URL } from '../config';
-import type { BaselinesPayload, Event } from '@shared/types';
+import type { BaselinesPayload, Event, EventsUpdate } from '@shared/types';
 
 /** Dormant retry interval after Socket.io exhausts its reconnection attempts */
 const DORMANT_RETRY_MS = 30_000;
@@ -104,9 +104,9 @@ export function useSocket() {
     });
 
     // Handle new events
-    socket.on('events:new', (data: EventsPayload & { expired?: string[] }) => {
+    socket.on('events:new', (data: EventsUpdate) => {
       console.warn(`[Socket] Received ${data.events.length} new events`);
-      const news = newOrWorse(data.events, useAppStore.getState().events);
+      const news = newOrWorse(data.events, knownEvents(useAppStore.getState()));
       addEvents(data.events, data.expired);
       useAlertStore.getState().receiveNew(data.events);
 

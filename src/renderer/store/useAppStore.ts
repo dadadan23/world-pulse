@@ -31,6 +31,8 @@ interface AppState {
 
   // Event data
   events: Event[];
+  /** Events that made way lately, latest first, so that one that returns is not news again. */
+  expiredEvents: Event[];
   featuredEvent: Event | null;
   /** Ids that rotation has moved on from lately, oldest first. */
   recentFeaturedIds: string[];
@@ -92,6 +94,16 @@ export function newOrWorse(incoming: Event[], known: Event[]): Event[] {
   return incoming.filter((e) => (e.severity ?? 0) > (severities.get(e.id) ?? -1));
 }
 
+const MAX_EXPIRED_EVENTS = 100;
+
+/** Everything seen lately, for `newOrWorse`; the current version of an event comes last and wins. */
+export function knownEvents({
+  events,
+  expiredEvents,
+}: Pick<AppState, 'events' | 'expiredEvents'>): Event[] {
+  return [...expiredEvents, ...events];
+}
+
 /** The latest version of the featured event, so that a moving one (the ISS) stays current. */
 function refreshed(featured: Event | null, events: Event[]): Event | null {
   return events.find((e) => e.id === featured?.id) ?? featured;
@@ -102,6 +114,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   connectionStatus: 'connecting',
   serverStatus: null,
   events: [],
+  expiredEvents: [],
   featuredEvent: null,
   recentFeaturedIds: [],
   selectedEvent: null,
@@ -129,7 +142,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     // Auto-select featured event if none set
     const rotation = fillRotation(get().historicalRotation, events);
     const featuredEvent =
-      refreshed(get().featuredEvent, events) ?? selectFeaturedEvent(onDisplay(events, rotation));
+      events.find((e) => e.id === get().featuredEvent?.id) ??
+      selectFeaturedEvent(onDisplay(events, rotation));
     set({ events, featuredEvent, historicalRotation: markSeen(rotation, featuredEvent) });
   },
 
@@ -146,7 +160,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     // Update featured to the highest-priority event that is news in this batch. Sources arrive in
     // separate batches, so one without a location must also give way to located events elsewhere.
-    const best = selectFeaturedEvent(onDisplay(newOrWorse(newEvents, events), historicalRotation));
+    const best = selectFeaturedEvent(
+      onDisplay(newOrWorse(newEvents, knownEvents(get())), historicalRotation)
+    );
     const takesOver =
       best !== null &&
       (best.severity ?? 0) >= FEATURED_MIN_SEVERITY &&
@@ -162,8 +178,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       );
     }
 
+    const goneIds = new Set(expired);
+    const gone = events.filter((e) => goneIds.has(e.id));
+
     set({
       events: combined,
+      expiredEvents: [...gone, ...get().expiredEvents].slice(0, MAX_EXPIRED_EVENTS),
       featuredEvent: featured,
       historicalRotation: markSeen(historicalRotation, featured),
     });

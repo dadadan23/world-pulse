@@ -9,6 +9,7 @@ import fs from 'fs';
 import type {
   BaselinesPayload,
   Event,
+  EventsUpdate,
   CollectorHealth,
   CollectorHealthStatus,
   CollectorManifest,
@@ -315,10 +316,11 @@ export function createApp(options?: {
     io,
     addEvents(events: Event[]) {
       const { added, expired } = eventCache.add(events);
-      if (added.length === 0) return;
+      if (added.length === 0 && expired.length === 0) return;
       // One message, so that clients swap the old events for the new ones in a single step
       try {
-        io.emit('events:new', { events: added, expired, timestamp: Date.now() });
+        const update: EventsUpdate = { events: added, expired, timestamp: Date.now() };
+        io.emit('events:new', update);
       } catch (err) {
         // If emit fails, log and continue
         console.error('Failed to emit events:new', err);

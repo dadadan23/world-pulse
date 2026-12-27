@@ -177,3 +177,38 @@ describe('selectFeaturedEvent and always-recent sources', () => {
     expect(picked?.id).toBe('storm');
   });
 });
+
+describe('old strong events', () => {
+  const HOUR = 60 * 60 * 1000;
+  const place = { lat: 0, lon: 0 };
+
+  it('gives way to a fresher event, however few newer ones their continent has had', () => {
+    const now = Date.now();
+    const old = Array.from({ length: 5 }, (_, i) =>
+      makeEvent({
+        id: `old-${i}`,
+        severity: 7,
+        location: place,
+        timestamp: now - (20 + i) * 24 * HOUR,
+      })
+    );
+    const fresh = makeEvent({
+      id: 'fresh',
+      severity: 5.5,
+      location: place,
+      timestamp: now - HOUR,
+    });
+    expect(selectFeaturedEvent([...old, fresh])?.id).toBe('fresh');
+  });
+
+  it('puts live events before historical sites', () => {
+    const live = makeEvent({
+      id: 'live',
+      severity: 1,
+      location: place,
+      timestamp: Date.now() - 48 * HOUR,
+    });
+    const site = makeEvent({ id: 'site', type: 'historical', severity: 1, location: place });
+    expect(selectFeaturedEvent([site, live])?.id).toBe('live');
+  });
+});

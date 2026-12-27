@@ -1,4 +1,5 @@
 import type { Event, EventType } from '@shared/types';
+import { UNDATED_TYPES, relevance } from '@shared/relevance';
 import { continentOf } from './continents';
 
 /** Live events kept on each continent. */
@@ -8,18 +9,8 @@ export const EVENTS_PER_CONTINENT = 12;
 const CAPACITY_WITHOUT_PLACE: Partial<Record<EventType, number>> = { news: 20 };
 const DEFAULT_CAPACITY_WITHOUT_PLACE = 10;
 
-/** Hours in which an event loses as much relevance as one point of severity is worth. */
-const HOURS_PER_SEVERITY_POINT = 4;
-
 /** Measurements rather than events: each new reading replaces the one before it. */
 const READINGS: ReadonlySet<EventType> = new Set<EventType>(['iss', 'aurora', 'weather']);
-
-/**
- * Sources whose timestamp is not when the event was last true: a volcano alert carries the date
- * it was issued, an asteroid the date it will pass. They are current for as long as the source
- * lists them.
- */
-const ONGOING: ReadonlySet<EventType> = new Set<EventType>(['volcano', 'asteroid']);
 
 /** Kept as they are: planets have fixed ids, and the display rotates historical sites itself. */
 const PERMANENT: ReadonlySet<EventType> = new Set<EventType>(['planet', 'historical']);
@@ -37,10 +28,8 @@ export interface EventUpdate {
   expired: string[];
 }
 
-function relevance({ event, seenAt }: CachedEvent, now: number): number {
-  const lastTrue = ONGOING.has(event.type) ? seenAt : event.timestamp;
-  const ageHours = Math.max(0, now - lastTrue) / 3_600_000;
-  return (event.severity ?? 0) - ageHours / HOURS_PER_SEVERITY_POINT;
+function relevanceOf({ event, seenAt }: CachedEvent, now: number): number {
+  return relevance(event, now, UNDATED_TYPES.has(event.type) ? seenAt : event.timestamp);
 }
 
 /** The events that `event` competes with for room, and how much room they share. */
@@ -88,7 +77,7 @@ export class EventCache {
       // Stable, so on a tie the newest arrival stays. A new reading always wins.
       const ranked = READINGS.has(key as EventType)
         ? members
-        : [...members].sort((a, b) => relevance(b, now) - relevance(a, now));
+        : [...members].sort((a, b) => relevanceOf(b, now) - relevanceOf(a, now));
       for (const { event } of ranked.slice(capacity)) dropped.add(event.id);
     }
 

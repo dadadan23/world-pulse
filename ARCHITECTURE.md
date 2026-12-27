@@ -204,5 +204,6 @@ Newer decisions have their own files:
 |---|---|
 | [ADR-534](./docs/adr/ADR-534.md) | Keep 90 days of event history in SQLite through Node's built-in `node:sqlite` |
 | [ADR-400](./docs/adr/ADR-400.md) | Define "normal" as the rolling median of daily values |
+| [ADR-559](./docs/adr/ADR-559.md) | Replace live events by relevance on each continent, and rotate historical ones |
 
 Performance targets and the quality ladder are in [SPEC-384](./docs/specs/SPEC-384.md).

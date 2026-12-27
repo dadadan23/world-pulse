@@ -85,7 +85,7 @@ describe('useAppStore', () => {
     it('should not override existing featured event', () => {
       const featured = mockEvent('featured');
       useAppStore.setState({ featuredEvent: featured });
-      useAppStore.getState().setEvents([mockEvent('1')]);
+      useAppStore.getState().setEvents([mockEvent('1', { severity: 4 }), featured]);
       expect(useAppStore.getState().featuredEvent?.id).toBe('featured');
     });
 
@@ -331,13 +331,34 @@ describe('ongoing alerts', () => {
 
 describe('events that made way', () => {
   beforeEach(() => {
-    useAppStore.setState({ events: [], featuredEvent: null, recentFeaturedIds: [] });
+    useAppStore.setState({
+      events: [],
+      expiredEvents: [],
+      featuredEvent: null,
+      recentFeaturedIds: [],
+    });
   });
 
   it('swaps them for the new ones in one step', () => {
     useAppStore.getState().setEvents([mockEvent('stays'), mockEvent('goes')]);
     useAppStore.getState().addEvents([mockEvent('new')], ['goes']);
     expect(useAppStore.getState().events.map((e) => e.id)).toEqual(['new', 'stays']);
+  });
+
+  it('does not treat one that returns as news', () => {
+    const strong = mockEvent('strong', { severity: 7 });
+    useAppStore.getState().setEvents([strong, mockEvent('other')]);
+    useAppStore.getState().addEvents([mockEvent('new')], ['strong']);
+    const featured = useAppStore.getState().featuredEvent?.id;
+    useAppStore.getState().addEvents([strong]);
+    expect(useAppStore.getState().events[0].id).toBe('strong');
+    expect(useAppStore.getState().featuredEvent?.id).toBe(featured);
+  });
+
+  it('drops a featured event that is gone after a reconnect', () => {
+    useAppStore.getState().setEvents([mockEvent('goes')]);
+    useAppStore.getState().setEvents([mockEvent('stays')]);
+    expect(useAppStore.getState().featuredEvent?.id).toBe('stays');
   });
 
   it('gives the slot of an expired featured event to the best one left', () => {
