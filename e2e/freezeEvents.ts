@@ -7,13 +7,16 @@ import type { Page } from '@playwright/test';
  */
 export async function prepareEventFreeze(page: Page): Promise<() => void> {
   let frozen = false;
-  await page.routeWebSocket(/\/socket\.io\//, (client) => {
-    const server = client.connectToServer();
-    server.onMessage((message) => {
-      if (frozen && message.toString().includes('"events:new"')) return;
-      client.send(message);
-    });
-  });
+  await page.routeWebSocket(
+    (url) => url.pathname.startsWith('/socket.io/'),
+    (client) => {
+      const server = client.connectToServer();
+      server.onMessage((message) => {
+        if (frozen && message.toString().includes('"events:new"')) return;
+        client.send(message);
+      });
+    }
+  );
   return () => {
     frozen = true;
   };
