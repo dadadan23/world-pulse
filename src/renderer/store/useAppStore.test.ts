@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { newOrWorse, useAppStore } from './useAppStore';
+import { EMPTY_ROTATION, HISTORICAL_SLOTS } from '../historical/rotation';
+import { MAX_EVENTS, newOrWorse, useAppStore } from './useAppStore';
 import { useSettingsStore } from './useSettingsStore';
 import type { Event } from '@shared/types';
 
@@ -28,6 +29,8 @@ describe('useAppStore', () => {
       events: [],
       featuredEvent: null,
       selectedEvent: null,
+      recentFeaturedIds: [],
+      historicalRotation: EMPTY_ROTATION,
       isInitialized: false,
       hasEverConnected: false,
     });
@@ -82,7 +85,7 @@ describe('useAppStore', () => {
     it('should not override existing featured event', () => {
       const featured = mockEvent('featured');
       useAppStore.setState({ featuredEvent: featured });
-      useAppStore.getState().setEvents([mockEvent('1')]);
+      useAppStore.getState().setEvents([mockEvent('1', { severity: 4 }), featured]);
       expect(useAppStore.getState().featuredEvent?.id).toBe('featured');
     });
 
@@ -102,12 +105,12 @@ describe('useAppStore', () => {
       expect(events[1].id).toBe('old');
     });
 
-    it('should cap events at 100', () => {
-      const initial = Array.from({ length: 90 }, (_, i) => mockEvent(`init-${i}`));
+    it('should cap events', () => {
+      const initial = Array.from({ length: MAX_EVENTS - 10 }, (_, i) => mockEvent(`init-${i}`));
       useAppStore.getState().setEvents(initial);
       const added = Array.from({ length: 20 }, (_, i) => mockEvent(`add-${i}`));
       useAppStore.getState().addEvents(added);
-      expect(useAppStore.getState().events.length).toBe(100);
+      expect(useAppStore.getState().events.length).toBe(MAX_EVENTS);
     });
 
     it('should update featured event for high severity (>=5)', () => {
@@ -323,5 +326,90 @@ describe('ongoing alerts', () => {
     expect(featured()).toBe('quake');
     addEvents([at('volcano', 10)]);
     expect(featured()).toBe('volcano');
+  });
+});
+
+describe('events that made way', () => {
+  beforeEach(() => {
+    useAppStore.setState({
+      events: [],
+      expiredEvents: [],
+      featuredEvent: null,
+      recentFeaturedIds: [],
+    });
+  });
+
+  it('swaps them for the new ones in one step', () => {
+    useAppStore.getState().setEvents([mockEvent('stays'), mockEvent('goes')]);
+    useAppStore.getState().addEvents([mockEvent('new')], ['goes']);
+    expect(useAppStore.getState().events.map((e) => e.id)).toEqual(['new', 'stays']);
+  });
+
+  it('does not treat one that returns as news', () => {
+    const strong = mockEvent('strong', { severity: 7 });
+    useAppStore.getState().setEvents([strong, mockEvent('other')]);
+    useAppStore.getState().addEvents([mockEvent('new')], ['strong']);
+    const featured = useAppStore.getState().featuredEvent?.id;
+    useAppStore.getState().addEvents([strong]);
+    expect(useAppStore.getState().events[0].id).toBe('strong');
+    expect(useAppStore.getState().featuredEvent?.id).toBe(featured);
+  });
+
+  it('drops a featured event that is gone after a reconnect', () => {
+    useAppStore.getState().setEvents([mockEvent('goes')]);
+    useAppStore.getState().setEvents([mockEvent('stays')]);
+    expect(useAppStore.getState().featuredEvent?.id).toBe('stays');
+  });
+
+  it('gives the slot of an expired featured event to the best one left', () => {
+    useAppStore.getState().setEvents([mockEvent('goes', { severity: 9 }), mockEvent('next')]);
+    useAppStore.getState().addEvents([mockEvent('minor', { severity: 1 })], ['goes']);
+    expect(useAppStore.getState().featuredEvent?.id).toBe('next');
+  });
+});
+
+describe('historical sites', () => {
+  const sites = Array.from({ length: 10 }, (_, i) =>
+    mockEvent(`site-${i}`, {
+      type: 'historical',
+      severity: 1,
+      data: {
+        context: {
+          category: 'transport',
+          location: { lat: 0, lon: 0 },
+          confidence: 'confirmed',
+          sourceQuality: 'high',
+        },
+      },
+    })
+  );
+  beforeEach(() => {
+    useAppStore.setState({ featuredEvent: null, historicalRotation: EMPTY_ROTATION });
+    useAppStore.getState().setEvents(sites);
+  });
+
+  it('keeps every site but features only those on display', () => {
+    const { events, historicalRotation } = useAppStore.getState();
+    expect(events).toHaveLength(sites.length);
+    expect(historicalRotation.onDisplay).toHaveLength(HISTORICAL_SLOTS);
+    for (let i = 0; i < sites.length; i++) {
+      useAppStore.getState().rotateFeaturedEvent();
+      expect(historicalRotation.onDisplay).toContain(useAppStore.getState().featuredEvent?.id);
+    }
+  });
+
+  it('lets an opened site leave at the next turn after it is closed', () => {
+    const { setSelectedEvent, turnHistorical } = useAppStore.getState();
+    const site = sites[4];
+    const shown = () => useAppStore.getState().historicalRotation.onDisplay.includes(site.id);
+    useAppStore.setState({ featuredEvent: null });
+    setSelectedEvent(site);
+    turnHistorical();
+    expect(shown()).toBe(true);
+    setSelectedEvent(null);
+    // The first site was featured on arrival, so it may go before this one.
+    turnHistorical();
+    turnHistorical();
+    expect(shown()).toBe(false);
   });
 });

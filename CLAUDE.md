@@ -214,7 +214,7 @@ world-pulse/
 ### Key Architectural Patterns
 
 - **Plugin-based data collection:** All data sources extend `BaseCollector` (in `src/server/collectors/base.ts`). Each collector implements `fetch()` and `validate()`, runs on a polling interval, and auto-disables after 5 consecutive errors.
-- **Event streaming:** Backend emits events via Socket.io (`events:initial` on connect, `events:new` for live updates). Max 100 events cached. The 60-minute expiry (`startSweep`) exists but is not started and does not match the owner's decision (PRD R4.7, R4.8).
+- **Event streaming:** Backend emits events via Socket.io (`events:initial` on connect, `events:new` for live updates). A live event leaves the cache only when a more relevant one needs its place on that continent; historical sites rotate on the display (`docs/adr/ADR-559.md`).
 - **State management:** Zustand store (`useAppStore`) — not Redux. Flat state with actions for connection status, events, featured/selected event, and initialization.
 - **Path aliases:** `@/` → `src/`, `@shared/` → `src/shared/`, `@renderer/` → `src/renderer/`, `@server/` → `src/server/` (configured in tsconfig.json and vitest.config.ts).
 
@@ -336,7 +336,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | Event | Direction | Payload |
 |---|---|---|
 | `events:initial` | Server → Client | `{ events: Event[], timestamp }` |
-| `events:new` | Server → Client | `{ events: Event[], timestamp }` |
+| `events:new` | Server → Client | `EventsUpdate`: `{ events: Event[], expired: string[], timestamp }`; `expired` lists ids that made way |
 | `baselines:update` | Server → Client | `BaselinesPayload`: today against the rolling median, per type. Sent on connect (once computed) and every 5 minutes; `baselines` is empty without history (ADR-400) |
 
 ## Workflow Orchestration (for AI Agents)

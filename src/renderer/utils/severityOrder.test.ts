@@ -2,10 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { sortBySeverityThenRecency, DEFAULT_HIGH_SEVERITY_THRESHOLD } from './severityOrder';
 import type { Event } from '@shared/types';
 
-function mockEvent(id: string, timestamp: number, severity?: number): Event {
+const HOUR = 60 * 60 * 1000;
+const START = Date.now() - 10_000;
+
+/** `offset` is in milliseconds from ten seconds ago. */
+function mockEvent(id: string, offset: number, severity?: number): Event {
   return {
     id,
-    timestamp,
+    timestamp: START + offset,
     type: 'earthquake',
     source: 'Test Source',
     location: null,
@@ -28,6 +32,12 @@ describe('sortBySeverityThenRecency', () => {
     const result = sortBySeverityThenRecency([newer1, newer2, older]);
 
     expect(result.map((e) => e.id)).toEqual(['high', 'routine-1', 'routine-2']);
+  });
+
+  it('stops pinning an event that has faded', () => {
+    const old = mockEvent('old', -48 * HOUR, 8);
+    const routine = mockEvent('routine', 0, 2);
+    expect(sortBySeverityThenRecency([old, routine]).map((e) => e.id)).toEqual(['routine', 'old']);
   });
 
   it('orders multiple high-severity events by severity then timestamp among themselves', () => {

@@ -17,10 +17,7 @@ These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## In progress
 
-Decided by the owner on 2026-12-27, being built, no issue yet:
-
-- Start the globe at the viewer's location or region (PRD R2.2).
-- Replace live events by relevance on each continent, and rotate historical events (PRD R4.7 and R4.8).
+- #559: start the globe near the viewer, replace live events by relevance on each continent, and rotate historical events.
 
 ## Ready to pick up
 

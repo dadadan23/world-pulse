@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { latLonToVector3 } from './projection';
 import { OB_COLORS } from './palette';
+import { relevance } from '@shared/relevance';
 import type { Event } from '@shared/types';
 
 /** Maximum number of markers to display; also the capacity of every instance buffer. */
@@ -48,17 +49,21 @@ export function getMarkerColor(severity?: number, isFeatured?: boolean): string 
 }
 
 /**
- * Picks the events that get a marker: featured first, then by severity and
- * recency, dropping those too close to one already picked. The featured event is
+ * Picks the events that get a marker: featured first, then by relevance,
+ * dropping those too close to one already picked. The featured event is
  * always kept.
  */
-export function selectMarkerEvents(events: Event[], featuredId: string | undefined): Event[] {
+export function selectMarkerEvents(
+  events: Event[],
+  featuredId: string | undefined,
+  now = Date.now()
+): Event[] {
   const located = events.filter((e) => e.location);
   const ordered = [
     ...located.filter((e) => e.id === featuredId),
     ...located
       .filter((e) => e.id !== featuredId)
-      .sort((a, b) => (b.severity ?? 0) - (a.severity ?? 0) || b.timestamp - a.timestamp),
+      .sort((a, b) => relevance(b, now) - relevance(a, now) || b.timestamp - a.timestamp),
   ];
 
   const positions: THREE.Vector3[] = [];
@@ -168,7 +173,7 @@ export interface PulseRing {
 }
 
 /**
- * Hands out the ring budget in marker order (featured, then most severe). Events past the cap
+ * Hands out the ring budget in marker order (featured, then most relevant). Events past the cap
  * keep their ordinary marker. Static rings are one per event.
  */
 export function planPulseRings(

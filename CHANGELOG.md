@@ -26,6 +26,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Turning a mode on or off names it on screen, and turning one on closes the chip's brackets and
   glitches the globe for a moment. Reduced motion keeps only the message (#376, #378)
 - The Mode Deck shrinks to a strip of LEDs after 6 seconds without input (#375)
+- The globe starts at the viewer's location, or in their time zone when that is not available, and
+  turns to the featured event after 15 seconds (#559)
+- Historical sites take turns on the globe, six at a time. Ones that were featured or opened leave
+  first, and ones related to live events come first where possible (#559)
+
+### Changed
+
+- A live event stays until a more relevant one needs its place on the same continent, instead of
+  leaving when 100 newer events have arrived. Markers and the featured event favour recent events
+  over strong old ones (#559)
 
 ### Fixed
 

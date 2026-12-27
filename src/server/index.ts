@@ -24,10 +24,12 @@ const DB_PATH = process.env.DB_PATH || './data/world-pulse.db';
 let history: HistoryStore | null = null;
 let stopBaselines: (() => void) | null = null;
 
-const { httpServer, io, addEvents, setBaselines, setCollectors } = createApp({
-  corsOrigin: process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173',
-  historyStatus: () => history?.status ?? 'unavailable',
-});
+const { httpServer, io, addEvents, setBaselines, setCollectors, startSweep, stopSweep } = createApp(
+  {
+    corsOrigin: process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173',
+    historyStatus: () => history?.status ?? 'unavailable',
+  }
+);
 
 // ---------------------------------------------------------------------------
 // Collector manifests - one per module, versioned and validated at startup.
@@ -181,6 +183,8 @@ httpServer.listen(PORT, () => {
   console.warn(`[Server] Running on http://localhost:${PORT}`);
   console.warn(`[Socket.io] WebSocket server ready`);
 
+  startSweep();
+
   // Opened only once the port is ours, so a second copy on the same port never writes to the file.
   const store = new HistoryStore(DB_PATH);
   history = store;
@@ -221,6 +225,7 @@ httpServer.listen(PORT, () => {
 function shutdown(signal: string) {
   console.warn(`[Server] ${signal} received, shutting down gracefully`);
   registry.stop();
+  stopSweep();
   stopBaselines?.();
   history?.close();
   httpServer.close(() => {
