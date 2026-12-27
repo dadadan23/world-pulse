@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { BaselinesPayload, Event, ConnectionStatus, CollectorHealth } from '@shared/types';
 import {
   FEATURED_MIN_SEVERITY,
+  FEATURED_ROTATION_SIZE,
   selectFeaturedEvent,
   rotateFeaturedEvent as rotateFeaturedEventFn,
 } from './eventPrioritizer';
@@ -20,6 +21,8 @@ interface AppState {
   // Event data
   events: Event[];
   featuredEvent: Event | null;
+  /** Ids that rotation has moved on from lately, oldest first. */
+  recentFeaturedIds: string[];
   selectedEvent: Event | null;
   baselines: BaselinesPayload | null;
 
@@ -52,6 +55,13 @@ interface AppState {
   setGeolocationDenied: () => void;
 }
 
+/** True while a dialog or the Sky Map covers the display. */
+export function selectModalOpen(
+  state: Pick<AppState, 'settingsOpen' | 'skyMapOpen' | 'sourceDirectoryOpen'>
+): boolean {
+  return state.settingsOpen || state.skyMapOpen || state.sourceDirectoryOpen;
+}
+
 /** Events whose type the viewer has not muted; only these may be featured. */
 function unmuted(events: Event[]): Event[] {
   const { mutedEventTypes } = useSettingsStore.getState();
@@ -78,6 +88,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   serverStatus: null,
   events: [],
   featuredEvent: null,
+  recentFeaturedIds: [],
   selectedEvent: null,
   baselines: null,
   isInitialized: false,
@@ -132,8 +143,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   setFeaturedEvent: (event) => set({ featuredEvent: event }),
 
   rotateFeaturedEvent: () => {
-    const { events, featuredEvent } = get();
-    set({ featuredEvent: rotateFeaturedEventFn(unmuted(events), featuredEvent) });
+    const { events, featuredEvent, recentFeaturedIds } = get();
+    const recent = featuredEvent
+      ? [...recentFeaturedIds.filter((id) => id !== featuredEvent.id), featuredEvent.id].slice(
+          1 - FEATURED_ROTATION_SIZE
+        )
+      : [];
+    set({
+      featuredEvent: rotateFeaturedEventFn(unmuted(events), featuredEvent, recent),
+      recentFeaturedIds: recent,
+    });
   },
 
   setSelectedEvent: (event) => set({ selectedEvent: event }),

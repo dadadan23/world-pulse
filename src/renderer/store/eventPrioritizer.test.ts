@@ -118,6 +118,19 @@ describe('rotateFeaturedEvent', () => {
   });
 });
 
+describe('rotateFeaturedEvent and recent events', () => {
+  const events = [9, 8, 7].map((severity) => makeEvent({ id: `s${severity}`, severity }));
+
+  it('skips events that had the slot lately', () => {
+    expect(rotateFeaturedEvent(events, events[1], ['s9', 's8'])?.id).toBe('s7');
+  });
+
+  it('brings back the one featured longest ago when all have had a turn', () => {
+    expect(rotateFeaturedEvent(events, events[2], ['s9', 's8', 's7'])?.id).toBe('s9');
+    expect(rotateFeaturedEvent(events, events[0], ['s8', 's7', 's9'])?.id).toBe('s8');
+  });
+});
+
 describe('selectFeaturedEvent and location', () => {
   const event = (id: string, severity: number, located: boolean, ageMs = 0): Event => ({
     id,

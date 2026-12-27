@@ -67,7 +67,12 @@ for (const viewport of [
       await open(page);
       await page.evaluate(async (path) => {
         const { useSettingsStore } = await import(path);
-        useSettingsStore.setState({ modeOverrides: { callouts: true }, mutedEventTypes: [] });
+        useSettingsStore.setState({
+          modeOverrides: { callouts: true },
+          mutedEventTypes: [],
+          // Not every Showtime scene has callouts.
+          showtimeAuto: false,
+        });
       }, SETTINGS);
 
       // The camera sees latitudes from about 59S to 76N at the facing longitude.

@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { EventType } from '@shared/types';
 import { SEVERITY_LEVELS } from '@shared/types';
-import { getMode, isModeId, type ModeId } from '../modes/registry';
+import { getMode, isModeId, MODES, type ModeId } from '../modes/registry';
+import type { SceneId } from '../modes/scenes';
 import type { LadderLevel } from '../modes/effectCost';
 import { getDisplayTier } from '../quality/displayTier';
 import {
@@ -25,9 +26,24 @@ export function sanitizeModeOverrides(value: unknown): ModeOverrides {
   return clean;
 }
 
-export function selectModeActive(id: ModeId) {
-  return (state: { modeOverrides: ModeOverrides }): boolean =>
+/** Showtime (#383) in progress: the scene on screen and the modes it shows. */
+export interface ShowtimeState {
+  auto: boolean;
+  scene: SceneId;
+  modes: readonly ModeId[];
+}
+
+/** What the viewer has chosen, whatever is being previewed or cycled right now. */
+export function selectModeChosen(id: ModeId) {
+  return (state: Pick<SettingsState, 'modeOverrides'>): boolean =>
     state.modeOverrides[id] ?? getMode(id)?.defaultOn ?? false;
+}
+
+/** What the display shows: a preview first, then Showtime, then the viewer's choice. */
+export function selectModeActive(id: ModeId) {
+  return (state: Pick<SettingsState, 'modeOverrides' | 'peekedModes' | 'showtime'>): boolean =>
+    state.peekedModes.includes(id) ||
+    (state.showtime?.modes.includes(id) ?? selectModeChosen(id)(state));
 }
 
 /** The one selector effects read to decide how much to draw (SPEC-384 section 6.2). */
@@ -59,6 +75,23 @@ export function sanitizeAlertSettings(
   };
 }
 
+/** Persisted deck and Showtime settings, with anything unusable replaced by its default. */
+export function sanitizeDeckSettings(
+  stored: Partial<Record<keyof DeckSettings, unknown>>
+): DeckSettings {
+  const { showtimeAuto } = stored;
+  return {
+    deckIdleSeconds: pick(DECK_IDLE_OPTIONS, stored.deckIdleSeconds, 6),
+    showtimeAuto: typeof showtimeAuto === 'boolean' ? showtimeAuto : true,
+    showtimeIdleSeconds: pick(SHOWTIME_IDLE_OPTIONS, stored.showtimeIdleSeconds, 30),
+    showtimeCycleSeconds: pick(SHOWTIME_CYCLE_OPTIONS, stored.showtimeCycleSeconds, 8),
+  };
+}
+
+function pick<T>(options: readonly T[], value: unknown, fallback: T): T {
+  return options.find((option) => option === value) ?? fallback;
+}
+
 export type TickerSpeed = 'slow' | 'normal' | 'fast';
 
 /** Default severity threshold at/above which ticker rows are pinned + pulsed. */
@@ -72,6 +105,19 @@ export const ALERT_HOLD_OPTIONS = [15, 30, 45, 90] as const;
 export type AlertHoldSeconds = (typeof ALERT_HOLD_OPTIONS)[number];
 export const DEFAULT_ALERT_HOLD_SECONDS: AlertHoldSeconds = 45;
 
+/** Seconds without input before the Mode Deck collapses (#375); 0 keeps it open. */
+export const DECK_IDLE_OPTIONS = [6, 15, 60, 0] as const;
+/** Seconds without input before Showtime starts, and how long it stays on each scene (#383). */
+export const SHOWTIME_IDLE_OPTIONS = [30, 60, 300, 900] as const;
+export const SHOWTIME_CYCLE_OPTIONS = [8, 15, 30, 60] as const;
+
+interface DeckSettings {
+  deckIdleSeconds: (typeof DECK_IDLE_OPTIONS)[number];
+  showtimeAuto: boolean;
+  showtimeIdleSeconds: (typeof SHOWTIME_IDLE_OPTIONS)[number];
+  showtimeCycleSeconds: (typeof SHOWTIME_CYCLE_OPTIONS)[number];
+}
+
 /** "Near you" location override (#234), mirrors src/server/locationOverride.ts. */
 export interface LocationOverride {
   lat: number;
@@ -80,7 +126,7 @@ export interface LocationOverride {
   countryCode?: string;
 }
 
-interface SettingsState {
+interface SettingsState extends DeckSettings {
   mutedEventTypes: EventType[];
   tickerSpeed: TickerSpeed;
   severityThreshold: number;
@@ -90,12 +136,19 @@ interface SettingsState {
   alertHoldSeconds: AlertHoldSeconds;
   locationOverride: LocationOverride | null;
   modeOverrides: ModeOverrides;
+  /** Modes held down for a preview (#380); session only, never persisted. */
+  peekedModes: readonly ModeId[];
+  /** Session only, never persisted, so that it can't replace the viewer's own modes. */
+  showtime: ShowtimeState | null;
   qualityProfile: QualityProfile;
   /** Set by the runtime governor (#435); session only, never persisted. */
   governorLevel: LadderLevel;
 
   setQualityProfile: (profile: QualityProfile) => void;
   toggleMode: (id: ModeId) => void;
+  /** Turns exactly these modes on. */
+  setModes: (ids: readonly ModeId[]) => void;
+  setDeckSettings: (settings: Partial<DeckSettings>) => void;
   muteEventType: (type: EventType) => void;
   unmuteEventType: (type: EventType) => void;
   toggleEventTypeMuted: (type: EventType) => void;
@@ -120,15 +173,23 @@ export const useSettingsStore = create<SettingsState>()(
       alertHoldSeconds: DEFAULT_ALERT_HOLD_SECONDS,
       locationOverride: null,
       modeOverrides: {},
+      peekedModes: [],
+      showtime: null,
+      ...sanitizeDeckSettings({}),
       qualityProfile: 'auto',
       governorLevel: 'L0',
 
       setQualityProfile: (profile) => set({ qualityProfile: profile }),
 
       toggleMode: (id) => {
-        const active = selectModeActive(id)(get());
-        set({ modeOverrides: { ...get().modeOverrides, [id]: !active } });
+        const chosen = selectModeChosen(id)(get());
+        set({ modeOverrides: { ...get().modeOverrides, [id]: !chosen } });
       },
+
+      setModes: (ids) =>
+        set({ modeOverrides: Object.fromEntries(MODES.map(({ id }) => [id, ids.includes(id)])) }),
+
+      setDeckSettings: (settings) => set(settings),
 
       muteEventType: (type) => {
         const { mutedEventTypes } = get();
@@ -159,16 +220,24 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'world-pulse-settings',
-      partialize: ({ governorLevel: _session, ...persisted }) => persisted,
+      partialize: ({
+        governorLevel: _level,
+        peekedModes: _peeked,
+        showtime: _showtime,
+        ...persisted
+      }) => persisted,
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<SettingsState>;
         return {
           ...current,
           ...stored,
           ...sanitizeAlertSettings(stored),
+          ...sanitizeDeckSettings(stored),
           modeOverrides: sanitizeModeOverrides(stored.modeOverrides),
           qualityProfile: sanitizeQualityProfile(stored.qualityProfile),
           governorLevel: current.governorLevel,
+          peekedModes: current.peekedModes,
+          showtime: current.showtime,
         };
       },
     }

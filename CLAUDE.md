@@ -13,11 +13,11 @@ World Pulse is a real-time information radiator that visualizes global events on
 | Area | Status | Notes |
 |---|---|---|
 | Phase 1, Phase 2, news/tickers, ambient settings, adaptive layout, severity alerting, Electron auto-update | Done | `DESIGN.md`/`PRODUCT.md` are the canonical design references. |
-| Next phase (#347-#350) | In progress | v0.3.0 is out (Linux). Merged since the plan: Mode Deck, sun and terminator, callouts, pulse rings, quality governor, lineage, event history, baselines (PR #545). Critical event alerts are #395-#397 (`src/renderer/alert/`). |
+| Next phase (#347-#350) | In progress | v0.3.0 is out (Linux). Merged since the plan: Mode Deck, sun and terminator, callouts, pulse rings, quality governor, lineage, event history, baselines (PR #545). Critical event alerts are #395-#397 (`src/renderer/alert/`). Hold to preview, feedback, scenes, Showtime and the idle strip are #375, #376, #378-#383 (`src/renderer/modes/`). |
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
 | `CHANGELOG.md` | Current | Unreleased section covers work since v0.2.0. |
 
-Suggested next: #375-#383 deck extras, then space weather #412-#414 and wildfires #409-#411. Check GitHub for the state of each issue. #434 needs the owner's Raspberry Pi 5.
+Suggested next: space weather #412-#414 and wildfires #409-#411 (both need architect review). The deck's optional sound (#377) is still open. Check GitHub for the state of each issue. #434 needs the owner's Raspberry Pi 5.
 
 ## Next Phase (epics opened 2026-10-17; proposal: `docs/proposals/NEXT-PHASE-EPICS.md`)
 

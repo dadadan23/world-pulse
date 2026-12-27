@@ -29,6 +29,16 @@ async function waitForConnected(page: Page) {
   });
 }
 
+// These tests measure the open deck one button at a time, so it must not collapse half way.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() =>
+    localStorage.setItem(
+      'world-pulse-settings',
+      JSON.stringify({ state: { deckIdleSeconds: 0, showtimeAuto: false }, version: 0 })
+    )
+  )
+);
+
 test.describe('Responsive layout - narrow landscape window', () => {
   test.use({ viewport: { width: 720, height: 560 } });
 
@@ -37,7 +47,11 @@ test.describe('Responsive layout - narrow landscape window', () => {
     await waitForConnected(page);
     const ticker = (await page.getByText('LIVE FEED').boundingBox())!;
     const columns = await page.locator('.ob-side-column').all();
-    const columnBoxes = await Promise.all(columns.map(async (c) => (await c.boundingBox())!));
+    // The right column has no height at this size, with or without the deck, so nothing can cover it.
+    const columnBoxes = (
+      await Promise.all(columns.map(async (c) => (await c.boundingBox())!))
+    ).filter((box) => box.height > 0);
+    expect(columnBoxes.length).toBeGreaterThan(0);
     const chips = await page
       .getByRole('toolbar', { name: 'Display modes' })
       .getByRole('button')

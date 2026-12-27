@@ -12,21 +12,25 @@ function rotate(): void {
 }
 
 /**
- * Moves the featured slot to the next-best event every 60 seconds, and straight away when the
- * viewer mutes the featured event's type.
+ * Moves the featured slot to the next event after 60 seconds, and straight away when the viewer
+ * mutes the featured event's type. An event that takes the slot in between, because it is news,
+ * gets its own full 60 seconds.
  */
 export function useAutoRotation(): void {
+  const featuredId = useAppStore((state) => state.featuredEvent?.id);
+
   useEffect(() => {
     const timer = setInterval(rotate, FEATURED_ROTATION_MS);
-    const unsubscribe = useSettingsStore.subscribe((state, previous) => {
-      if (state.mutedEventTypes === previous.mutedEventTypes) return;
-      const { featuredEvent } = useAppStore.getState();
-      if (!featuredEvent || state.mutedEventTypes.includes(featuredEvent.type)) rotate();
-    });
+    return () => clearInterval(timer);
+  }, [featuredId]);
 
-    return () => {
-      clearInterval(timer);
-      unsubscribe();
-    };
-  }, []);
+  useEffect(
+    () =>
+      useSettingsStore.subscribe((state, previous) => {
+        if (state.mutedEventTypes === previous.mutedEventTypes) return;
+        const { featuredEvent } = useAppStore.getState();
+        if (!featuredEvent || state.mutedEventTypes.includes(featuredEvent.type)) rotate();
+      }),
+    []
+  );
 }

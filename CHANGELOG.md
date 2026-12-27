@@ -17,9 +17,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Critical event alerts: an event of severity 7 or higher dims the panels, turns the globe to it
   and holds for 45 seconds, then puts everything back. On by default; settings change the
   threshold and hold time, turn it off, and run a drill (#395, #396, #397)
+- Scenes: Ambient, Analyst, Cinema and Storm each switch a whole set of modes, from the Mode Deck or
+  with Q, W, E and R (#381, #382)
+- Showtime: after 30 seconds without input the display cycles through the scenes, one every 8
+  seconds. Any input stops it and restores the previous modes. On by default; settings change the
+  times or turn it off, and Space starts and stops it by hand (#383)
+- Hold a mode's key or chip to preview it; it reverts on release (#379, #380)
+- Turning a mode on or off names it on screen, and turning one on closes the chip's brackets and
+  glitches the globe for a moment. Reduced motion keeps only the message (#376, #378)
+- The Mode Deck shrinks to a strip of LEDs after 6 seconds without input (#375)
 
 ### Fixed
 
+- The featured event moves on every 60 seconds, as intended, and the globe turns to each one. It
+  goes round the top five events, and a new arrival gets its own full minute (#551)
 - Callouts, lists and the event panel show when something happened in UTC, with the date after a
   day. Historical sites show their own date instead of the time they were loaded (#548)
 - Portrait header panels no longer cover the first row of widgets (#546)
