@@ -3,6 +3,7 @@
  * on screen in both orientations, and the globe returns to exactly where it was.
  */
 import { test, expect, type Page } from '@playwright/test';
+import { prepareEventFreeze } from './freezeEvents';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
@@ -42,12 +43,13 @@ for (const viewport of [
 
     test('drill takes over, stays on screen, and gives everything back', async ({ page }) => {
       test.slow();
-      // No live data, so nothing but the drill changes the picture.
       await page.route('**/api/status', (route) =>
         route.fulfill({ json: { status: 'ready', collectors: [] } })
       );
+      const freezeEvents = await prepareEventFreeze(page);
       await page.goto('/');
       await expect(page.getByTestId('connection-status')).toHaveText('LIVE', { timeout: 30_000 });
+      freezeEvents();
       // Taking hold of the globe ends the start view, which would otherwise time out mid-test.
       await page.locator('.cursor-grab').dispatchEvent('pointerdown');
       await page.waitForTimeout(1500);

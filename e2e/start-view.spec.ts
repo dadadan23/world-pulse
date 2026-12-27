@@ -3,6 +3,7 @@
  * the featured event. India is far from every bundled historical site and US volcano.
  */
 import { test, expect, type Page } from '@playwright/test';
+import { prepareEventFreeze } from './freezeEvents';
 
 test.use({
   viewport: { width: 800, height: 600 },
@@ -32,8 +33,10 @@ const difference = (a: number[], b: number[]) =>
 
 test('holds the start view, then turns to the featured event', async ({ page }) => {
   test.slow();
+  const freezeEvents = await prepareEventFreeze(page);
   await page.goto('/');
   await expect(page.getByTestId('connection-status')).toHaveText('LIVE', { timeout: 30_000 });
+  freezeEvents();
   await page.waitForTimeout(3000);
   const start = await globePixels(page);
   expect(Math.max(...start)).toBeGreaterThan(50);
