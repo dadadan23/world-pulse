@@ -160,7 +160,7 @@ jobs:
     needs: [measures]
     # Dependabot and forks get a read-only token; their report is in the run summary.
     if: >-
-      ${{ !cancelled() && needs.measures.result == 'success' &&
+      ${{ !cancelled() && needs.measures.outputs.written == 'true' &&
       github.actor != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest

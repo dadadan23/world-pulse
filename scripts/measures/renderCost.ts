@@ -64,7 +64,8 @@ export async function measureRenderCost(): Promise<RenderCost> {
       await page.addInitScript({
         content: readFileSync(path.join(root, 'scripts/perf/probe.js'), 'utf8'),
       });
-      await page.goto(`http://127.0.0.1:${PORT}/`);
+      // A software renderer would otherwise start at Lite quality, which has lower ceilings.
+      await page.goto(`http://127.0.0.1:${PORT}/?tier=recommended`);
       await page.waitForSelector('canvas');
       await page.waitForTimeout(WARM_UP_MS);
       await page.evaluate(() => (window as unknown as ProbeWindow).__wpPerf.start());

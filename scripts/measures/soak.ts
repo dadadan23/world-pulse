@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Browser } from '@playwright/test';
 import { launchBrowser } from './browser';
-import { measureGrowth, type Growth } from './growth';
+import { measureGrowth, MEMORY_NOISE_MIB, NODE_NOISE, type Growth } from './growth';
 import { installScaledClock } from './scaledClock';
 import type { SoakCommand, SoakReply } from './soakServer';
 import { TICK_MS, TICKS_PER_DAY } from './traffic';
@@ -20,8 +20,10 @@ export interface SoakResult {
   updates: number;
   /** Crashes, reloads and uncaught errors. */
   faults: string[];
+  /** JavaScript heap only: not graphics memory. */
   page: Growth;
   server: Growth;
+  domNodes: Growth;
   samples: { pageMiB: number; serverMiB: number; domNodes: number }[];
 }
 
@@ -29,6 +31,8 @@ const SAMPLES = 12;
 /** Fast enough for a pull request; the software renderer in CI keeps up with it. */
 const EVERY_MS = 15;
 const CATCH_UP_MS = 60_000;
+/** Longest wait for a reply, on top of the time that sending the updates should take. */
+const REPLY_MS = 60_000;
 const MIB = 1024 * 1024;
 
 export async function runSoak(simulatedDays: number): Promise<SoakResult> {
@@ -55,7 +59,12 @@ export async function runSoak(simulatedDays: number): Promise<SoakResult> {
   // Handled by whichever call is waiting; this only silences the moments when none is.
   stopped.catch(() => {});
 
-  const next = <N extends SoakReply['name']>(name: N) => {
+  const next = <N extends SoakReply['name']>(name: N, workMs = 0) => {
+    let timer: NodeJS.Timeout;
+    const late = new Promise<never>((_, reject) => {
+      const fail = () => reject(new Error('The server stopped responding'));
+      timer = setTimeout(fail, workMs * 4 + REPLY_MS);
+    });
     let listener: (message: SoakReply) => void;
     const answer = new Promise<Extract<SoakReply, { name: N }>>((resolve) => {
       listener = (message) => {
@@ -63,10 +72,13 @@ export async function runSoak(simulatedDays: number): Promise<SoakResult> {
       };
       server.on('message', listener);
     });
-    return Promise.race([answer, stopped]).finally(() => server.off('message', listener));
+    return Promise.race([answer, stopped, late]).finally(() => {
+      clearTimeout(timer);
+      server.off('message', listener);
+    });
   };
   const ask = <N extends SoakReply['name']>(command: SoakCommand, name: N) => {
-    const answer = next(name);
+    const answer = next(name, command.name === 'send' ? command.ticks * command.everyMs : 0);
     server.send(command);
     return answer;
   };
@@ -74,6 +86,7 @@ export async function runSoak(simulatedDays: number): Promise<SoakResult> {
   let browser: Browser | undefined;
   try {
     const ready = next('ready');
+    ready.catch(() => {});
     browser = await launchBrowser();
     const { port } = await ready;
     const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
@@ -91,10 +104,7 @@ export async function runSoak(simulatedDays: number): Promise<SoakResult> {
     page.on('load', () => {
       if (++loads > 1) faults.push('The page reloaded');
     });
-    // tsx compiles with esbuild, which wraps functions in a `__name` helper the page doesn't have.
-    await page.addInitScript({
-      content: `{ const __name = (f) => f; (${installScaledClock})(${JSON.stringify(clock)}); }`,
-    });
+    await page.addInitScript(installScaledClock, clock);
     await page.goto(`http://127.0.0.1:${port}/`);
     await page.waitForSelector('canvas');
     const devtools = await page.context().newCDPSession(page);
@@ -131,13 +141,19 @@ export async function runSoak(simulatedDays: number): Promise<SoakResult> {
     }
     if (crashed) throw new Error('The page crashed');
 
+    const growthOf = (key: keyof (typeof samples)[number], noise: number) =>
+      measureGrowth(
+        samples.map((sample) => sample[key]),
+        noise
+      );
     return {
       simulatedDays: (SAMPLES * ticks) / TICKS_PER_DAY,
       realMinutes: (Date.now() - began) / 60_000,
       updates,
       faults: [...new Set(faults)],
-      page: measureGrowth(samples.map((sample) => sample.pageMiB)),
-      server: measureGrowth(samples.map((sample) => sample.serverMiB)),
+      page: growthOf('pageMiB', MEMORY_NOISE_MIB),
+      server: growthOf('serverMiB', MEMORY_NOISE_MIB),
+      domNodes: growthOf('domNodes', NODE_NOISE),
       samples,
     };
   } finally {

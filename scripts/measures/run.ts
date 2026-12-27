@@ -51,6 +51,10 @@ const commit =
   execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 const { version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 
+const results = await attempt('Recorded results', async () =>
+  readResults(path.join(root, 'docs/measures/results.json'))
+);
+
 // The two browser measurements run one after the other, so that they don't slow each other down.
 const [gate, alertLoad, { renderCost, soak }] = await Promise.all([
   attempt('Quality gate', async () => checkQualityGate(commit)),
@@ -69,7 +73,7 @@ const input: ReportInput = {
   renderCost,
   soak,
   alertLoad,
-  results: readResults(path.join(root, 'docs/measures/results.json')),
+  results,
 };
 const report = renderReport(input);
 mkdirSync(values.out, { recursive: true });

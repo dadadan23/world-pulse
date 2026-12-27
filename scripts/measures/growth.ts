@@ -1,18 +1,19 @@
-/** Decides whether a series of memory samples keeps growing. */
+/** Decides whether a series of samples (memory in MiB, or a count) keeps growing. */
 
 export interface Growth {
-  firstMiB: number;
-  lastMiB: number;
+  first: number;
+  last: number;
   /** Change over the settled part of the run, from its trend rather than from two single samples. */
-  growthMiB: number;
+  growth: number;
   growing: boolean;
 }
 
 /** Caches fill and code gets compiled at the start, so this share of the samples is left out. */
 const WARM_UP_SHARE = 0.25;
-/** Growth below both of these is noise in a run this short. */
-const NOISE_MIB = 2;
+/** Growth below this share, or below the limit for its unit, is noise in a run this short. */
 const NOISE_SHARE = 0.05;
+export const MEMORY_NOISE_MIB = 2;
+export const NODE_NOISE = 150;
 
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -21,9 +22,9 @@ const median = (values: number[]) => {
 };
 
 /** Samples must be evenly spaced and taken after a garbage collection. */
-export function measureGrowth(samplesMiB: readonly number[]): Growth {
-  const settled = samplesMiB.slice(Math.floor(samplesMiB.length * WARM_UP_SHARE));
-  if (settled.length < 4) throw new Error('Too few memory samples to judge growth');
+export function measureGrowth(samples: readonly number[], noise: number): Growth {
+  const settled = samples.slice(Math.floor(samples.length * WARM_UP_SHARE));
+  if (settled.length < 4) throw new Error('Too few samples to judge growth');
   // The median slope of all pairs (Theil-Sen) ignores a few outliers.
   const slopes: number[] = [];
   for (let i = 0; i < settled.length; i++) {
@@ -31,11 +32,11 @@ export function measureGrowth(samplesMiB: readonly number[]): Growth {
       slopes.push((settled[j] - settled[i]) / (j - i));
     }
   }
-  const growthMiB = median(slopes) * (settled.length - 1);
+  const growth = median(slopes) * (settled.length - 1);
   return {
-    firstMiB: settled[0],
-    lastMiB: settled[settled.length - 1],
-    growthMiB,
-    growing: growthMiB > Math.max(NOISE_MIB, NOISE_SHARE * median(settled)),
+    first: settled[0],
+    last: settled[settled.length - 1],
+    growth,
+    growing: growth > Math.max(noise, NOISE_SHARE * median(settled)),
   };
 }

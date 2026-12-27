@@ -152,14 +152,15 @@ function sendStatic(url, res) {
   const root = path.resolve(STATIC_DIR);
   const { pathname } = new URL(url, 'http://localhost');
   const file = path.join(root, pathname === '/' ? 'index.html' : decodeURIComponent(pathname));
-  if (
-    !file.startsWith(root + path.sep) ||
-    !fs.statSync(file, { throwIfNoEntry: false })?.isFile()
-  ) {
+  if (!file.startsWith(root + path.sep)) return false;
+  let content;
+  try {
+    content = fs.readFileSync(file);
+  } catch {
     return false;
   }
   res.setHeader('Content-Type', CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream');
-  res.end(fs.readFileSync(file));
+  res.end(content);
   return true;
 }
 

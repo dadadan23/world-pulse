@@ -96,6 +96,7 @@ jobs:
   attach-measures:
     name: Attach Success Measures
     needs: [release, measures]
+    if: ${{ needs.measures.outputs.written == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

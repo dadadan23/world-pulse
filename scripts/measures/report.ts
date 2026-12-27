@@ -17,7 +17,7 @@ export interface ReportInput {
   renderCost: Measured<RenderCost>;
   soak: Measured<SoakResult>;
   alertLoad: Measured<AlertLoad>;
-  results: readonly RecordedResult[];
+  results: Measured<readonly RecordedResult[]>;
 }
 
 export type Status = 'met' | 'missed' | 'attention' | 'not-measured' | 'no-target';
@@ -42,7 +42,13 @@ const LABEL: Record<Status, string> = {
  * pull request changes the app, so there an earlier result is context and never a pass.
  */
 function recorded(input: ReportInput, measure: RecordedMeasure): Pick<Row, 'status' | 'detail'> {
-  const last = input.results
+  if ('unavailable' in input.results) {
+    return {
+      status: 'not-measured',
+      detail: `Recorded results could not be read: ${input.results.unavailable}.`,
+    };
+  }
+  const last = input.results.value
     .filter((result) => result.measure === measure)
     .sort((a, b) => a.date.localeCompare(b.date))
     .at(-1);
@@ -97,8 +103,8 @@ function renderCostText(cost: ReportInput['renderCost']) {
   };
 }
 
-function growthText(name: string, { firstMiB, lastMiB, growing }: Growth) {
-  return `${name} memory ${growing ? '**kept growing**' : 'was steady'} (${firstMiB.toFixed(1)} to ${lastMiB.toFixed(1)} MiB)`;
+function growthText(name: string, { first, last, growing }: Growth, digits: number, unit = '') {
+  return `${name} ${growing ? '**kept growing**' : 'steady'} (${first.toFixed(digits)} to ${last.toFixed(digits)}${unit})`;
 }
 
 function soakText(soak: ReportInput['soak']) {
@@ -106,13 +112,14 @@ function soakText(soak: ReportInput['soak']) {
     // A soak that breaks is a finding: the app may have stopped.
     return { concern: true, text: `The simulated run did not finish: ${soak.unavailable}` };
   }
-  const { simulatedDays, realMinutes, updates, faults, page, server } = soak.value;
+  const { simulatedDays, realMinutes, updates, faults, page, server, domNodes } = soak.value;
   return {
-    concern: faults.length > 0 || page.growing || server.growing,
+    concern: faults.length > 0 || page.growing || server.growing || domNodes.growing,
     text:
       `Simulated ${plural(Math.round(simulatedDays * 10) / 10, 'day')} of updates ` +
       `(${count(updates)} in ${plural(Math.max(1, Math.round(realMinutes)), 'minute')}): ` +
-      `${growthText('page', page)}, ${growthText('server', server)}, ` +
+      `${growthText('page script memory', page, 1, ' MiB')}, ${growthText('server memory', server, 1, ' MiB')}, ` +
+      `${growthText('page elements', domNodes, 0)}, ` +
       `${faults.length === 0 ? 'no crashes or errors' : `**${faults.join('; ')}**`}.`,
   };
 }
@@ -190,7 +197,7 @@ export function renderReport(input: ReportInput): string {
       'people, real hardware or a real week. How to run and record them: ' +
       '[docs/measures](https://github.com/dadadan23/world-pulse/blob/main/docs/measures/README.md).',
     '',
-    `<sub>Commit ${input.commit.slice(0, 7)}. Alert replay period: ${ALERT_PERIOD.days} days, always the same, so a change means the alert rules changed.</sub>`,
+    `<sub>Commit ${input.commit.slice(0, 7)}. Alert replay period: ${ALERT_PERIOD.days} days, always the same, so a change usually means the alert rules changed. USGS can also revise old earthquakes.</sub>`,
     '',
   ];
   return lines.join('\n');

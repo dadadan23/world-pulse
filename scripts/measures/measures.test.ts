@@ -5,7 +5,7 @@ import { DEFAULT_ALERTS, replayAlerts } from './alertLoad';
 import { GATE_CHECKS, summarizeChecks } from './checks';
 import { measureGrowth } from './growth';
 import { buildRows, renderReport, type ReportInput } from './report';
-import { parseResults, type RecordedResult } from './results';
+import { parseResults, readResults, type RecordedResult } from './results';
 import { installScaledClock } from './scaledClock';
 import { createTraffic, TICK_MS, TICKS_PER_DAY } from './traffic';
 
@@ -61,21 +61,27 @@ describe('measureGrowth', () => {
 
   it('accepts a start-up jump followed by noise', () => {
     const samples = noise.map((n, i) => (i < 2 ? 10 : 20) + n);
-    expect(measureGrowth(samples).growing).toBe(false);
+    expect(measureGrowth(samples, 2).growing).toBe(false);
   });
 
   it('reports steady growth', () => {
-    const result = measureGrowth(noise.map((n, i) => 20 + i * 0.5 + n));
+    const samples = noise.map((n, i) => 20 + i * 0.5 + n);
+    const result = measureGrowth(samples, 2);
     expect(result.growing).toBe(true);
-    expect(result.growthMiB).toBeGreaterThan(3);
+    expect(result.growth).toBeGreaterThan(3);
   });
 
   it('ignores a single outlier', () => {
-    expect(measureGrowth(noise.map((n, i) => 20 + n + (i === 11 ? 30 : 0))).growing).toBe(false);
+    expect(
+      measureGrowth(
+        noise.map((n, i) => 20 + n + (i === 11 ? 30 : 0)),
+        2
+      ).growing
+    ).toBe(false);
   });
 
   it('refuses to judge a handful of samples', () => {
-    expect(() => measureGrowth([1, 2, 3])).toThrow('Too few');
+    expect(() => measureGrowth([1, 2, 3], 2)).toThrow('Too few');
   });
 });
 
@@ -150,6 +156,10 @@ describe('parseResults', () => {
     expect(parseResults(JSON.stringify([entry]))).toEqual([entry]);
   });
 
+  it('accepts the committed file', () => {
+    expect(() => readResults('docs/measures/results.json')).not.toThrow();
+  });
+
   it.each([{ measure: 'other' }, { passed: 'yes' }, { date: 'Jan 2' }, { note: ' ' }])(
     'rejects %o',
     (change) => {
@@ -159,7 +169,7 @@ describe('parseResults', () => {
 });
 
 describe('report', () => {
-  const steady = { firstMiB: 11, lastMiB: 11.2, growthMiB: 0.1, growing: false };
+  const steady = { first: 11, last: 11.2, growth: 0.1, growing: false };
   const input: ReportInput = {
     kind: 'release',
     version: '0.4.0',
@@ -176,6 +186,7 @@ describe('report', () => {
         faults: [],
         page: steady,
         server: steady,
+        domNodes: steady,
         samples: [],
       },
     },
@@ -190,7 +201,7 @@ describe('report', () => {
         quietDays: 30,
       },
     },
-    results: [],
+    results: { value: [] },
   };
   const passed = (measure: RecordedResult['measure'], version = '0.4.0'): RecordedResult => ({
     measure,
@@ -212,14 +223,16 @@ describe('report', () => {
   });
 
   it('counts a recorded result only for the release it was made with', () => {
-    const results = [passed('unattended-run')];
+    const results = { value: [passed('unattended-run')] };
     expect(statusOf({ results }, 'Unattended run')).toBe('met');
     expect(statusOf({ results, version: '0.5.0' }, 'Unattended run')).toBe('not-measured');
     expect(statusOf({ results, kind: 'pr' }, 'Unattended run')).toBe('not-measured');
   });
 
   it('uses the latest result', () => {
-    const results = [{ ...passed('glance'), date: '2027-02-01', passed: false }, passed('glance')];
+    const results = {
+      value: [{ ...passed('glance'), date: '2027-02-01', passed: false }, passed('glance')],
+    };
     expect(statusOf({ results }, 'Glance test')).toBe('missed');
   });
 
@@ -245,6 +258,7 @@ describe('report', () => {
     const report = renderReport({ ...input, alertLoad: { unavailable: 'USGS is down | sorry' } });
     expect(report).toContain('The replay did not run: USGS is down \\| sorry');
     expect(statusOf({ alertLoad: { unavailable: 'x' } }, 'Alert load')).toBe('not-measured');
+    expect(statusOf({ results: { unavailable: 'x' } }, 'Glance test')).toBe('not-measured');
     expect(statusOf({ gate: { unavailable: 'x' } }, 'Quality gate')).toBe('not-measured');
   });
 });

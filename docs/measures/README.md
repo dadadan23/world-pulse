@@ -17,7 +17,7 @@ It never blocks a merge or a release.
 | Measure | Checked automatically | Still needs you |
 |---|---|---|
 | Quality gate | Results of the CI checks for the commit | Nothing |
-| Unattended run | The real server and page with synthetic updates: 1 day's worth on a pull request, 7 on a release. Looks for growing memory, crashes, reloads and errors | A real 7-day run |
+| Unattended run | The real server and page with synthetic updates: 1 day's worth on a pull request, 7 on a release. Looks for growing memory and page elements, crashes, reloads and errors | A real 7-day run |
 | Alert load | Alerts a week, from replaying the same 91 days of real earthquakes through the app's alert rules | A target number, and whether people keep alerts on |
 | Frame rate | Draw calls, triangles, shader programs and textures, against [SPEC-384](../specs/SPEC-384.md) section 3 | Frame rate on real hardware (#434, #540, #549) |
 | Glance test | Nothing | People |
@@ -27,7 +27,7 @@ It never blocks a merge or a release.
 
 Limits of the automatic checks:
 
-- The simulated run speeds up the updates and the clock, but not timers. It finds leaks that grow with updates, not ones that grow with real time. It does not cover live feeds, Electron or a real GPU.
+- The simulated run speeds up the updates and the clock, but not timers. It finds leaks that grow with updates, not ones that grow with real time. It does not cover live feeds, Electron, graphics memory or a real GPU.
 - The alert replay has no geomagnetic storms or volcanoes, because their sources keep no history. It uses today's reviewed magnitudes, not the first estimates a display would have received. The real load is somewhat different.
 
 ## Running the ones that need you

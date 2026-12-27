@@ -2,7 +2,7 @@
  * How often alerts would have interrupted a display (PRD section 5): real earthquakes, played
  * through the app's own alert rules at their default settings.
  *
- * The period is fixed, so a different number means the rules changed, not the news. Geomagnetic
+ * The period is fixed, so a different number points to changed rules, not to the news. Geomagnetic
  * storms and volcanoes also raise alerts, but their sources keep no history to play back.
  */
 import axios from 'axios';

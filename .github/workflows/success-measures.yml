@@ -15,13 +15,17 @@ on:
         description: 'Simulated days of updates'
         type: string
         required: true
+    outputs:
+      written:
+        description: "'true' when there is a report"
+        value: ${{ jobs.report.outputs.written }}
   workflow_dispatch:
     inputs:
       kind:
         description: 'A release counts recorded results of this version'
         type: choice
-        options: [release, pr]
-        default: release
+        options: [pr, release]
+        default: pr
       days:
         description: 'Simulated days of updates (each takes about 3 minutes)'
         type: string
@@ -34,21 +38,28 @@ permissions:
 jobs:
   report:
     name: Success Measures Report
+    # A step that fails shows as a warning: a broken report must not mark a good commit as failed.
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
+    outputs:
+      written: ${{ steps.upload.outcome == 'success' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        continue-on-error: true
 
       - name: Setup Node.js
+        continue-on-error: true
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
+        continue-on-error: true
         run: npm ci
 
       - name: Cache Playwright browsers
+        continue-on-error: true
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -56,12 +67,16 @@ jobs:
           restore-keys: playwright-${{ runner.os }}-
 
       - name: Install Playwright browsers
+        continue-on-error: true
         run: npx playwright install --with-deps chromium
 
       - name: Build renderer
+        continue-on-error: true
         run: npm run build:renderer
 
       - name: Measure and write the report
+        timeout-minutes: 40
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MEASURES_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -72,8 +87,11 @@ jobs:
           cat measures-report/success-measures.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload report
+        id: upload
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: success-measures
           path: measures-report/
+          if-no-files-found: error
           retention-days: 90
