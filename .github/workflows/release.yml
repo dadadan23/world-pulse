@@ -81,3 +81,34 @@ jobs:
             release-artifacts/latest-linux.yml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Runs beside the release and never holds it up. A rehearsal gives the same report before the tag.
+  measures:
+    name: Success Measures
+    permissions:
+      contents: read
+      checks: read
+    uses: ./.github/workflows/success-measures.yml
+    with:
+      kind: release
+      days: '7'
+
+  attach-measures:
+    name: Attach Success Measures
+    needs: [release, measures]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: success-measures
+          path: measures-report
+
+      - name: Add the report to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" measures-report/success-measures.md --clobber

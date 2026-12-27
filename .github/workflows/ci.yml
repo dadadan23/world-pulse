@@ -141,3 +141,67 @@ jobs:
           name: dist
           path: dist/
           retention-days: 1
+
+  # Reports only: neither job is a required check, and the report itself never fails on a result.
+  measures:
+    name: Success Measures
+    needs: [lint, typecheck, test, e2e, build]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    permissions:
+      contents: read
+      checks: read
+    uses: ./.github/workflows/success-measures.yml
+    with:
+      kind: pr
+      days: '1'
+
+  measures-comment:
+    name: Comment Success Measures
+    needs: [measures]
+    # Dependabot and forks get a read-only token; their report is in the run summary.
+    if: >-
+      ${{ !cancelled() && needs.measures.result == 'success' &&
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Download report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: success-measures
+          path: measures-report
+
+      - name: Post or update the comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- success-measures -->';
+            const pr = { ...context.repo, issue_number: context.issue.number };
+            const { data: current } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: context.issue.number,
+            });
+            if (current.head.sha !== context.payload.pull_request.head.sha) {
+              core.notice('A newer commit was pushed, so its own run will comment.');
+              return;
+            }
+            const body = `${marker}\n${fs.readFileSync('measures-report/success-measures.md', 'utf8')}`;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...pr,
+              per_page: 100,
+            });
+            const previous = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker)
+            );
+            if (previous) {
+              await github.rest.issues.updateComment({
+                ...context.repo,
+                comment_id: previous.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({ ...pr, body });
+            }

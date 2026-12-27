@@ -186,6 +186,8 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 
 The glance, unattended-run and alert-load measures are new in this version and are proposals until the owner agrees to them.
 
+Every pull request and release gets a [report on these measures](../measures/README.md). It says which ones were not measured.
+
 ## 6. Roadmap
 
 | Order | Work | Depends on |

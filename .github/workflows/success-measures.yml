@@ -1,0 +1,79 @@
+# Success measures report (PRD section 5, docs/measures/README.md). It reports and never blocks.
+#
+# ci.yml runs it on pull requests, and release.yml on releases and rehearsals. Run it by hand to
+# check any branch.
+name: Success Measures
+
+on:
+  workflow_call:
+    inputs:
+      kind:
+        description: 'pr or release'
+        type: string
+        required: true
+      days:
+        description: 'Simulated days of updates'
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'A release counts recorded results of this version'
+        type: choice
+        options: [release, pr]
+        default: release
+      days:
+        description: 'Simulated days of updates (each takes about 3 minutes)'
+        type: string
+        default: '7'
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  report:
+    name: Success Measures Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: playwright-${{ runner.os }}-
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Build renderer
+        run: npm run build:renderer
+
+      - name: Measure and write the report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MEASURES_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          KIND: ${{ inputs.kind }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          npm run measures -- --kind "$KIND" --days "$DAYS" --out measures-report
+          cat measures-report/success-measures.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: success-measures
+          path: measures-report/
+          retention-days: 90

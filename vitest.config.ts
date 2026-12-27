@@ -28,7 +28,7 @@ export default defineConfig({
       ['src/shared/**', 'node'],
     ],
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       all: false,

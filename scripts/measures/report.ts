@@ -1,0 +1,197 @@
+/** Turns measurements into the success measures report. Pure, so every wording can be tested. */
+import { ALERT_PERIOD, type AlertLoad } from './alertLoad';
+import type { QualityGate } from './checks';
+import type { Growth } from './growth';
+import { RENDER_CEILINGS, type RenderCost } from './renderCost';
+import type { RecordedMeasure, RecordedResult } from './results';
+import type { SoakResult } from './soak';
+
+/** A measurement, or why there is none. */
+export type Measured<T> = { value: T } | { unavailable: string };
+
+export interface ReportInput {
+  kind: 'pr' | 'release';
+  version: string;
+  commit: string;
+  gate: Measured<QualityGate>;
+  renderCost: Measured<RenderCost>;
+  soak: Measured<SoakResult>;
+  alertLoad: Measured<AlertLoad>;
+  results: readonly RecordedResult[];
+}
+
+export type Status = 'met' | 'missed' | 'attention' | 'not-measured' | 'no-target';
+
+export interface Row {
+  measure: string;
+  target: string;
+  status: Status;
+  detail: string;
+}
+
+const LABEL: Record<Status, string> = {
+  met: '✅ Met',
+  missed: '❌ Missed',
+  attention: '⚠️ Look at this',
+  'not-measured': '⬜ Not measured',
+  'no-target': 'ℹ️ No target yet',
+};
+
+/**
+ * What people or real hardware found. It counts for a release only if that version was tested. A
+ * pull request changes the app, so there an earlier result is context and never a pass.
+ */
+function recorded(input: ReportInput, measure: RecordedMeasure): Pick<Row, 'status' | 'detail'> {
+  const last = input.results
+    .filter((result) => result.measure === measure)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .at(-1);
+  if (!last) return { status: 'not-measured', detail: 'Never run.' };
+  const outcome = `${last.passed ? 'Passed' : 'Failed'} on ${last.date} with v${last.version}: ${last.note}`;
+  if (input.kind === 'release' && last.version === input.version) {
+    return { status: last.passed ? 'met' : 'missed', detail: outcome };
+  }
+  return { status: 'not-measured', detail: `Not run for this version. ${outcome}` };
+}
+
+function gateRow(gate: ReportInput['gate']): Pick<Row, 'status' | 'detail'> {
+  if ('unavailable' in gate) return { status: 'not-measured', detail: gate.unavailable };
+  const { passed, failed, missing } = gate.value;
+  if (failed.length > 0) return { status: 'missed', detail: `Failed: ${failed.join(', ')}.` };
+  if (missing.length > 0) {
+    return { status: 'not-measured', detail: `No result for: ${missing.join(', ')}.` };
+  }
+  return { status: 'met', detail: `All ${passed.length} checks passed.` };
+}
+
+const count = (n: number) => n.toLocaleString('en-US');
+const plural = (n: number, noun: string) => `${count(n)} ${noun}${n === 1 ? '' : 's'}`;
+
+/** An automatic check can raise a concern, but passing it never stands in for the real measure. */
+function withStandIn(
+  row: Pick<Row, 'status' | 'detail'>,
+  standIn: { concern: boolean; text: string }
+): Pick<Row, 'status' | 'detail'> {
+  return {
+    status: standIn.concern && row.status !== 'missed' ? 'attention' : row.status,
+    detail: `${row.detail} ${standIn.text}`,
+  };
+}
+
+function renderCostText(cost: ReportInput['renderCost']) {
+  if ('unavailable' in cost) {
+    return { concern: false, text: `Rendering work was not counted: ${cost.unavailable}` };
+  }
+  const { value } = cost;
+  const over = (Object.keys(RENDER_CEILINGS) as (keyof RenderCost)[]).some(
+    (key) => value[key] > RENDER_CEILINGS[key]
+  );
+  const part = (key: keyof RenderCost, unit: string) =>
+    `${count(value[key])} of ${count(RENDER_CEILINGS[key])} ${unit}`;
+  return {
+    concern: over,
+    text:
+      `Rendering work per frame is ${over ? 'over its ceiling' : 'within its ceilings'}: ` +
+      `${part('drawCalls', 'draw calls')}, ${part('triangles', 'triangles')}, ` +
+      `${part('shaderPrograms', 'shader programs')}, ${part('textureMiB', 'MiB of textures')}.`,
+  };
+}
+
+function growthText(name: string, { firstMiB, lastMiB, growing }: Growth) {
+  return `${name} memory ${growing ? '**kept growing**' : 'was steady'} (${firstMiB.toFixed(1)} to ${lastMiB.toFixed(1)} MiB)`;
+}
+
+function soakText(soak: ReportInput['soak']) {
+  if ('unavailable' in soak) {
+    // A soak that breaks is a finding: the app may have stopped.
+    return { concern: true, text: `The simulated run did not finish: ${soak.unavailable}` };
+  }
+  const { simulatedDays, realMinutes, updates, faults, page, server } = soak.value;
+  return {
+    concern: faults.length > 0 || page.growing || server.growing,
+    text:
+      `Simulated ${plural(Math.round(simulatedDays * 10) / 10, 'day')} of updates ` +
+      `(${count(updates)} in ${plural(Math.max(1, Math.round(realMinutes)), 'minute')}): ` +
+      `${growthText('page', page)}, ${growthText('server', server)}, ` +
+      `${faults.length === 0 ? 'no crashes or errors' : `**${faults.join('; ')}**`}.`,
+  };
+}
+
+function alertRow(input: ReportInput): Pick<Row, 'status' | 'detail'> {
+  const row = recorded(input, 'alert-load');
+  const load = input.alertLoad;
+  if ('unavailable' in load) {
+    return { ...row, detail: `${row.detail} The replay did not run: ${load.unavailable}` };
+  }
+  const { days, from, alerts, perWeek, busiestDay, quietDays } = load.value;
+  return {
+    status: row.status === 'not-measured' ? 'no-target' : row.status,
+    detail:
+      `**${perWeek.toFixed(1)} alerts a week** at the default settings: ${plural(alerts, 'alert')} from ` +
+      `the real earthquakes of ${days} days from ${from}. At most ${busiestDay.alerts} in a day ` +
+      `(${busiestDay.date}), and none on ${plural(quietDays, 'day')}. Storms and volcanoes are not included.` +
+      (row.detail === 'Never run.' ? '' : ` ${row.detail}`),
+  };
+}
+
+export function buildRows(input: ReportInput): Row[] {
+  return [
+    {
+      measure: 'Quality gate',
+      target: 'Validation and end-to-end tests pass',
+      ...gateRow(input.gate),
+    },
+    {
+      measure: 'Unattended run',
+      target: '7 days without a restart or growing memory',
+      ...withStandIn(recorded(input, 'unattended-run'), soakText(input.soak)),
+    },
+    {
+      measure: 'Alert load',
+      target: 'Few enough alerts that nobody turns them off',
+      ...alertRow(input),
+    },
+    {
+      measure: 'Frame rate',
+      target: '60 fps on recommended hardware, 30 fps on the minimum',
+      ...withStandIn(recorded(input, 'frame-rate'), renderCostText(input.renderCost)),
+    },
+    {
+      measure: 'Glance test',
+      target: 'From 3 metres, name the most important event within 5 seconds',
+      ...recorded(input, 'glance'),
+    },
+    {
+      measure: '60-second test',
+      target: 'Someone new says it looks like NASA or a film',
+      ...recorded(input, 'first-impression'),
+    },
+  ];
+}
+
+const cell = (text: string) => text.replaceAll('|', '\\|').replace(/\s*\n\s*/g, ' ');
+
+export function renderReport(input: ReportInput): string {
+  const rows = buildRows(input);
+  const total = (...statuses: Status[]) => rows.filter((r) => statuses.includes(r.status)).length;
+  const problems = total('missed', 'attention');
+  const subject = input.kind === 'pr' ? 'this pull request' : `v${input.version.replace(/^v/, '')}`;
+  const lines = [
+    `## Success measures for ${subject}`,
+    '',
+    `**${problems === 0 ? 'No problems in what was measured' : `${problems} of ${rows.length} need attention`}.** ` +
+      `${total('met')} met, ${total('not-measured')} not measured, ${total('no-target')} without a target.`,
+    '',
+    '| Measure | Target | Status | Result |',
+    '|---|---|---|---|',
+    ...rows.map((r) => `| ${r.measure} | ${r.target} | ${LABEL[r.status]} | ${cell(r.detail)} |`),
+    '',
+    'This report never blocks a merge or a release. "Not measured" is not a pass: those measures need ' +
+      'people, real hardware or a real week. How to run and record them: ' +
+      '[docs/measures](https://github.com/dadadan23/world-pulse/blob/main/docs/measures/README.md).',
+    '',
+    `<sub>Commit ${input.commit.slice(0, 7)}. Alert replay period: ${ALERT_PERIOD.days} days, always the same, so a change means the alert rules changed.</sub>`,
+    '',
+  ];
+  return lines.join('\n');
+}
