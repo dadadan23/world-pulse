@@ -1,5 +1,5 @@
 /** Synthetic updates at the pace of the real sources, for the soak. Seeded, so runs are alike. */
-import type { Event } from '../../src/shared/types';
+import type { Event, SpaceWeather } from '../../src/shared/types';
 
 /** The ISS updates most often, so everything else is a multiple of its 10 seconds. */
 export const TICK_MS = 10_000;
@@ -119,5 +119,15 @@ export function createTraffic(seed = 1): (tick: number, now: number) => Event[][
       );
     }
     return batches;
+  };
+}
+
+/** A space weather reading with a full day of history. */
+export function createSpaceWeather(tick: number, now: number): SpaceWeather {
+  const speed = 400 + Math.round(100 * Math.sin(tick / 500));
+  return {
+    solarWind: { speed, time: now, history: new Array<number>(48).fill(speed) },
+    magneticField: { bz: Math.round(5 * Math.sin(tick / 200)), time: now },
+    xray: { fluxClass: 'C1.0', time: now },
   };
 }

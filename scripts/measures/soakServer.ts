@@ -3,7 +3,7 @@
  * when told to, and reports its own memory.
  */
 import { installScaledClock } from './scaledClock';
-import { createTraffic } from './traffic';
+import { createSpaceWeather, createTraffic } from './traffic';
 import { createApp } from '../../src/server/app';
 import { computeBaselines } from '../../src/server/baselines/baselineJob';
 import { HistoricalCollector } from '../../src/server/collectors/historical';
@@ -21,7 +21,7 @@ installScaledClock({ start: Number(start), speed: Number(speed) });
 
 const reply = (message: SoakReply) => process.send?.(message);
 const history = new HistoryStore(dbPath);
-const { httpServer, io, addEvents, setBaselines } = createApp({
+const { httpServer, io, addEvents, setBaselines, setSpaceWeather, startSweep } = createApp({
   historyStatus: () => history.status,
 });
 
@@ -48,6 +48,7 @@ async function sendTick(): Promise<void> {
   if (tick % HOUR_TICKS === 0) addEvents(await planets.fetch());
   if (tick % (24 * HOUR_TICKS) === 0) addEvents(await historical.fetch());
   if (tick % 30 === 0) setBaselines(computeBaselines(history, Date.now(), 30));
+  if (tick % 30 === 0) setSpaceWeather(createSpaceWeather(tick, Date.now()));
   tick++;
 }
 
@@ -70,6 +71,7 @@ process.on('message', async (command: SoakCommand) => {
 });
 process.on('disconnect', () => process.exit(0));
 
+startSweep();
 httpServer.listen(0, '127.0.0.1', () => {
   const address = httpServer.address();
   if (address && typeof address === 'object') reply({ name: 'ready', port: address.port });

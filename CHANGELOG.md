@@ -33,6 +33,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   turns to the featured event after 15 seconds (#559)
 - Historical sites take turns on the globe, six at a time. Ones that were featured or opened leave
   first, and ones related to live events come first where possible (#559)
+- Success measures report on pull requests and releases, which says what was not measured (#563)
 
 ### Fixed
 
