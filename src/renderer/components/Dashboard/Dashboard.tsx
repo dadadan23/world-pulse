@@ -1,8 +1,11 @@
+import { useRef } from 'react';
 import { useAlertStore } from '../../alert/useAlertStore';
+import { useAutoRotation } from '../../hooks/useAutoRotation';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { useOrientation } from '../../hooks/useOrientation';
 import { AlertOverlay } from '../AlertOverlay/AlertOverlay';
 import { Globe } from '../Globe/Globe';
+import { useEngageGlitch } from '../Globe/useEngageGlitch';
 import { HudStatusPanel } from '../HudStatusPanel/HudStatusPanel';
 import { HudCollectorPanel } from '../HudCollectorPanel/HudCollectorPanel';
 import { HudEventPanel } from '../HudEventPanel/HudEventPanel';
@@ -23,7 +26,10 @@ import { PrimaryDegradedBanner } from '../PrimaryDegradedBanner/PrimaryDegradedB
 export function Dashboard() {
   // Request geolocation once on mount; result stored in Zustand
   useGeolocation();
+  useAutoRotation();
   const isPortrait = useOrientation();
+  const globeRef = useRef<HTMLDivElement>(null);
+  useEngageGlitch(globeRef);
   const alerting = useAlertStore((state) => state.phase.name === 'alert');
 
   return (
@@ -32,7 +38,7 @@ export function Dashboard() {
       data-alert={alerting || undefined}
     >
       {/* Globe canvas -- fills entire viewport, z-0 */}
-      <div className="fixed inset-0 z-0">
+      <div ref={globeRef} className="fixed inset-0 z-0">
         <Globe />
       </div>
 
@@ -74,7 +80,7 @@ export function Dashboard() {
       {/* Right center: event detail slide-in */}
       <HudEventPanel />
 
-      {/* Bottom center: display mode toggles, above the ticker */}
+      {/* Bottom center: display modes, scenes and Showtime, above the ticker */}
       <ModeDeck isPortrait={isPortrait} />
 
       {/* Bottom: scrolling event ticker */}

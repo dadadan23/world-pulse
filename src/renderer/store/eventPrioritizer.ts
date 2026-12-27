@@ -39,20 +39,28 @@ export function selectFeaturedEvent(events: Event[]): Event | null {
   });
 }
 
+/** Rotation covers this many of the best events, the current one included. */
+export const FEATURED_ROTATION_SIZE = 5;
+
 /**
- * Rotate to the next highest-priority event, skipping the current featured event.
- * Intended for use by the auto-rotation timer (see FEATURED_ROTATION_MS).
+ * Rotate to the best event that has not had the slot lately (see FEATURED_ROTATION_MS), by the
+ * rules of selectFeaturedEvent.
  *
- * Selection follows the same rules as selectFeaturedEvent.
- *
- * When the current event is the only one available it is returned unchanged.
+ * `recentIds` lists the latest featured events, oldest first. When every event is in it, the one
+ * featured longest ago comes round again. When the current event is the only one available it is
+ * returned unchanged.
  */
-export function rotateFeaturedEvent(events: Event[], currentFeatured: Event | null): Event | null {
-  if (events.length === 0) return null;
+export function rotateFeaturedEvent(
+  events: Event[],
+  currentFeatured: Event | null,
+  recentIds: readonly string[] = []
+): Event | null {
+  const others = events.filter((e) => e.id !== currentFeatured?.id);
+  if (others.length === 0) return events.length > 0 ? currentFeatured : null;
 
-  const candidates = currentFeatured ? events.filter((e) => e.id !== currentFeatured.id) : events;
-
-  if (candidates.length === 0) return currentFeatured;
-
-  return selectFeaturedEvent(candidates);
+  const fresh = others.filter((e) => !recentIds.includes(e.id));
+  if (fresh.length > 0) return selectFeaturedEvent(fresh);
+  return others.reduce((oldest, e) =>
+    recentIds.indexOf(e.id) < recentIds.indexOf(oldest.id) ? e : oldest
+  );
 }

@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import type { Event } from '@shared/types';
+import { FEATURED_ROTATION_MS } from '../../store/eventPrioritizer';
 import { Dashboard } from './Dashboard';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -86,6 +88,26 @@ describe('Dashboard', () => {
     // The panel exists but is translated off-screen (selectedEvent is null)
     // Verify no event type label (e.g., "EARTHQUAKE EVENT") is shown
     expect(screen.queryByText(/EVENT$/)).not.toBeInTheDocument();
+  });
+
+  it('rotates the featured event every minute while it is on screen (#551)', () => {
+    vi.useFakeTimers();
+    const quake = (id: string, severity: number): Event => ({
+      id,
+      timestamp: Date.now(),
+      type: 'earthquake',
+      source: 'test',
+      location: { lat: 0, lon: 0 },
+      severity,
+      title: id,
+      data: { magnitude: severity, depth: 10 },
+    });
+    useAppStore.getState().setEvents([quake('first', 8), quake('second', 7)]);
+    render(<Dashboard />);
+    expect(useAppStore.getState().featuredEvent?.id).toBe('first');
+    act(() => vi.advanceTimersByTime(FEATURED_ROTATION_MS));
+    expect(useAppStore.getState().featuredEvent?.id).toBe('second');
+    vi.useRealTimers();
   });
 
   describe('portrait orientation', () => {

@@ -903,10 +903,62 @@ body {
    ============================================ */
 .ob-deck {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.ob-deck-row {
+  display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  pointer-events: none;
+}
+
+.ob-deck-scenes {
+  max-height: 64px;
+  transition:
+    max-height var(--ob-timing-fade) var(--ob-easing-snap),
+    opacity var(--ob-timing-fade) var(--ob-easing-snap),
+    visibility var(--ob-timing-fade);
+}
+
+.ob-scene {
+  pointer-events: auto;
+  padding: 4px 10px;
+  font-family: var(--ob-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ob-text-dim);
+  background: var(--ob-bg-panel);
+  border: 1px solid var(--ob-border-subtle);
+  cursor: pointer;
+  transition:
+    color var(--ob-timing-snap) var(--ob-easing-snap),
+    border-color var(--ob-timing-snap) var(--ob-easing-snap);
+}
+
+.ob-scene kbd {
+  font: inherit;
+  margin-left: 4px;
+  opacity: 0.6;
+}
+
+.ob-scene:hover {
+  color: var(--ob-text-primary);
+  border-color: var(--ob-border-active);
+}
+
+.ob-scene[aria-pressed='true'] {
+  color: var(--ob-accent-cyan);
+  border-color: var(--ob-accent-cyan);
+  box-shadow: 0 0 8px var(--ob-glow-cyan);
+}
+
+.ob-scene:focus-visible {
+  outline: 2px solid var(--ob-accent-cyan);
+  outline-offset: 2px;
 }
 
 .ob-chip {
@@ -918,7 +970,13 @@ body {
   background: var(--ob-bg-panel);
   border: 1px solid var(--ob-border-subtle);
   cursor: pointer;
+  /* A held finger is a preview, not a scroll, a selection or a context menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  max-height: 64px;
   transition:
+    max-height var(--ob-timing-fade) var(--ob-easing-snap),
     border-color var(--ob-timing-snap) var(--ob-easing-snap),
     box-shadow var(--ob-timing-snap) var(--ob-easing-snap);
 }
@@ -1000,9 +1058,134 @@ body {
   box-shadow: 0 0 6px var(--ob-chip-tone);
 }
 
+/* Turning a mode on: the corner ticks close in on the chip */
+.ob-chip[data-engaging]::before,
+.ob-chip[data-engaging]::after,
+.ob-chip[data-engaging] .ob-chip-inner::before,
+.ob-chip[data-engaging] .ob-chip-inner::after {
+  animation: bracketClose var(--ob-timing-fade) var(--ob-easing-snap);
+}
+
+@keyframes bracketClose {
+  from {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* Preview while held: amber, and the LED blinks */
+.ob-chip[data-peeking] {
+  border-color: var(--ob-accent-amber);
+}
+.ob-chip[data-peeking] .ob-chip-glyph {
+  stroke: var(--ob-accent-amber);
+}
+.ob-chip[data-peeking] .ob-chip-state {
+  color: var(--ob-accent-amber);
+}
+.ob-chip[data-peeking] .ob-chip-led {
+  background: var(--ob-accent-amber);
+  animation: ledBlink calc(var(--ob-timing-fade) * 2) steps(2) infinite;
+}
+
+@keyframes ledBlink {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Nobody there: only the LEDs stay. A touch on them wakes the deck instead of toggling. */
+.ob-deck[data-idle] .ob-chip {
+  max-height: 12px;
+  overflow: hidden;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ob-deck[data-idle] :is(.ob-chip, .ob-scene) {
+  pointer-events: none;
+}
+.ob-deck[data-idle] :is(.ob-chip-glyph, .ob-chip-name, .ob-chip-state, kbd) {
+  display: none;
+}
+.ob-deck[data-idle] :is(.ob-chip, .ob-chip-inner)::before,
+.ob-deck[data-idle] :is(.ob-chip, .ob-chip-inner)::after {
+  display: none;
+}
+.ob-deck[data-idle] .ob-chip-inner {
+  display: block;
+  padding: 3px 4px;
+}
+.ob-deck[data-idle] .ob-chip-led {
+  width: 24px;
+  height: 4px;
+}
+.ob-deck[data-idle] .ob-deck-scenes {
+  max-height: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Time left on the current Showtime scene */
+.ob-showtime-progress {
+  height: 2px;
+  background: var(--ob-border-subtle);
+}
+.ob-showtime-progress i {
+  display: block;
+  height: 100%;
+  background: var(--ob-accent-cyan);
+  transform-origin: left;
+  animation: progressFill linear both;
+}
+
+@keyframes progressFill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Names the mode or scene that changed */
+.ob-toast {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  max-width: 100%;
+  padding: 6px 14px;
+  transform: translateX(-50%);
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: var(--ob-accent-cyan);
+  background: var(--ob-bg-primary);
+  border: 1px solid var(--ob-border-active);
+  animation: alertFadeIn var(--ob-timing-fade) var(--ob-easing-snap);
+}
+.ob-toast[data-tone='off'] {
+  color: var(--ob-text-dim);
+  border-color: var(--ob-border-subtle);
+}
+.ob-toast[data-tone='peek'] {
+  color: var(--ob-accent-amber);
+  border-color: var(--ob-accent-amber);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ob-chip {
+  .ob-chip,
+  .ob-scene,
+  .ob-deck-scenes {
     transition: none;
+  }
+
+  .ob-toast,
+  .ob-showtime-progress i,
+  .ob-chip[data-peeking] .ob-chip-led,
+  .ob-chip[data-engaging]::before,
+  .ob-chip[data-engaging]::after,
+  .ob-chip[data-engaging] .ob-chip-inner::before,
+  .ob-chip[data-engaging] .ob-chip-inner::after {
+    animation: none;
   }
 }
 
@@ -1027,7 +1210,7 @@ body {
   }
 
   .ob-side-column {
-    bottom: 100px;
+    bottom: 132px;
   }
 }
 
@@ -1125,10 +1308,10 @@ body {
   pointer-events: auto;
 }
 
-/* Portrait: clear of the header panels above and of a two-row Mode Deck below */
+/* Portrait: clear of the header panels above and of a Mode Deck with two rows of chips below */
 .ob-hud-panel.ob-baselines-portrait {
   position: fixed;
-  bottom: 300px;
+  bottom: 332px;
   left: 50%;
   width: min(640px, calc(100vw - 40px));
   transform: translateX(-50%);

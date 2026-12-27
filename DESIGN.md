@@ -218,6 +218,19 @@ Dashboard (`src/renderer/components/Dashboard/Dashboard.tsx`) stacks layers:
 HUD panels must be `fixed` positioned, never `absolute`. This keeps them
 viewport-relative regardless of content height.
 
+### Mode Deck, Scenes and Showtime
+
+Two rows: mode chips, then scene buttons and Showtime. Rules live in `src/renderer/modes/`.
+
+- On is louder than off. Turning a mode on closes the corner ticks (`bracketClose`), lights the LED
+  and plays `.ob-glitch` once on the globe. Turning it off only shows a dim message.
+- One message at a time (`.ob-toast`). A new one replaces the old one, and it never takes focus.
+- A held mode is amber, its LED blinks and its state reads PEEK. It is never saved.
+- After 6 s without input only the LEDs stay. A touch on them wakes the deck and toggles nothing.
+- Showtime shows a thin line that fills over each scene. It restores the viewer's modes when it
+  stops, pauses during an alert, and is never saved.
+- Reduced motion: no brackets, glitch, blink or transitions; the Showtime line is static.
+
 ### Critical Event Alert
 
 One event at a time takes over the display (`src/renderer/alert/alertMachine.ts`

@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useAlertStore } from '../../alert/useAlertStore';
+import { endPeek, startPeek, toggleMode } from '../../modes/modeActions';
+import { createPressMachine } from '../../modes/pressMachine';
 import { MODES, type ModeId } from '../../modes/registry';
+import { SCENES } from '../../modes/scenes';
+import { useShowtime } from '../../modes/useShowtime';
 import { selectModeActive, useSettingsStore } from '../../store/useSettingsStore';
 import { ModeChip } from './ModeChip';
+import { ModeToast } from './ModeToast';
+import { SceneButton, ShowtimeButton } from './SceneButton';
+import { useDeckIdle } from './useDeckIdle';
 import { isModalOpen, useModeHotkeys } from './useModeHotkeys';
 
 const STEP: Record<string, number> = {
@@ -11,48 +19,50 @@ const STEP: Record<string, number> = {
   ArrowUp: -1,
 };
 
-function DeckChip({
-  index,
-  focusIndex,
-  onFocus,
-  register,
-}: {
-  index: number;
-  focusIndex: number;
-  onFocus: (index: number) => void;
-  register: (index: number, node: HTMLButtonElement | null) => void;
-}) {
-  const mode = MODES[index];
-  const active = useSettingsStore(selectModeActive(mode.id as ModeId));
-  const toggleMode = useSettingsStore((state) => state.toggleMode);
+/** Chips, then scenes, then Showtime. */
+const CONTROL_COUNT = MODES.length + SCENES.length + 1;
 
+const createPresses = () =>
+  createPressMachine<ModeId>({
+    isOn: (id) => selectModeActive(id)(useSettingsStore.getState()),
+    onTap: toggleMode,
+    onPeekStart: startPeek,
+    onPeekEnd: endPeek,
+  });
+
+/** Thin line that fills while a Showtime scene is on. An alert pauses the cycle and hides it. */
+function ShowtimeProgress() {
+  const scene = useSettingsStore((state) => state.showtime?.scene);
+  const seconds = useSettingsStore((state) => state.showtimeCycleSeconds);
+  const alerting = useAlertStore((state) => state.phase.name === 'alert');
+  if (!scene || alerting) return null;
   return (
-    <ModeChip
-      ref={(node) => register(index, node)}
-      mode={mode}
-      active={active}
-      tabIndex={index === focusIndex ? 0 : -1}
-      onFocus={() => onFocus(index)}
-      onToggle={() => toggleMode(mode.id)}
-    />
+    <div className="ob-showtime-progress" data-testid="showtime-progress" aria-hidden="true">
+      <i key={scene} style={{ animationDuration: `${seconds}s` }} />
+    </div>
   );
 }
 
 /**
- * Row of mode toggles above the ticker. One tab stop; arrow keys move between chips and
- * Enter toggles, so a TV remote can drive it.
+ * Mode toggles and scenes above the ticker. One tab stop; arrow keys move between controls and
+ * Enter activates, so a TV remote can drive it. Collapses to a strip of LEDs when nobody is there.
  */
 export function ModeDeck({ isPortrait = false }: { isPortrait?: boolean }) {
   const [focusIndex, setFocusIndex] = useState(0);
-  const chips = useRef<(HTMLButtonElement | null)[]>([]);
-  useModeHotkeys();
+  const [presses] = useState(createPresses);
+  const deck = useRef<HTMLDivElement>(null);
+  const idle = useDeckIdle(deck);
+  useModeHotkeys(presses);
+  useShowtime();
+
+  const focusControl = (index: number) => deck.current?.querySelectorAll('button')[index]?.focus();
 
   // A remote has no Tab key: an arrow press with nothing focused enters the deck.
   useEffect(() => {
     function enterDeck(event: globalThis.KeyboardEvent) {
       if (!(event.key in STEP) || document.activeElement !== document.body || isModalOpen()) return;
       event.preventDefault();
-      chips.current[focusIndex]?.focus();
+      focusControl(focusIndex);
     }
     window.addEventListener('keydown', enterDeck);
     return () => window.removeEventListener('keydown', enterDeck);
@@ -60,35 +70,44 @@ export function ModeDeck({ isPortrait = false }: { isPortrait?: boolean }) {
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     let next: number;
-    if (event.key in STEP) next = (focusIndex + STEP[event.key] + MODES.length) % MODES.length;
+    if (event.key in STEP) next = (focusIndex + STEP[event.key] + CONTROL_COUNT) % CONTROL_COUNT;
     else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = MODES.length - 1;
+    else if (event.key === 'End') next = CONTROL_COUNT - 1;
     else return;
     event.preventDefault();
     event.stopPropagation();
-    chips.current[next]?.focus();
+    focusControl(next);
   }
+
+  const control = (index: number) => ({
+    tabIndex: index === focusIndex ? 0 : -1,
+    onFocus: () => setFocusIndex(index),
+  });
 
   return (
     <div
+      ref={deck}
       role="toolbar"
       aria-label="Display modes"
+      data-idle={idle || undefined}
       className={`ob-deck fixed z-20 ${
         isPortrait ? 'bottom-[182px] left-5 right-5' : 'bottom-[52px] left-[260px] right-[260px]'
       }`}
       onKeyDown={handleKeyDown}
     >
-      {MODES.map((mode, index) => (
-        <DeckChip
-          key={mode.id}
-          index={index}
-          focusIndex={focusIndex}
-          onFocus={setFocusIndex}
-          register={(i, node) => {
-            chips.current[i] = node;
-          }}
-        />
-      ))}
+      <ModeToast />
+      <div className="ob-deck-row">
+        {MODES.map((mode, index) => (
+          <ModeChip key={mode.id} mode={mode} presses={presses} {...control(index)} />
+        ))}
+      </div>
+      <div className="ob-deck-row ob-deck-scenes">
+        {SCENES.map((scene, index) => (
+          <SceneButton key={scene.id} scene={scene} {...control(MODES.length + index)} />
+        ))}
+        <ShowtimeButton {...control(CONTROL_COUNT - 1)} />
+      </div>
+      <ShowtimeProgress />
     </div>
   );
 }

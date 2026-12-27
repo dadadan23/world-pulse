@@ -5,6 +5,7 @@ import { EVENT_TYPE_LABELS } from '../../utils/eventTypeLabels';
 import { TICKER_SPEED_OPTIONS } from '../../utils/tickerSpeed';
 import { SEVERITY_LEVELS } from '@shared/types';
 import { AlertSection } from './AlertSection';
+import { DeckSection } from './DeckSection';
 import { QualitySection } from './QualitySection';
 import { saveLocationOverride, clearLocationOverride } from '../../utils/locationSettingsApi';
 
@@ -188,6 +189,8 @@ export function SettingsModal() {
           </section>
 
           <QualitySection />
+
+          <DeckSection />
 
           <section>
             <span className="ob-label text-ob-text-dim tracking-ultrawide">SEVERITY ALERTS</span>
