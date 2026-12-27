@@ -138,9 +138,7 @@ Mount a volume or the history is lost when the container is replaced:
 docker run -p 3000:3000 -v world-pulse-data:/app/data ghcr.io/dadadan23/world-pulse:latest
 ```
 
-Then open `http://localhost:3000` on the same machine. Opening it from another device shows a blank page
-for now (see [known limits](./SPEC.md#10-known-limits)). The server has no sign-in, so keep it off the
-internet.
+Then open `http://localhost:3000`. The server has no sign-in, so keep it off the internet.
 
 A bind-mounted host folder must be writable by the image's `node` user (uid 1000).
 

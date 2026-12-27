@@ -14,12 +14,14 @@ GitHub issues are the source of truth. This page explains the order. What each i
 
 These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
+## In progress
+
+Bug fixes, in one pull request: #553 (BC battles dated AD), #554 (CSS reset cancels Tailwind spacing), and the web build showing a blank page when opened from another device.
+
 ## Ready to pick up
 
 | Priority | Issue | Note |
 |---|---|---|
-| P2 | #554 CSS reset cancels Tailwind spacing | Bug; check the layout everywhere after the fix |
-| P3 | #553 BC battles dated AD | Bug; architect review |
 | P2 | #412 to #414 Space weather | Architect review; extends the aurora source |
 | P2 | #409 to #411 Wildfires | Architect review; needs a free FIRMS key |
 | P2 | #448 CI performance probe | Workflow change, so architect review |
@@ -37,9 +39,8 @@ These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## Found while updating the documents, not filed
 
-1. The web build shows a blank page when opened from another device over plain HTTP.
-2. The 60-minute event expiry exists but is never started.
-3. The installed app has no way to enter API keys.
+1. The 60-minute event expiry exists but is never started. What should expire is PRD question OQ-5.
+2. The installed app has no way to enter API keys.
 
 ## Tracker housekeeping
 

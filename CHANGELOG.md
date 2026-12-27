@@ -51,7 +51,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Known limits
 
-- The web build and Docker image show the display only in a browser on the same machine
 - Events leave the server when 100 newer ones arrive, not after 60 minutes as intended
 
 ## [0.3.0] - 2026-12-26

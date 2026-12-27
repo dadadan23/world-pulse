@@ -2,7 +2,7 @@
 
 Draft of the GitHub release text for the work merged since v0.3.0 (PRs #545, #550 and #552). Nothing here is published. These are new features, so the version should be **0.4.0**.
 
-Before publishing, check the known limits against the open issues, add fixes merged since, replace `v0.4.0` if another version is chosen, and follow [`RELEASE.md`](../RELEASE.md). Copy everything below the line.
+Before publishing, check the known limits against the open issues, add fixes merged since (expected: #553, #554 and opening the web build from another device), replace `v0.4.0` if another version is chosen, and follow [`RELEASE.md`](../RELEASE.md). Copy everything below the line.
 
 ---
 
@@ -38,8 +38,6 @@ Three things are on by default after this update. Each can be changed or turned 
 ## Known limits
 
 - Weather and headlines need API keys, set as `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment that starts the app.
-- The battles of Marathon and Thermopylae are dated AD instead of BC (#553).
-- The Docker image shows the display only in a browser on the same machine.
 - The contents of the four scenes may still change.
 - Not yet tested on a Raspberry Pi. macOS and Windows packages are not available.
 

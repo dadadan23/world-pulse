@@ -27,7 +27,7 @@ One Node.js server polls the feeds and pushes events to any number of displays. 
 | Mode | How it runs | State |
 |---|---|---|
 | Desktop (primary) | Electron starts the server as a child process and restarts it up to 3 times after a crash | Released for Linux |
-| Web, single process | Express serves the API, Socket.io and the built display on one port. Also the Docker image | Works in a browser on the same machine only ([section 10](#10-known-limits)) |
+| Web, single process | Express serves the API, Socket.io and the built display on one port. Also the Docker image | Works; use a trusted network, because there is no sign-in |
 | Development | Vite on 5173, server on 3000 | Works |
 
 ## 2. Technology
@@ -187,10 +187,7 @@ Development reads `.env.local`, then `.env`.
 
 | Limit | Effect | Tracking |
 |---|---|---|
-| The web build does not load from another device over plain HTTP | Blank page: the security headers make the browser ask for the scripts over HTTPS. The build also expects the server at `localhost:3000` | No issue yet |
-| Event expiry is not started | Events leave the cache only when 100 newer ones arrive, so old ones can stay on a quiet day. Expired weather and rate-limit entries stay in memory | No issue yet |
-| BC battle dates are stored as AD | Marathon and Thermopylae show the wrong era | #553 |
-| A CSS reset cancels Tailwind spacing | Some spacing classes have no effect | #554 |
+| Event expiry is not started | Events leave the cache only when 100 newer ones arrive, so old ones can stay on a quiet day. Expired weather and rate-limit entries stay in memory. Starting it as written would also drop historical sites after an hour, so what should expire has to be decided first | No issue yet |
 | ISS track is approximate | A few minutes ahead only; not for prediction | #366 |
 | No key entry in the installed app | Keys must be set in the environment | No issue yet |
 | Frame budgets are assumptions | No real device has been measured | #434, #549 |

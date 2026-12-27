@@ -169,7 +169,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R12.1 | Linux AppImage and `.deb` that update without asking | Shipped in v0.3.0. No real update between two published versions has happened yet |
 | R12.2 | macOS and Windows packages | Open. macOS is blocked by Apple Developer signing (#533) |
 | R12.3 | Enter API keys inside the installed app | Open; no issue yet. Keys come from environment variables |
-| R12.4 | One web server showing the display on other devices | **Open.** The web build works only in a browser on the same machine. See [README](../../README.md#docker) |
+| R12.4 | One web server showing the display on other devices | **In progress.** The fix for loading it from another device is being made together with #553 and #554 |
 
 ## 5. Success measures
 
@@ -204,6 +204,7 @@ Features proposed in 2026 but not planned: news sentiment map, calendar, music a
 | OQ-2 | Is a satellite-image earth (R3.1) still wanted? | Drop it. The drawn surface fits the Oblivion style, and a photo needs a source and licence |
 | OQ-3 | What should each scene contain (R6.3)? | Try the current four on the real display, then decide |
 | OQ-4 | Which night-lights texture, under which licence (R3.4)? | Leave the city points unless the night side looks empty on the real display |
+| OQ-5 | Which events should expire, and when (R10.4)? The unused expiry would also remove historical sites after an hour | Expire live events after a time that suits each source; never expire historical sites |
 
 Closed: version 2.0 asked where the ISS track is computed. It is approximated in the browser (`src/renderer/components/Globe/issGroundTrack.ts`).
 
