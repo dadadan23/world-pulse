@@ -1,8 +1,8 @@
 # Next-Phase Proposal: Epics and Features
 
-**Status:** Issues created (see the index at the end). Content remains open to owner refinement.
+**Status (2026-12-27):** Mostly built. Shipped: Mode Deck except sound (#377), sun and terminator, callouts, pulse rings, critical alerts, baselines, gauges and data lineage. Open: sweep, phosphor, ISS passes and all three data layers. The [PRD](../prd/PRD-world-pulse.md) has the current state; the text below is the original proposal.
 **Mockups:** [`next-phase-concepts.html`](../prototypes/next-phase-concepts.html) (static frames) and [`mode-deck.html`](../prototypes/mode-deck.html) (interactive toggle prototype). Open in a browser; all data is illustrative.
-**Context:** The tracker has zero open issues and no defined next phase (see `CLAUDE.md`, "Backlog Refinement Findings"). This proposal is input to that decision, not a commitment.
+**Context:** Written in October 2026, when the tracker had no open issues and no next phase.
 
 ## Inspirations in one paragraph
 

@@ -1,5 +1,7 @@
 # Milestone 3 — Empty State & Fallback UI
 
+> **Historical.** Shipped in phase 1; the code has moved on since.
+
 Overview
 - Provide clear UX for when no events are available or connection is lost.
 

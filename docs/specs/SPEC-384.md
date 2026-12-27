@@ -1,12 +1,30 @@
 # Technical Specification: Display Targets and Frame Budget (Spike)
 
 **Issue**: #384 (spike) | **Parent Feature**: #356 Performance and accessibility guardrails | **Epic**: #348 Living Globe
-**Status**: Accepted (revision 3 merged in PR #438, `99fa237`), with a post-merge correction on 2026-10-19: the governor fixes from the "Re-review (revision 3, post-merge)" section of `docs/reviews/REVIEW-384.md` (B1, S1 to S6, the spec part of S9, O1 to O8) are applied to sections 3, 4.1, 6.2, 7, 8 and 10. A second correction on 2026-10-20 applies the "Final review of PR #440 (corrections)" section (N-B1, N-B2, N-S1 to N-S5 and the cheap optionals): the governor in section 6.2 was simplified (one 30 min trial gate, calibration pauses for `R`, ladder L0 to L6). A third correction on 2026-10-20 applies the "Spec-diff review of commit 4b74ca8 (round 3 corrections)" section (R-B1, R-S1 to R-S4, R-O1 to R-O5 and R-O7): a calibration pause now also runs before every trial start, refresh calibration is simplified (no startup pause, no screen-change trigger, no Electron seed), the visible cost of a pause and the Sky Map modal are covered, and the r3f frame-loop details are corrected. Owner decisions (2026-10-18 and 2026-10-20) are in section 9; one item (night-lights texture source and licence) is still open.
+**Status**: Accepted (revision 3 merged in PR #438, `99fa237`), with a post-merge correction on 2026-10-19: the governor fixes from the "Re-review (revision 3, post-merge)" section of `docs/reviews/REVIEW-384.md` (B1, S1 to S6, the spec part of S9, O1 to O8) are applied to sections 3, 4.1, 6.2, 7, 8 and 10. A second correction on 2026-10-20 applies the "Final review of PR #440 (corrections)" section (N-B1, N-B2, N-S1 to N-S5 and the cheap optionals): the governor in section 6.2 was simplified (one 30 min trial gate, calibration pauses for `R`, ladder L0 to L6). A third correction on 2026-10-20 applies the "Spec-diff review of commit 4b74ca8 (round 3 corrections)" section (R-B1, R-S1 to R-S4, R-O1 to R-O5 and R-O7): a calibration pause now also runs before every trial start, refresh calibration is simplified (no startup pause, no screen-change trigger, no Electron seed), the visible cost of a pause and the Sky Map modal are covered, and the r3f frame-loop details are corrected. Owner decisions (2026-10-18 and 2026-10-20) are in section 9; none is still open (the night-lights texture was dropped on 2026-12-27).
 **Author**: Architect agent | **Date**: 2026-10-18 (corrections 2026-10-19 and 2026-10-20, two on 2026-10-20)
 **Location note**: this lives at `docs/specs/SPEC-384.md`, matching the existing `docs/specs/SPEC-{issue}.md` naming. There is no `docs/performance/` folder, and this spike doesn't create one.
 **Tooling**: `scripts/perf/` (probe, mock backend, runners, on-device procedure in `scripts/perf/README.md`). Nothing in `src/` was changed.
 
 > **How to read the numbers.** Every number is labelled with how it was measured. Container numbers come from headless Chromium 141 using **SwiftShader software GL** on a 4-vCPU Intel Xeon 2.1 GHz VM. That makes them good for **relative** comparisons (element A vs B, 1080p vs 4K, 0 vs 50 markers) and for **exact counts** (draw calls, triangles, texture bytes). They are **not** an estimate of fps on any real display. Hardware targets below are **assumptions** until someone runs the on-device procedure.
+
+## Implementation status (2026-12-27)
+
+The measurements in sections 1 and 4 describe the globe **before** this work. They have not been repeated on real hardware.
+
+| Part | State |
+| --- | --- |
+| Display tiers, quality profiles, pixel-ratio cap (#431, #449) | Shipped, in `src/renderer/quality/` |
+| Instanced markers and rings (#432), hidden-label culling (#436) | Shipped |
+| Governor and ladder L0 to L6 (#435) | Shipped. L1 and L2 change nothing yet, because bloom and sweep do not exist |
+| Reduced motion with on-demand drawing (#385) | Shipped |
+| Terminator (#357), callout (#358), pulse rings (#359), alert dim (#361) | Shipped |
+| Sweep (#360), phosphor (#362) | Blocked by criterion 8 (#437) |
+| Fire markers (#367) | Open |
+| On-device rows in section 7.1 (#434) | Deferred until a Raspberry Pi is set up (#540) |
+| CI probe job (#448) | Open |
+
+One difference from section 2: a Showpiece display may use a pixel ratio of up to 2, but never renders more than 3840x2160 (`canvasDpr` in `qualityProfile.ts`).
 
 ---
 
@@ -371,7 +389,7 @@ Each one is testable with the tooling in `scripts/perf/` or with unit tests.
 
 **Still open:**
 
-1. **Night-lights texture source and licence for #357/#387 (rest of former item 4).** The size is decided (above); the source and licence have not been named and are still needed.
+Nothing. The last item, the night-lights texture source and licence (rest of former item 4), closed on 2026-12-27: the owner chose to keep the city points, so no texture is added.
 
 ---
 

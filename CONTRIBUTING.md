@@ -64,7 +64,7 @@ chore: maintenance tasks
 
 Examples:
 ```
-feat: add news sentiment heat map
+feat: add wildfire layer
 fix: resolve timezone bug in ticker
 docs: update API documentation
 test: add coverage for earthquake collector
@@ -88,7 +88,7 @@ npm run test:coverage
 npm run test:e2e
 ```
 
-**PRs must maintain >70% test coverage.**
+**New code needs tests.** The coverage run fails below 80%.
 
 ### Type Checking
 
@@ -100,7 +100,7 @@ TypeScript strict mode is enforced.
 
 ## Pull Request Process
 
-1. **Create your feature branch** from `develop`
+1. **Pick or create an issue**, then branch from `main`
 2. **Make your changes** following code style
 3. **Add tests** for new functionality
 4. **Update documentation** if needed
@@ -108,45 +108,25 @@ TypeScript strict mode is enforced.
    - Linting
    - Type checking
    - Tests
+   - End-to-end tests
    - Security scan
-6. **Submit PR** targeting `develop` branch
+6. **Submit the PR** to `main`, with a `Closes #N` line for each issue. A check fails without one
 7. **Address review feedback**
 
 ### PR Checklist
 
 - [ ] Code follows style guidelines
 - [ ] Tests added/updated
-- [ ] Documentation updated
+- [ ] Documentation updated, and `CHANGELOG.md` under Unreleased for anything a user can notice
 - [ ] Commit messages follow convention
 - [ ] CI passes
 - [ ] No new security vulnerabilities
 
 ## Adding New Data Collectors
 
-To add a new data source:
+Follow the [extension authoring guide](./docs/extensions/AUTHORING_GUIDE.md). In short: extend `BaseCollector` in `src/server/collectors/`, register it with a manifest in `src/server/index.ts`, put the test next to the file, and declare any required key in the manifest and `.env.example`.
 
-1. **Create collector class** in `src/server/collectors/`
-   ```typescript
-   import { BaseCollector } from './base';
-   
-   export class MyCollector extends BaseCollector {
-     constructor() {
-       super('My Source', 'mytype', 60000); // 1 min interval
-     }
-     
-     async fetch(): Promise<Event[]> {
-       // Implement data fetching
-     }
-     
-     validate(data: unknown): boolean {
-       // Validate API response
-     }
-   }
-   ```
-
-2. **Add tests** in `tests/unit/collectors/my-collector.test.ts`
-3. **Register in aggregator** (when implemented)
-4. **Update documentation** with API requirements
+Changes to `src/shared/` or `src/server/` need an architect review.
 
 ## Architecture Guidelines
 
@@ -154,7 +134,7 @@ To add a new data source:
 - **Validate external data** - never trust API responses
 - **Use TypeScript interfaces** - define types for all data shapes
 - **Test in isolation** - mock external APIs in tests
-- **Log, don't throw** - collectors should handle errors internally
+- **Throw from `fetch()` on failure** - `BaseCollector` handles backoff, disabling and recovery
 
 ## Questions?
 

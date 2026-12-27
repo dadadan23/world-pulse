@@ -1,66 +1,50 @@
-# World Pulse — Backlog
+# World Pulse: Backlog
 
-**Updated:** 2026-09-24 | **Branch:** `claude/backlog-refinement-design-s9thab`
+**Updated:** 2026-12-27, after PR #557
 
-This file is the project management companion to `CLAUDE.md`. It summarizes
-current backlog state, what's shipped, and the concrete gaps found during this
-refinement pass.
+GitHub issues are the source of truth. This page explains the order. What each item is for is in the [PRD](./docs/prd/PRD-world-pulse.md).
 
----
+## Shipped since v0.3.0
 
-## Current State: No Open Backlog
+| PR | What |
+|---|---|
+| #545 | Baselines, working volcano feed, display quality setting |
+| #550 | Critical event alerts, portrait layout and time fixes |
+| #552 | Scenes, Showtime, hold to preview, featured rotation |
+| #557 | Bug fixes: BC dates (#553), spacing (#554), web version blank on other devices |
 
-A full review of the tracker (121 issues, all states) and open PRs found
-**zero open issues**. Every epic, feature, story, and bug currently tracked is
-closed. There is nothing to prioritize or triage in the traditional sense —
-the actionable work right now is housekeeping (below), not feature delivery.
+These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
-This file previously (as of 2026-05-03) tracked a Phase 1 MVP sprint that has
-long since shipped; that content is superseded and removed rather than kept
-as dead weight. `CLAUDE.md`'s "Project Status" table is the current source of
-truth for what shipped.
+## In progress
 
----
+Decided by the owner on 2026-12-27, being built, no issue yet:
 
-## Epics Shipped (all closed)
+- Start the globe at the viewer's location or region (PRD R2.2).
+- Replace live events by relevance on each continent, and rotate historical events (PRD R4.7 and R4.8).
 
-| Epic | Issue | Notes |
+## Ready to pick up
+
+| Priority | Issue | Note |
 |---|---|---|
-| Phase 1 MVP | #24 | Backend, collectors, globe, Oblivion v1 |
-| Globe visualization | #40 | Natural Earth 110m coastlines, markers, atmosphere, graticule |
-| Oblivion design system | #46 | All HUD components; `DESIGN.md`/`PRODUCT.md` canonical |
-| Degraded-state UX | #26 | Reconnection, disconnect overlay, error boundaries |
-| Desktop release readiness | #27 | Electron CI, smoke tests, packaging |
-| Extensible Data & Visualization Platform | #142 | Collector/visualization manifest, registry, extension governance |
-| Historical Geo-Context Enrichment | #143 | Relevance scoring, Past Echoes UX, sensitivity guardrails |
-| Headline news ticker + geologic/night-sky tickers | #208 | NewsAPI collector, "near you" headlines |
-| Ambient Display Settings Panel | #226 | Persisted settings, per-type mutes, location override |
-| Adaptive Layout for Multi-Display Deployment | #227 | Portrait breakpoint, orientation handling |
-| Severity-Aware Event Prioritization & Alerting | #228 | Ticker ordering, pulse, audio chime, mute thresholds |
-| Electron Auto-Update | #229 | electron-updater, in-app update flow, recovery docs |
+| P2 | #412 to #414 Space weather | Architect review; extends the aurora source |
+| P2 | #409 to #411 Wildfires | Architect review; needs a free FIRMS key |
+| P2 | #448 CI performance probe | Workflow change, so architect review |
+| P3 | #377 Mode sound | Off by default |
+| P3 | #407 ISS and #415 disaster-feed spikes | Decide before building #366 and #369 |
 
----
+## Waiting
 
-## Gaps Found (this refinement pass)
+| Waiting for | Issues |
+|---|---|
+| Raspberry Pi setup (#540) | #434, #437, then sweep (#360) and phosphor (#362) |
+| Apple Developer signing (#533) | Anything involving the macOS app |
+| A computer with a real GPU | #549 |
+| Upstream support in lint tools | TypeScript 7 (#336), eslint 10 (#496) |
 
-| # | Gap | Recommendation |
-|---|---|---|
-| 1 | **No next-phase backlog exists.** No file in the repo (`CLAUDE.md`, `PRODUCT.md`, `SPEC.md`) names what comes after the epics above. | Get direction from the project owner before opening new epics/stories — this is a product-priority decision, not an engineering-triage one. |
-| 2 | **26 open Dependabot PRs** (#255–#303), oldest dated 2026-07-26 (~2 months unmerged). Several are major-version bumps: `vitest` 4→5 (#299), `vite` 7→8 (#257), `eslint` 9→10 (#256), `electron` 42→43 (#258), `@vitejs/plugin-react` 5→6 (#255), plus two large grouped PRs (#302 prod-deps ×8, #303 dev-deps ×18). | Triage in two passes: (a) patch/minor bumps (the other ~19 PRs — mostly safe, low-risk) can likely be batch-merged after CI passes; (b) major bumps need a manual compat check each, one at a time, not batched. Recommend the project owner set a Dependabot auto-merge policy for patch/minor to prevent this recurring. |
-| 3 | **`.agentx/state/agent-status.json`** had `engineer` marked `active` on 7 issues that are all closed. | Reset to `idle` as part of this pass (see commit). Root cause worth checking: is `agentx.sh hook complete` reliably run at the end of every session? |
-| 4 | **`CHANGELOG.md` stops at v0.2.0 / PR #225.** Four epics (#208, #226–229) have shipped since with no changelog entries. | Not fixed here — reconstructing accurate entries from merged-PR history is release-notes work and risks getting details wrong without reading every PR. Flagging for whoever owns releases. |
-| 5 | **This file and `CLAUDE.md`'s status table were both ~4 months stale**, describing a sprint and CI issue (#176–#187) that no longer exist. | Both updated in this pass. |
+## Found while updating the documents, not filed
 
-No issue was found mis-statused (open when it should be closed, or vice versa) — the only "status" problem was that supporting docs hadn't caught up to a tracker that's actually current and fully closed out.
+- The installed app has no way to enter API keys.
 
----
+## Tracker housekeeping
 
-## Design Language
-
-The Oblivion design language is documented and current in `DESIGN.md` and
-`PRODUCT.md` (tokens, typography, motion, component specs, anti-patterns).
-It was scaffolded via the **Impeccable** tool in PR #225 (see `CHANGELOG.md`
-"Unreleased" section and `.gitignore`'s `impeccable-ignore` block) and is not
-stale — Oblivion is fully applied across the UI per the design-system epic
-(#46) closure. See `CLAUDE.md` for current status of an "initialize Impeccable"
-request against this already-initialized state.
+Every story is done under features #351, #352, #354, #355, #357, #358, #359, #361, #363, #364 and #365, but the features are still open. They can be closed once the owner is happy with them.

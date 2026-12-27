@@ -82,6 +82,8 @@ for (const viewport of [
 test('holding a chip previews the mode, and moving off it reverts', async ({ page }) => {
   test.slow();
   await open(page);
+  // A slow page load can outlast the idle delay, and a collapsed deck ignores the pointer.
+  await configure(page, { deckIdleSeconds: 0, showtimeAuto: false });
   const chip = control(page, /^Terminator/);
   await chip.hover();
   await page.mouse.down();

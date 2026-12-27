@@ -1,5 +1,7 @@
 # Milestone Planning — Phase 1
 
+> **Historical.** Phase 1 has shipped. See the [backlog](../../BACKLOG.md).
+
 Overview
 - Stabilize server & collectors (Milestone 2)
 - Frontend empty-state & fallback UI (Milestone 3)
