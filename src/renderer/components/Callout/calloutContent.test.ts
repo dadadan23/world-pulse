@@ -23,7 +23,7 @@ describe('calloutContent', () => {
     ['iss', { altitude: 419.6 }, 'A title', 'ALTITUDE 420 KM'],
     ['aurora', { kpIndex: 6, stormLevel: 'storm' }, 'KP 6', 'STORM'],
   ] as const)('reads %s data', (type, data, headline, detail) => {
-    const content = calloutContent(event(type, data), '4m ago');
+    const content = calloutContent(event(type, data), '11:55 UTC // 4m ago');
     expect(content.headline).toBe(headline);
     expect(content.lines[0]).toBe(detail);
   });
@@ -31,11 +31,11 @@ describe('calloutContent', () => {
   it.each(['weather', 'news', 'astronomy', 'planet', 'historical'] as const)(
     'falls back to the title for %s',
     (type) => {
-      const content = calloutContent(event(type, {}), '4m ago');
+      const content = calloutContent(event(type, {}), '11:55 UTC // 4m ago');
       expect(content.headline).toBe('A title');
       expect(content.kind).toBe(type.toUpperCase());
       expect(content.lines[0]).toBe('38.5N 37.0W');
-      expect(content.lines[1]).toContain('4M AGO');
+      expect(content.lines[1]).toBe('11:55 UTC // 4M AGO');
     }
   );
 

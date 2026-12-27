@@ -3,6 +3,7 @@ import { io, Socket } from 'socket.io-client';
 import { newOrWorse, useAppStore } from '../store/useAppStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { armChimeOnFirstInteraction, playChime, shouldPlayChime } from '../utils/chime';
+import { useAlertStore } from '../alert/useAlertStore';
 import { SERVER_URL } from '../config';
 import type { BaselinesPayload, Event } from '@shared/types';
 
@@ -98,6 +99,7 @@ export function useSocket() {
     socket.on('events:initial', (data: EventsPayload) => {
       console.warn(`[Socket] Received ${data.events.length} initial events`);
       setEvents(data.events);
+      useAlertStore.getState().receiveInitial(data.events);
       setInitialized(true);
     });
 
@@ -106,6 +108,7 @@ export function useSocket() {
       console.warn(`[Socket] Received ${data.events.length} new events`);
       const news = newOrWorse(data.events, useAppStore.getState().events);
       addEvents(data.events);
+      useAlertStore.getState().receiveNew(data.events);
 
       const { audioChimeEnabled, severityThreshold, mutedEventTypes } = useSettingsStore.getState();
       if (audioChimeEnabled && shouldPlayChime(news, { mutedEventTypes, severityThreshold })) {

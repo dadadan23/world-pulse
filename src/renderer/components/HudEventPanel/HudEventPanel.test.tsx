@@ -208,28 +208,28 @@ describe('HudEventPanel', () => {
       const selectedEvent = mockEvent('1', { timestamp: Date.now() });
       useAppStore.setState({ events: [selectedEvent], selectedEvent });
       render(<HudEventPanel />);
-      expect(screen.getByText('now')).toBeInTheDocument();
+      expect(screen.getByText(/UTC \/\/ now$/)).toBeInTheDocument();
     });
 
     it('shows minutes ago for an event under an hour old', () => {
       const selectedEvent = mockEvent('1', { timestamp: Date.now() - 5 * 60_000 });
       useAppStore.setState({ events: [selectedEvent], selectedEvent });
       render(<HudEventPanel />);
-      expect(screen.getByText('5m ago')).toBeInTheDocument();
+      expect(screen.getByText(/UTC \/\/ 5m ago$/)).toBeInTheDocument();
     });
 
     it('shows hours ago for an event under a day old', () => {
       const selectedEvent = mockEvent('1', { timestamp: Date.now() - 3 * 3_600_000 });
       useAppStore.setState({ events: [selectedEvent], selectedEvent });
       render(<HudEventPanel />);
-      expect(screen.getByText('3h ago')).toBeInTheDocument();
+      expect(screen.getByText(/UTC \/\/ 3h ago$/)).toBeInTheDocument();
     });
 
     it('shows days ago for an event a day or more old', () => {
       const selectedEvent = mockEvent('1', { timestamp: Date.now() - 2 * 86_400_000 });
       useAppStore.setState({ events: [selectedEvent], selectedEvent });
       render(<HudEventPanel />);
-      expect(screen.getByText('2d ago')).toBeInTheDocument();
+      expect(screen.getByText(/UTC \/\/ 2d ago$/)).toBeInTheDocument();
     });
   });
 });

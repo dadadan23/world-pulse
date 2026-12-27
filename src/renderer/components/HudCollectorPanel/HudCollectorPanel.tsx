@@ -27,8 +27,12 @@ function CollectorSummary({ total, healthy }: { total: number; healthy: number }
   );
 }
 
-/** Top-right HUD: data source / collector health badges + sky map / source directory toggles */
-export function HudCollectorPanel() {
+/**
+ * Top-right HUD: data source / collector health badges + sky map / source directory toggles.
+ * In portrait it is a cell of the header row (see Dashboard) and lists only the sources that need
+ * attention, so that the header leaves the height to the globe.
+ */
+export function HudCollectorPanel({ isPortrait = false }: { isPortrait?: boolean }) {
   const { serverStatus, skyMapOpen, setSkyMapOpen, sourceDirectoryOpen, setSourceDirectoryOpen } =
     useAppStore();
 
@@ -40,6 +44,9 @@ export function HudCollectorPanel() {
   }, []);
 
   const collectors = serverStatus?.collectors ?? [];
+  const listed = isPortrait
+    ? collectors.filter((c) => c.status !== 'healthy' || c.isStale)
+    : collectors;
   const healthyCount = collectors.filter((c) => c.status === 'healthy').length;
 
   const collectorNames = collectors.map((c) => c.name);
@@ -56,7 +63,11 @@ export function HudCollectorPanel() {
   };
 
   return (
-    <div className="fixed ob-sources top-5 right-5 z-20 w-[240px] flex flex-col gap-2">
+    <div
+      className={`ob-sources w-[240px] flex flex-col gap-2 ${
+        isPortrait ? '' : 'fixed top-5 right-5 z-20'
+      }`}
+    >
       {/* Collector health panel */}
       <div className="ob-hud-panel">
         <div className="ob-label text-ob-text-dim tracking-ultrawide mb-3 pb-2 border-b border-ob-border">
@@ -67,18 +78,20 @@ export function HudCollectorPanel() {
         ) : (
           <div className="flex flex-col gap-2">
             <CollectorSummary total={collectors.length} healthy={healthyCount} />
-            <div className="flex flex-col gap-1.5 pt-1.5 border-t border-ob-border">
-              {collectors.map((c) => (
-                <CollectorHealthBadge
-                  key={c.name}
-                  name={c.name}
-                  status={c.status}
-                  errorCount={c.errorCount}
-                  isStale={c.isStale}
-                  lastFetchAt={c.lastFetchAt}
-                />
-              ))}
-            </div>
+            {listed.length > 0 && (
+              <div className="flex flex-col gap-1.5 pt-1.5 border-t border-ob-border">
+                {listed.map((c) => (
+                  <CollectorHealthBadge
+                    key={c.name}
+                    name={c.name}
+                    status={c.status}
+                    errorCount={c.errorCount}
+                    isStale={c.isStale}
+                    lastFetchAt={c.lastFetchAt}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

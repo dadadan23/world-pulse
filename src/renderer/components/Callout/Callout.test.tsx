@@ -49,6 +49,15 @@ describe('Callout', () => {
     expect(callout.style.visibility).toBe('hidden');
   });
 
+  it('docks without a leader line when the event is off screen on the near side', () => {
+    const ref = mount();
+    act(() => ref.current!.moveTo({ x: 1400, y: 360 }));
+    const callout = screen.getByTestId('callout');
+    expect(callout.style.visibility).toBe('visible');
+    expect(callout.dataset.docked).toBe('true');
+    expect(callout.querySelector('polyline')!.getAttribute('points')).toBe('');
+  });
+
   it('follows at 10 Hz under Lite and still lands on the last position', () => {
     vi.useFakeTimers();
     useSettingsStore.setState({ qualityProfile: 'lite' });

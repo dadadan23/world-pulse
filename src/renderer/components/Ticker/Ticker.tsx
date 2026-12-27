@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useVisibleEvents } from '../../hooks/useVisibleEvents';
-import { formatRelativeTime } from '../../utils/time';
+import { formatEventAge } from '../../utils/time';
 import { getEventIndicator } from '../../utils/eventIndicators';
 import { isSelectedEvent } from '../../utils/isSelectedEvent';
 import { sortBySeverityThenRecency } from '../../utils/severityOrder';
@@ -73,7 +73,7 @@ export function Ticker() {
                           {event.title}
                         </span>
                         <span className="ob-label text-ob-text-dim tabular-nums">
-                          {formatRelativeTime(event.timestamp)}
+                          {formatEventAge(event)}
                         </span>
                       </button>
                     </Fragment>

@@ -2,12 +2,15 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref
 import { useAppStore } from '../../store/useAppStore';
 import { selectLadderLevel, useSettingsStore } from '../../store/useSettingsStore';
 import { atLeast } from '../../quality/qualityProfile';
-import { formatRelativeTime } from '../../utils/time';
+import { formatEventTime } from '../../utils/time';
 import { calloutContent } from './calloutContent';
-import { placeCallout, type Point, type Rect } from './placeCallout';
+import { dockCallout, placeCallout, type Point, type Rect } from './placeCallout';
 
 export interface CalloutHandle {
-  /** The featured event's screen position, or null when it is out of sight. */
+  /**
+   * The featured event's screen position, or null when it is on the far side of the globe. If
+   * that position is off screen or under a panel, the readout docks in a free spot instead.
+   */
   moveTo: (anchor: Point | null) => void;
 }
 
@@ -59,24 +62,28 @@ export function Callout({ ref }: { ref?: Ref<CalloutHandle> }) {
     const now = performance.now();
     current.placedAt = now;
     let placement = null;
+    let docked = null;
     if (current.anchor) {
       if (now - current.measuredAt >= OBSTACLE_REFRESH_MS) {
         current.obstacles = measureObstacles();
         current.measuredAt = now;
       }
-      placement = placeCallout(
-        current.anchor,
-        { width: readout.offsetWidth, height: readout.offsetHeight },
-        { width: node.clientWidth, height: node.clientHeight },
-        current.obstacles,
-        current.slot
-      );
+      const size = { width: readout.offsetWidth, height: readout.offsetHeight };
+      const view = { width: node.clientWidth, height: node.clientHeight };
+      placement = placeCallout(current.anchor, size, view, current.obstacles, current.slot);
+      docked = placement ? null : dockCallout(size, view, current.obstacles);
     }
-    node.style.visibility = placement ? 'visible' : 'hidden';
-    if (!placement) return;
-    current.slot = placement.slot;
-    readout.style.transform = `translate(${placement.box.left}px, ${placement.box.top}px)`;
-    line.current.setAttribute('points', placement.line.map((p) => `${p.x},${p.y}`).join(' '));
+    const position = placement?.box ?? docked;
+    node.style.visibility = position ? 'visible' : 'hidden';
+    if (!position) return;
+    node.dataset.docked = String(!placement);
+    current.slot = placement?.slot;
+    readout.style.transform = `translate(${position.left}px, ${position.top}px)`;
+    // A docked readout has no line, because there is nothing visible to point at.
+    line.current.setAttribute(
+      'points',
+      placement ? placement.line.map((p) => `${p.x},${p.y}`).join(' ') : ''
+    );
   }, []);
 
   useImperativeHandle(
@@ -116,7 +123,7 @@ export function Callout({ ref }: { ref?: Ref<CalloutHandle> }) {
   useEffect(() => place(), [event, muted, place]);
 
   const shown = event && !muted && event.location ? event : null;
-  const content = shown && calloutContent(shown, formatRelativeTime(shown.timestamp));
+  const content = shown && calloutContent(shown, formatEventTime(shown));
 
   return (
     <div

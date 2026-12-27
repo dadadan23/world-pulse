@@ -43,7 +43,7 @@ describe('LeftColumn', () => {
     expect(screen.getByText('◆ SEVERITY DIST')).toBeInTheDocument();
   });
 
-  it('uses a fixed vertical strip in landscape and a full-width fixed band in portrait', () => {
+  it('uses a fixed vertical strip in landscape and a full-width band in portrait', () => {
     const { container: landscapeContainer } = render(<LeftColumn />);
     const landscapeRoot = landscapeContainer.firstChild as HTMLElement;
     expect(landscapeRoot.className).toContain('fixed');
@@ -52,9 +52,9 @@ describe('LeftColumn', () => {
 
     const { container: portraitContainer } = render(<LeftColumn isPortrait />);
     const portraitRoot = portraitContainer.firstChild as HTMLElement;
-    expect(portraitRoot.className).toContain('fixed');
-    expect(portraitRoot.className).toContain('left-0');
-    expect(portraitRoot.className).toContain('right-0');
+    // Placed by the portrait header in Dashboard, below the panels.
+    expect(portraitRoot.className).not.toContain('fixed');
+    expect(portraitRoot.className).toContain('w-full');
     expect(portraitRoot.className).toContain('overflow-x-auto');
   });
 });

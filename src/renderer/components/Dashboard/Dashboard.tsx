@@ -1,5 +1,7 @@
+import { useAlertStore } from '../../alert/useAlertStore';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { useOrientation } from '../../hooks/useOrientation';
+import { AlertOverlay } from '../AlertOverlay/AlertOverlay';
 import { Globe } from '../Globe/Globe';
 import { HudStatusPanel } from '../HudStatusPanel/HudStatusPanel';
 import { HudCollectorPanel } from '../HudCollectorPanel/HudCollectorPanel';
@@ -22,9 +24,13 @@ export function Dashboard() {
   // Request geolocation once on mount; result stored in Zustand
   useGeolocation();
   const isPortrait = useOrientation();
+  const alerting = useAlertStore((state) => state.phase.name === 'alert');
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-ob-bg-primary">
+    <div
+      className="relative w-screen h-screen overflow-hidden bg-ob-bg-primary"
+      data-alert={alerting || undefined}
+    >
       {/* Globe canvas -- fills entire viewport, z-0 */}
       <div className="fixed inset-0 z-0">
         <Globe />
@@ -38,11 +44,22 @@ export function Dashboard() {
 
       {/* HUD overlays -- z-20 and above */}
 
-      {/* Top-left: status + clock + location */}
-      <HudStatusPanel />
-
-      {/* Top-right: collector badges + sky map toggle */}
-      <HudCollectorPanel />
+      {/* Status and clock on the left, collector badges and sky map toggle on the right. In
+          portrait the widget band follows them in one flow, so no panel can cover it. */}
+      {isPortrait ? (
+        <div className="ob-portrait-header fixed top-5 left-0 right-0 z-20">
+          <div className="ob-portrait-header-row">
+            <HudStatusPanel isPortrait />
+            <HudCollectorPanel isPortrait />
+          </div>
+          <LeftColumn isPortrait />
+        </div>
+      ) : (
+        <>
+          <HudStatusPanel />
+          <HudCollectorPanel />
+        </>
+      )}
 
       {/* Settings trigger icon + slide-in modal (Modals z-50+ layer) */}
       <SettingsTrigger />
@@ -50,7 +67,7 @@ export function Dashboard() {
 
       {/* Left/right side columns: mission-control telemetry widgets, z-10.
           Stack into full-width bands in portrait orientation (DESIGN.md addendum). */}
-      <LeftColumn isPortrait={isPortrait} />
+      {!isPortrait && <LeftColumn />}
       <RightColumn isPortrait={isPortrait} />
       {isPortrait && <BaselineWidget isPortrait />}
 
@@ -64,6 +81,9 @@ export function Dashboard() {
       <div className="fixed bottom-0 left-0 right-0 z-20" data-callout-avoid>
         <Ticker />
       </div>
+
+      {/* Critical event alert -- z-30, above the panels it dims, below banners and modals */}
+      <AlertOverlay />
 
       {/* Sky Map modal (fullscreen overlay) */}
       <SkyMapModal />

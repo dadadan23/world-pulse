@@ -14,9 +14,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   (#400, #401, #402, #403, #404). `BASELINE_WINDOW_DAYS` changes the window
 - Display quality setting: Auto, Full or Lite, with the detected display and the current quality
   level (#449)
+- Critical event alerts: an event of severity 7 or higher dims the panels, turns the globe to it
+  and holds for 45 seconds, then puts everything back. On by default; settings change the
+  threshold and hold time, turn it off, and run a drill (#395, #396, #397)
 
 ### Fixed
 
+- Callouts, lists and the event panel show when something happened in UTC, with the date after a
+  day. Historical sites show their own date instead of the time they were loaded (#548)
+- Portrait header panels no longer cover the first row of widgets (#546)
+- In portrait, the featured event's callout stays readable when the event is off screen or under a
+  panel (#547)
 - The volcano layer reads the current USGS response, places volcanoes on the globe, and shows the
   source as degraded when a response is not recognised (#541)
 - An alert that is still in force no longer chimes or takes the featured slot again on every

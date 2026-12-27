@@ -41,10 +41,36 @@ export function selectLadderLevel(state: {
   );
 }
 
+/** Persisted alert settings, with anything unusable replaced by its default. */
+export function sanitizeAlertSettings(
+  stored: Partial<Record<'alertsEnabled' | 'alertThreshold' | 'alertHoldSeconds', unknown>>
+): Pick<SettingsState, 'alertsEnabled' | 'alertThreshold' | 'alertHoldSeconds'> {
+  const { alertsEnabled, alertThreshold: threshold } = stored;
+  const usable =
+    typeof threshold === 'number' &&
+    threshold >= MIN_ALERT_THRESHOLD &&
+    threshold <= MAX_ALERT_THRESHOLD;
+  return {
+    alertsEnabled: typeof alertsEnabled === 'boolean' ? alertsEnabled : true,
+    alertThreshold: usable ? threshold : DEFAULT_ALERT_THRESHOLD,
+    alertHoldSeconds:
+      ALERT_HOLD_OPTIONS.find((option) => option === stored.alertHoldSeconds) ??
+      DEFAULT_ALERT_HOLD_SECONDS,
+  };
+}
+
 export type TickerSpeed = 'slow' | 'normal' | 'fast';
 
 /** Default severity threshold at/above which ticker rows are pinned + pulsed. */
 export const DEFAULT_SEVERITY_THRESHOLD = SEVERITY_LEVELS.high;
+
+/** Alert mode (#395): severity that interrupts the display, and how long each alert holds. */
+export const DEFAULT_ALERT_THRESHOLD = SEVERITY_LEVELS.high;
+export const MIN_ALERT_THRESHOLD = SEVERITY_LEVELS.medium;
+export const MAX_ALERT_THRESHOLD = 10;
+export const ALERT_HOLD_OPTIONS = [15, 30, 45, 90] as const;
+export type AlertHoldSeconds = (typeof ALERT_HOLD_OPTIONS)[number];
+export const DEFAULT_ALERT_HOLD_SECONDS: AlertHoldSeconds = 45;
 
 /** "Near you" location override (#234), mirrors src/server/locationOverride.ts. */
 export interface LocationOverride {
@@ -59,6 +85,9 @@ interface SettingsState {
   tickerSpeed: TickerSpeed;
   severityThreshold: number;
   audioChimeEnabled: boolean;
+  alertsEnabled: boolean;
+  alertThreshold: number;
+  alertHoldSeconds: AlertHoldSeconds;
   locationOverride: LocationOverride | null;
   modeOverrides: ModeOverrides;
   qualityProfile: QualityProfile;
@@ -73,6 +102,9 @@ interface SettingsState {
   setTickerSpeed: (speed: TickerSpeed) => void;
   setSeverityThreshold: (threshold: number) => void;
   setAudioChimeEnabled: (enabled: boolean) => void;
+  setAlertsEnabled: (enabled: boolean) => void;
+  setAlertThreshold: (threshold: number) => void;
+  setAlertHoldSeconds: (seconds: AlertHoldSeconds) => void;
   setLocationOverride: (override: LocationOverride | null) => void;
 }
 
@@ -83,6 +115,9 @@ export const useSettingsStore = create<SettingsState>()(
       tickerSpeed: 'normal',
       severityThreshold: DEFAULT_SEVERITY_THRESHOLD,
       audioChimeEnabled: false,
+      alertsEnabled: true,
+      alertThreshold: DEFAULT_ALERT_THRESHOLD,
+      alertHoldSeconds: DEFAULT_ALERT_HOLD_SECONDS,
       locationOverride: null,
       modeOverrides: {},
       qualityProfile: 'auto',
@@ -117,6 +152,9 @@ export const useSettingsStore = create<SettingsState>()(
       setTickerSpeed: (speed) => set({ tickerSpeed: speed }),
       setSeverityThreshold: (threshold) => set({ severityThreshold: threshold }),
       setAudioChimeEnabled: (enabled) => set({ audioChimeEnabled: enabled }),
+      setAlertsEnabled: (enabled) => set({ alertsEnabled: enabled }),
+      setAlertThreshold: (threshold) => set({ alertThreshold: threshold }),
+      setAlertHoldSeconds: (seconds) => set({ alertHoldSeconds: seconds }),
       setLocationOverride: (override) => set({ locationOverride: override }),
     }),
     {
@@ -127,6 +165,7 @@ export const useSettingsStore = create<SettingsState>()(
         return {
           ...current,
           ...stored,
+          ...sanitizeAlertSettings(stored),
           modeOverrides: sanitizeModeOverrides(stored.modeOverrides),
           qualityProfile: sanitizeQualityProfile(stored.qualityProfile),
           governorLevel: current.governorLevel,

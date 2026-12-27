@@ -9,11 +9,13 @@ import { ne110mCoastlineSource } from './geoJsonCoastlineSource';
 import { ne110mBoundarySource } from './geoJsonBoundarySource';
 import { CityLabels } from './CityLabels';
 import { CITIES } from './cityData';
+import { focusOrientation } from './globeFocus';
 import { lonToGlobeRotationY, shortestAngleDiff } from './globeRotation';
 import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './issGroundTrack';
 import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
 import { Terminator } from './Terminator';
 import { EventMarkers } from './EventMarkers';
+import { selectAlertEvent, useAlertStore } from '../../alert/useAlertStore';
 import { Callout, type CalloutHandle } from '../Callout/Callout';
 import { CalloutAnchor } from './CalloutAnchor';
 import { onPrecompileRequest } from './precompile';
@@ -454,17 +456,55 @@ function RotatingGlobe({
   const ref = useRef<THREE.Group>(null);
   const featuredId = useAppStore((state) => state.featuredEvent?.id);
   const targetYRef = useRef<number | null>(null);
+  /** Rotation to go back to after an alert; null when no alert has moved the globe. */
+  const restoreYRef = useRef<number | null>(null);
+  const goal = useRef(new THREE.Quaternion());
 
   // When a different event with a location is featured, turn the globe to it. A position update
   // of the same event (the ISS, every 10 s) must not pull the globe back.
   useEffect(() => {
     const event = useAppStore.getState().featuredEvent;
     if (!event?.location || event.id !== featuredId) return;
+    // The alert already shows it, and the globe goes back to where it was afterwards.
+    if (selectAlertEvent(useAlertStore.getState())?.id === featuredId) return;
     targetYRef.current = lonToGlobeRotationY(event.location.lon);
   }, [featuredId]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     if (!ref.current) return;
+
+    const alertEvent = selectAlertEvent(useAlertStore.getState());
+    if (alertEvent?.location || restoreYRef.current !== null) {
+      const globe = ref.current;
+      if (alertEvent?.location) {
+        if (restoreYRef.current === null) {
+          restoreYRef.current = globe.rotation.y;
+          if (useAppStore.getState().featuredEvent?.id === alertEvent.id) targetYRef.current = null;
+        }
+        const { lat, lon } = alertEvent.location;
+        focusOrientation(lat, lon, camera.position, goal.current);
+      } else {
+        goal.current.setFromAxisAngle(GLOBE_AXIS, restoreYRef.current!);
+      }
+      if (
+        reducedMotion ||
+        globe.quaternion.angleTo(goal.current) < ROTATION_CONVERGENCE_THRESHOLD
+      ) {
+        globe.quaternion.copy(goal.current);
+        const facingId = alertEvent?.location ? alertEvent.id : null;
+        if (useAlertStore.getState().facingId !== facingId) useAlertStore.setState({ facingId });
+        if (!alertEvent?.location) {
+          globe.rotation.set(0, restoreYRef.current!, 0);
+          restoreYRef.current = null;
+        }
+      } else {
+        globe.quaternion.slerp(
+          goal.current,
+          Math.min(ROTATION_INTERPOLATION_SPEED * delta, MAX_ROTATION_STEP)
+        );
+      }
+      return;
+    }
 
     if (targetYRef.current !== null) {
       // Smoothly interpolate towards the target rotation, taking the shortest path
@@ -484,6 +524,8 @@ function RotatingGlobe({
 
   return <group ref={ref}>{children}</group>;
 }
+
+const GLOBE_AXIS = new THREE.Vector3(0, 1, 0);
 
 /** Speed multiplier for globe rotation animation (radians/second scale factor). */
 const ROTATION_INTERPOLATION_SPEED = 2.5;
@@ -767,7 +809,9 @@ export function Globe() {
   const showGraticule = useSettingsStore(selectModeActive('graticule'));
   const showIssTrack = useSettingsStore(selectModeActive('issTrack'));
   const showAurora = useSettingsStore(selectModeActive('aurora'));
-  const showCallouts = useSettingsStore(selectModeActive('callouts'));
+  const alerting = useAlertStore((state) => state.phase.name === 'alert');
+  // An alert has a readout of its own.
+  const showCallouts = useSettingsStore(selectModeActive('callouts')) && !alerting;
   const featuredLocation = useAppStore((state) => state.featuredEvent?.location);
   const calloutRef = useRef<CalloutHandle>(null);
 

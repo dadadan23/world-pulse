@@ -1107,6 +1107,24 @@ body {
   background: var(--ob-text-primary);
 }
 
+/* Portrait header: the two panels, then the widget band. Empty space lets the globe be dragged. */
+.ob-portrait-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+.ob-portrait-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 20px;
+}
+.ob-portrait-header-row > *,
+.ob-portrait-header > :last-child {
+  pointer-events: auto;
+}
+
 /* Portrait: clear of the header panels above and of a two-row Mode Deck below */
 .ob-hud-panel.ob-baselines-portrait {
   position: fixed;
@@ -1120,5 +1138,180 @@ body {
 @media (orientation: landscape) and (max-width: 1360px) {
   .ob-chip-inner {
     padding: 6px 5px;
+  }
+}
+
+/* ── Critical event alert (#396): dims the panels and holds the event at the centre ── */
+[data-alert] .ob-hud-panel:not(.ob-alert-card, [role='dialog'], [role='dialog'] *),
+[data-alert] .ob-panel:not(.ob-chip, [role='dialog'] *),
+[data-alert] .ob-deck,
+[data-alert] [data-callout-avoid] {
+  /* A filter, because the event panel sets its own opacity inline. */
+  filter: opacity(0.3);
+}
+.ob-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  color: var(--ob-danger);
+}
+.ob-alert-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, transparent 55%, var(--ob-glow-danger) 100%);
+  animation: alertFadeIn var(--ob-timing-fade) var(--ob-easing-snap);
+}
+.ob-alert-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  animation: alertFadeIn var(--ob-timing-fade) var(--ob-easing-snap);
+}
+/* Four corner brackets around the event */
+.ob-alert-reticle::before {
+  content: '';
+  position: absolute;
+  inset: -28px;
+  --ob-tick: linear-gradient(var(--ob-danger), var(--ob-danger));
+  background:
+    var(--ob-tick) 0 0 / 14px 2px,
+    var(--ob-tick) 0 0 / 2px 14px,
+    var(--ob-tick) 100% 0 / 14px 2px,
+    var(--ob-tick) 100% 0 / 2px 14px,
+    var(--ob-tick) 0 100% / 14px 2px,
+    var(--ob-tick) 0 100% / 2px 14px,
+    var(--ob-tick) 100% 100% / 14px 2px,
+    var(--ob-tick) 100% 100% / 2px 14px;
+  background-repeat: no-repeat;
+}
+.ob-alert-reticle .ob-pulse-ring {
+  inset: -40px;
+  border: 2px solid var(--ob-danger);
+}
+/* Leader line from the brackets to the card */
+.ob-alert-leader {
+  position: absolute;
+  bottom: 28px;
+  left: 28px;
+  width: 57px;
+  height: 1px;
+  background: var(--ob-danger);
+  transform-origin: left bottom;
+  transform: rotate(-45deg);
+}
+.ob-hud-panel.ob-alert-card {
+  position: absolute;
+  bottom: calc(50% + 68px);
+  left: calc(50% + 68px);
+  width: min(340px, calc(50vw - 88px));
+  background: rgba(10, 10, 15, 0.92);
+  border-color: var(--ob-danger);
+  box-shadow: 0 0 24px var(--ob-glow-danger);
+  pointer-events: auto;
+  animation: alertFadeIn var(--ob-timing-fade) var(--ob-easing-snap);
+}
+.ob-alert[data-located='false'] .ob-alert-card {
+  bottom: auto;
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100vw - 40px));
+  transform: translate(-50%, -50%);
+}
+.ob-alert-drill {
+  margin-bottom: 10px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: var(--ob-bg-primary);
+  background: var(--ob-warning);
+}
+.ob-alert-severity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+}
+.ob-alert-severity svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.ob-alert-headline {
+  margin: 4px 0;
+  font-size: 2.25rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.ob-alert-title {
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  color: var(--ob-text-primary);
+}
+.ob-alert-card .ob-label {
+  color: var(--ob-text-primary);
+}
+.ob-alert-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ob-border-subtle);
+}
+.ob-alert-dismiss {
+  padding: 3px 8px;
+  border: 1px solid var(--ob-border-subtle);
+  background: none;
+  cursor: pointer;
+}
+.ob-alert-dismiss:hover {
+  border-color: var(--ob-border-active);
+}
+.ob-alert-dismiss:focus-visible {
+  outline: 2px solid var(--ob-accent-cyan);
+  outline-offset: 2px;
+}
+@keyframes alertFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+/* Short windows: the card starts at the top edge instead of growing past it. */
+@media (orientation: landscape) and (max-height: 700px) {
+  .ob-alert[data-located='true'] .ob-alert-card {
+    top: 8px;
+    bottom: auto;
+  }
+  .ob-alert-leader {
+    display: none;
+  }
+}
+/* Portrait has no room beside the event, so the card goes above it. */
+@media (orientation: portrait) {
+  .ob-hud-panel.ob-alert-card {
+    left: 50%;
+    width: min(420px, calc(100vw - 40px));
+    transform: translateX(-50%);
+  }
+  .ob-alert-leader {
+    left: 0;
+    width: 40px;
+    transform: rotate(-90deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-alert-vignette,
+  .ob-alert-reticle,
+  .ob-hud-panel.ob-alert-card,
+  .ob-alert-reticle .ob-pulse-ring {
+    animation: none;
   }
 }
