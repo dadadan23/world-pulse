@@ -15,6 +15,13 @@ GitHub issues are the source of truth. This page explains the order. What each i
 
 These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
+## In progress
+
+Decided by the owner on 2026-12-27, being built, no issue yet:
+
+- Start the globe at the viewer's location or region (PRD R2.2).
+- Replace live events by relevance on each continent, and rotate historical events (PRD R4.7 and R4.8).
+
 ## Ready to pick up
 
 | Priority | Issue | Note |
@@ -36,8 +43,7 @@ These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## Found while updating the documents, not filed
 
-1. The 60-minute event expiry exists but is never started. What should expire is PRD question OQ-5.
-2. The installed app has no way to enter API keys.
+- The installed app has no way to enter API keys.
 
 ## Tracker housekeeping
 

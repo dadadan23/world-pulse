@@ -187,7 +187,7 @@ Development reads `.env.local`, then `.env`.
 
 | Limit | Effect | Tracking |
 |---|---|---|
-| Event expiry is not started | Events leave the cache only when 100 newer ones arrive, so old ones can stay on a quiet day. Expired weather and rate-limit entries stay in memory. Starting it as written would also drop historical sites after an hour, so what should expire has to be decided first | No issue yet |
+| Event expiry is not started | Events leave the cache only when 100 newer ones arrive, so old ones can stay on a quiet day. Expired weather and rate-limit entries stay in memory. The written 60-minute rule does not match the decided behaviour: live events are to be replaced by relevance on each continent, and historical events rotated | PRD R4.7 and R4.8 |
 | ISS track is approximate | A few minutes ahead only; not for prediction | #366 |
 | No key entry in the installed app | Keys must be set in the environment | No issue yet |
 | Frame budgets are assumptions | No real device has been measured | #434, #549 |

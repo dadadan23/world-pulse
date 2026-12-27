@@ -72,7 +72,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | ID | Requirement | Status |
 |---|---|---|
 | R2.1 | Ask for location once, with a 10 second limit, and carry on silently if refused | Shipped |
-| R2.2 | Turn the globe to the viewer's location on first load | **Open.** The globe turns to the featured event instead. Needs a product decision: see OQ-1 |
+| R2.2 | Start the globe at the viewer's location or general region | **Open.** Wanted (owner, 2026-12-27). Today the globe turns to the featured event |
 | R2.3 | Pulse a beacon at the viewer's location | Shipped |
 | R2.4 | Let the operator set the location for local weather and headlines | Shipped |
 
@@ -80,10 +80,10 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 
 | ID | Requirement | Status |
 |---|---|---|
-| R3.1 | Satellite-image earth surface | **Open.** The surface is drawn from Natural Earth outlines in the Oblivion style. See OQ-2 |
+| R3.1 | Realistic coastlines and country borders, drawn in the Oblivion style. Replaces the satellite-image surface (owner, 2026-12-27) | Shipped from Natural Earth 1:110m data, its least detailed scale |
 | R3.2 | Visible atmosphere glow and a star field of at least 800 stars | Shipped |
 | R3.3 | Day and night follow the real position of the sun (#357) | Shipped |
-| R3.4 | City lights on the night side | Shipped as city points; no night texture (its source and licence were never chosen) |
+| R3.4 | City lights on the night side | Shipped as city points. They stay as they are, with no night texture (owner, 2026-12-27) |
 
 ### R4: Events on the globe
 
@@ -95,6 +95,8 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R4.4 | A callout that connects the featured event to its readout | Shipped, off by default |
 | R4.5 | Aurora shown as polar zones that brighten with severity | Shipped |
 | R4.6 | ISS ground track for the next 90 minutes | **Partial.** A great-circle approximation of about 7 minutes ahead. True passes are #366 |
+| R4.7 | A live event stays until a newer, more relevant live event on the same continent replaces it | **Open.** Decided 2026-12-27. Today an event leaves only when 100 newer ones arrive |
+| R4.8 | Historical events rotate: ones already shown or opened make way for others and can return in a later rotation. Those related to a live event come first where possible | **Open.** Decided 2026-12-27 |
 
 ### R5: Panels
 
@@ -152,7 +154,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R10.1 | 60 fps on recommended hardware, 30 fps on the minimum | Unverified on real hardware. Budgets: [SPEC-384](../specs/SPEC-384.md) |
 | R10.2 | Reduce effects automatically when frames are missed, and recover | Shipped |
 | R10.3 | Never remove severity cues to save frames | Shipped |
-| R10.4 | Memory stays bounded over weeks | **Partial.** Events are capped at 100, but the 60-minute expiry is written and not switched on. No long run has been measured |
+| R10.4 | Memory stays bounded over weeks | **Partial.** Events are capped at 100. The unused 60-minute expiry does not match R4.7. No long run has been measured |
 
 ### R11: Accessibility
 
@@ -200,11 +202,16 @@ Features proposed in 2026 but not planned: news sentiment map, calendar, music a
 
 | # | Question | Recommendation |
 |---|---|---|
-| OQ-1 | Should the globe start at the viewer's location (R2.2), or keep going to the featured event? | Keep the featured event and drop R2.2. The beacon already marks home |
-| OQ-2 | Is a satellite-image earth (R3.1) still wanted? | Drop it. The drawn surface fits the Oblivion style, and a photo needs a source and licence |
-| OQ-3 | What should each scene contain (R6.3)? | Try the current four on the real display, then decide |
-| OQ-4 | Which night-lights texture, under which licence (R3.4)? | Leave the city points unless the night side looks empty on the real display |
-| OQ-5 | Which events should expire, and when (R10.4)? The unused expiry would also remove historical sites after an hour | Expire live events after a time that suits each source; never expire historical sites |
+| OQ-3 | What should each scene contain (R6.3)? The owner will come back to this | Try the current four on the real display, then decide |
+
+Decided by the owner on 2026-12-27:
+
+| # | Question | Decision |
+|---|---|---|
+| OQ-1 | Where should the globe start? | At the viewer's location or general region, because it frames events in a familiar place (R2.2) |
+| OQ-2 | Is a satellite-image earth still wanted? | No. The intent was a globe, maps and borders that are realistic within the Oblivion style (R3.1) |
+| OQ-4 | Which night-lights texture? | None. Keep the city points as they are (R3.4) |
+| OQ-5 | Which events should expire, and when? | A live event goes only when something newer and more relevant on its continent replaces it (R4.7). Historical events rotate, and those related to live events come first where possible (R4.8) |
 
 Closed: version 2.0 asked where the ISS track is computed. It is approximated in the browser (`src/renderer/components/Globe/issGroundTrack.ts`).
 

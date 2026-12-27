@@ -30,7 +30,9 @@ Suggested next: space weather #412-#414 and wildfires #409-#411 (both need archi
 | #349 Context at a Glance | P2 | #363–#366 | Rolling-median baselines, now-vs-normal gauges, data-lineage footer, ISS pass prediction (spike first). |
 | #350 New Data Layers wave 1 | P2 | #367–#369 | NASA FIRMS wildfires, NOAA SWPC space weather, GDACS/EONET disaster alerts (spike first). |
 
-**Owner decisions (2026-10-20, details in `docs/specs/SPEC-384.md` section 9):** 30 fps is acceptable at the Floor tier (Raspberry Pi 5); reduced motion also stops auto-rotation and renders on demand (criteria on #385); a non-gating CI perf check is wanted (#448); the simplified earth material is acceptable at the last-resort ladder level (L6) only; a quality-profile control in settings is approved as a later UX story (#449); the night-lights texture is 1024x512 or smaller for every tier, but its **source and licence are still open** (#387).
+**Owner decisions (2026-10-20, details in `docs/specs/SPEC-384.md` section 9):** 30 fps is acceptable at the Floor tier (Raspberry Pi 5); reduced motion also stops auto-rotation and renders on demand (criteria on #385); a non-gating CI perf check is wanted (#448); the simplified earth material is acceptable at the last-resort ladder level (L6) only; a quality-profile control in settings is approved as a later UX story (#449); no night-lights texture: the city points stay as they are (2026-12-27).
+
+**Owner decisions (2026-12-27, PRD section 7):** start the globe at the viewer's location or region; no satellite-image earth, but keep the map realistic within the Oblivion style; live events stay until a more relevant one on the same continent replaces them; historical events rotate. Scene contents are still open.
 
 **Hardware status:** the Raspberry Pi 5 and Recommended-device baseline (#434) is waiting on hardware, which is not available yet. Until a real device exists, perf work uses emulation or mocked tests only. #437 (on-device sign-off) stays blocked, and so do the sweep (#360) and phosphor (#362) features it gates. Budgets in SPEC-384 are assumptions until #434 produces real rows.
 
@@ -212,7 +214,7 @@ world-pulse/
 ### Key Architectural Patterns
 
 - **Plugin-based data collection:** All data sources extend `BaseCollector` (in `src/server/collectors/base.ts`). Each collector implements `fetch()` and `validate()`, runs on a polling interval, and auto-disables after 5 consecutive errors.
-- **Event streaming:** Backend emits events via Socket.io (`events:initial` on connect, `events:new` for live updates). Max 100 events cached. The 60-minute expiry (`startSweep`) exists but is not started.
+- **Event streaming:** Backend emits events via Socket.io (`events:initial` on connect, `events:new` for live updates). Max 100 events cached. The 60-minute expiry (`startSweep`) exists but is not started and does not match the owner's decision (PRD R4.7, R4.8).
 - **State management:** Zustand store (`useAppStore`) — not Redux. Flat state with actions for connection status, events, featured/selected event, and initialization.
 - **Path aliases:** `@/` → `src/`, `@shared/` → `src/shared/`, `@renderer/` → `src/renderer/`, `@server/` → `src/server/` (configured in tsconfig.json and vitest.config.ts).
 
