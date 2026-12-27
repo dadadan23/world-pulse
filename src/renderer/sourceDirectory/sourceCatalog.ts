@@ -48,6 +48,14 @@ export const SOURCE_CATALOG: SourceCatalogEntry[] = [
     visualizationIdentity: 'Polar glow overlay on the globe',
   },
   {
+    collectorName: 'Solar Wind/X-rays',
+    eventType: 'aurora',
+    displayName: 'NOAA Solar Wind and X-rays',
+    description: 'Solar wind and solar flare readings from NOAA Space Weather Prediction Center.',
+    sourceUrl: 'https://www.spaceweather.gov/products/solar-wind',
+    visualizationIdentity: 'Space Weather panel (Space Wx mode)',
+  },
+  {
     collectorName: 'Near-Earth Asteroids',
     eventType: 'asteroid',
     displayName: 'NASA Near-Earth Objects',

@@ -1238,8 +1238,25 @@ body {
   }
 }
 
-/* Short windows: tighter source rows, so the panel and its buttons end above the Mode Deck */
+/* Short windows: tighter source rows, and the list scrolls when it is still too long, so the panel
+   and its buttons end above the Mode Deck however many sources there are */
 @media (orientation: landscape) and (max-height: 700px) {
+  .ob-side-stack > .ob-sources {
+    flex-shrink: 1;
+    min-height: 0;
+  }
+  /* The widgets give way before the list does. */
+  .ob-side-stack > .ob-side-column {
+    flex-shrink: 1000;
+  }
+  .ob-sources > * {
+    flex-shrink: 0;
+  }
+  .ob-sources > .ob-hud-panel:first-child {
+    flex-shrink: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
   .ob-sources > .ob-hud-panel {
     padding-block: 8px;
   }
@@ -1314,6 +1331,43 @@ body {
   width: 2px;
   margin-left: -1px;
   background: var(--ob-text-primary);
+}
+
+/* Space Weather panel: Kp as nine rising bars, then one row per reading */
+.ob-kp-bars {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  align-items: end;
+  gap: 4px;
+  height: 36px;
+}
+.ob-hud-panel.ob-space-portrait {
+  padding-block: 10px;
+}
+.ob-kp-bar {
+  background: var(--ob-bg-elevated);
+  border: 1px solid var(--ob-border-subtle);
+}
+.ob-space-tone[data-tone='cyan'] {
+  --ob-tone: var(--ob-accent-cyan);
+}
+.ob-space-tone[data-tone='amber'] {
+  --ob-tone: var(--ob-accent-amber);
+}
+.ob-space-tone[data-tone='danger'] {
+  --ob-tone: var(--ob-danger);
+}
+/* Out of date or missing, whatever the value was */
+.ob-space-tone[data-tone='stale'] {
+  --ob-tone: var(--ob-text-dim);
+}
+.ob-space-tone .ob-value,
+.ob-space-tone .ob-space-note {
+  color: var(--ob-tone);
+}
+.ob-kp-bar[data-filled] {
+  background: var(--ob-tone);
+  border-color: var(--ob-tone);
 }
 
 /* Portrait header: the two panels, then the widget band. Empty space lets the globe be dragged. */

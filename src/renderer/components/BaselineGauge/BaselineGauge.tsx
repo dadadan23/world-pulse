@@ -21,6 +21,25 @@ export function sparklinePath(daily: readonly (number | null)[], max: number): s
     .join('');
 }
 
+/** Small line chart from 0 to `max`, for reading a trend beside the number it belongs to. */
+export function Sparkline({ values, max }: { values: readonly (number | null)[]; max: number }) {
+  return (
+    <svg
+      className="ob-sparkline"
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      style={{ height: HEIGHT }}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        className="ob-sparkline-path"
+        d={sparklinePath(values, max)}
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
 /**
  * Current value, a tick at normal, the change in words, and the daily values behind it. The bar
  * stays empty while there is no normal, because its length would mean nothing.
@@ -44,19 +63,7 @@ export function BaselineGauge({ baseline }: { baseline: Baseline }) {
         {median !== null && <div className="ob-gauge-tick" style={{ left: percent(median) }} />}
       </div>
       <span className="ob-label ob-gauge-comparison">{comparison}</span>
-      <svg
-        className="ob-sparkline"
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        style={{ height: HEIGHT }}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          className="ob-sparkline-path"
-          d={sparklinePath(daily, max)}
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      <Sparkline values={daily} max={max} />
     </div>
   );
 }

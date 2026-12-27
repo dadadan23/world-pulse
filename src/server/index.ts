@@ -4,6 +4,7 @@ import { CollectorRegistry } from './collectors/registry';
 import { EarthquakeCollector } from './collectors/earthquakes';
 import { ISSCollector } from './collectors/iss';
 import { AuroraCollector } from './collectors/aurora';
+import { SpaceWeatherCollector } from './collectors/spaceWeather';
 import { AsteroidCollector } from './collectors/asteroids';
 import { VolcanoCollector } from './collectors/volcanoes';
 import { PlanetCollector } from './collectors/planets';
@@ -24,12 +25,19 @@ const DB_PATH = process.env.DB_PATH || './data/world-pulse.db';
 let history: HistoryStore | null = null;
 let stopBaselines: (() => void) | null = null;
 
-const { httpServer, io, addEvents, setBaselines, setCollectors, startSweep, stopSweep } = createApp(
-  {
-    corsOrigin: process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173',
-    historyStatus: () => history?.status ?? 'unavailable',
-  }
-);
+const {
+  httpServer,
+  io,
+  addEvents,
+  setBaselines,
+  setSpaceWeather,
+  setCollectors,
+  startSweep,
+  stopSweep,
+} = createApp({
+  corsOrigin: process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173',
+  historyStatus: () => history?.status ?? 'unavailable',
+});
 
 // ---------------------------------------------------------------------------
 // Collector manifests - one per module, versioned and validated at startup.
@@ -43,6 +51,7 @@ const manifests: {
     | typeof EarthquakeCollector
     | typeof ISSCollector
     | typeof AuroraCollector
+    | typeof SpaceWeatherCollector
     | typeof AsteroidCollector
     | typeof VolcanoCollector
     | typeof PlanetCollector
@@ -89,6 +98,19 @@ const manifests: {
       sourceUrl: 'https://services.swpc.noaa.gov/',
     },
     factory: () => new AuroraCollector(),
+  },
+  {
+    manifest: {
+      id: 'space_weather',
+      version: '1.0.0',
+      displayName: 'NOAA Solar Wind and X-rays',
+      capabilities: ['aurora'],
+      qualityTier: 'supplementary',
+      enabledByDefault: true,
+      description: 'Solar wind and solar flare readings from NOAA. Readings, not events.',
+      sourceUrl: 'https://www.spaceweather.gov/products/solar-wind',
+    },
+    factory: () => new SpaceWeatherCollector(setSpaceWeather),
   },
   {
     manifest: {

@@ -117,6 +117,19 @@ const baselines = [
   },
 ];
 
+// Fixed space weather: a storm, with a gap in the wind history.
+const spaceWeather = {
+  solarWind: {
+    speed: 640,
+    time: Date.now(),
+    history: Array.from({ length: 48 }, (_, i) =>
+      i === 20 || i === 21 ? null : 430 + i * 4 + Math.round(40 * Math.sin(i * 0.6))
+    ),
+  },
+  magneticField: { bz: -8, time: Date.now() },
+  xray: { fluxClass: 'M2.1', time: Date.now() },
+};
+
 const events = buildEvents(MARKERS);
 
 const server = http.createServer((req, res) => {
@@ -138,6 +151,7 @@ const io = new Server(server, { cors: { origin: '*' } });
 io.on('connection', (socket) => {
   socket.emit('events:initial', { events, timestamp: Date.now() });
   socket.emit('baselines:update', { baselines, windowDays: 30, timestamp: Date.now() });
+  socket.emit('space-weather:update', spaceWeather);
 });
 
 server.listen(PORT, HOST, () => {

@@ -1,5 +1,11 @@
 import { create } from 'zustand';
-import type { BaselinesPayload, Event, ConnectionStatus, CollectorHealth } from '@shared/types';
+import type {
+  BaselinesPayload,
+  Event,
+  ConnectionStatus,
+  CollectorHealth,
+  SpaceWeather,
+} from '@shared/types';
 import {
   FEATURED_MIN_SEVERITY,
   FEATURED_ROTATION_SIZE,
@@ -40,6 +46,7 @@ interface AppState {
   /** Which historical sites are on the globe; the others wait for their turn. */
   historicalRotation: HistoricalRotation;
   baselines: BaselinesPayload | null;
+  spaceWeather: SpaceWeather | null;
 
   // UI state
   isInitialized: boolean;
@@ -64,6 +71,7 @@ interface AppState {
   turnHistorical: () => void;
   setSelectedEvent: (event: Event | null) => void;
   setBaselines: (baselines: BaselinesPayload) => void;
+  setSpaceWeather: (spaceWeather: SpaceWeather) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
   setSourceDirectoryOpen: (open: boolean) => void;
@@ -120,6 +128,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedEvent: null,
   historicalRotation: EMPTY_ROTATION,
   baselines: null,
+  spaceWeather: null,
   isInitialized: false,
   hasEverConnected: false,
   skyMapOpen: false,
@@ -229,6 +238,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     })),
 
   setBaselines: (baselines) => set({ baselines }),
+
+  setSpaceWeather: (spaceWeather) => set({ spaceWeather }),
 
   setInitialized: (initialized) => set({ isInitialized: initialized }),
 
