@@ -12,12 +12,12 @@ World Pulse is a real-time information radiator that visualizes global events on
 
 | Area | Status | Notes |
 |---|---|---|
-| Documents | Current | `docs/README.md` is the index and says which files are historical or blank templates. `docs/prd/PRD-world-pulse.md` has the status of every requirement; `SPEC.md` is as built, with known limits. |
+| Documents | Current | `docs/README.md` is the index and says which files are historical. `docs/prd/PRD-world-pulse.md` has the status of every requirement; `SPEC.md` is as built, with known limits. |
 | Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines. Open: sound #377, sweep #360, phosphor #362, ISS passes #366, new data layers #367-#369. |
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
 | `CHANGELOG.md` | Current | Unreleased covers work since v0.3.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
 
-Suggested next: space weather #412-#414 and wildfires #409-#411 (both need architect review). #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
+Suggested next: wildfires #409-#411 (needs architect review and a FIRMS key). #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
 
 **Keep documents true:** a change to behaviour, defaults, configuration or API updates the PRD status, `SPEC.md` and the README in the same PR.
 
@@ -40,7 +40,7 @@ Suggested next: space weather #412-#414 and wildfires #409-#411 (both need archi
 
 **Remaining order:** see `BACKLOG.md`.
 
-**Open concerns:** the remaining stories that touch `src/shared/**` or `src/server/**` (#409, #412) need architect review; there is no config or security story for the FIRMS `MAP_KEY` and the new external hosts.
+**Open concerns:** the remaining stories that touch `src/shared/**` or `src/server/**` (#409) need architect review; there is no config or security story for the FIRMS `MAP_KEY` and the new external hosts.
 
 ## Active Branches
 
@@ -215,7 +215,7 @@ world-pulse/
 ### Key Architectural Patterns
 
 - **Plugin-based data collection:** All data sources extend `BaseCollector` (in `src/server/collectors/base.ts`). Each collector implements `fetch()` and `validate()`, runs on a polling interval, and auto-disables after 5 consecutive errors.
-- **Event streaming:** Backend emits events via Socket.io (`events:initial` on connect, `events:new` for live updates). Max 100 events cached. The 60-minute expiry (`startSweep`) exists but is not started and does not match the owner's decision (PRD R4.7, R4.8).
+- **Event streaming:** Backend emits events via Socket.io (`events:initial` on connect, `events:new` for live updates). A live event leaves the cache only when a more relevant one needs its place on that continent; historical sites rotate on the display (`docs/adr/ADR-559.md`).
 - **State management:** Zustand store (`useAppStore`) — not Redux. Flat state with actions for connection status, events, featured/selected event, and initialization.
 - **Path aliases:** `@/` → `src/`, `@shared/` → `src/shared/`, `@renderer/` → `src/renderer/`, `@server/` → `src/server/` (configured in tsconfig.json and vitest.config.ts).
 
@@ -338,8 +338,9 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | Event | Direction | Payload |
 |---|---|---|
 | `events:initial` | Server → Client | `{ events: Event[], timestamp }` |
-| `events:new` | Server → Client | `{ events: Event[], timestamp }` |
+| `events:new` | Server → Client | `EventsUpdate`: `{ events: Event[], expired: string[], timestamp }`; `expired` lists ids that made way |
 | `baselines:update` | Server → Client | `BaselinesPayload`: today against the rolling median, per type. Sent on connect (once computed) and every 5 minutes; `baselines` is empty without history (ADR-400) |
+| `space-weather:update` | Server → Client | `SpaceWeather`: solar wind, Bz and X-ray class, each with its own time. Sent on connect (once read) and every 5 minutes; Kp is in the `aurora` event (ADR-412) |
 
 ## Workflow Orchestration (for AI Agents)
 

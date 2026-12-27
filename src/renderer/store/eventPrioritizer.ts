@@ -1,3 +1,4 @@
+import { relevance } from '@shared/relevance';
 import { SEVERITY_LEVELS, type Event } from '@shared/types';
 
 /** Window (ms) for featured-event candidacy (default: 30 minutes) */
@@ -12,7 +13,8 @@ export const FEATURED_MIN_SEVERITY = SEVERITY_LEVELS.medium;
 /**
  * Select the best featured event from a list.
  * Priority: highest severity among notable events (FEATURED_MIN_SEVERITY and up) of the last
- * 30 min, timestamp tiebreaker. Fallback: highest severity of any age.
+ * 30 min, timestamp tiebreaker. Fallback: the most relevant of any age, so that a strong event
+ * from days ago does not hold the slot. Historical sites come after live events.
  * Being recent is not enough, because the ISS and local weather always are and would crowd out
  * everything else.
  * The globe turns to the featured event and labels it, so events with a location come first;
@@ -21,20 +23,24 @@ export const FEATURED_MIN_SEVERITY = SEVERITY_LEVELS.medium;
 export function selectFeaturedEvent(events: Event[]): Event | null {
   if (events.length === 0) return null;
 
-  const cutoff = Date.now() - FEATURED_WINDOW_MS;
+  const now = Date.now();
+  const cutoff = now - FEATURED_WINDOW_MS;
   const located = events.filter((e) => e.location);
-  const pool = located.length > 0 ? located : events;
+  const live = located.filter((e) => e.type !== 'historical');
+  const pool = live.length > 0 ? live : located.length > 0 ? located : events;
   const notable = pool.filter(
     (e) => e.timestamp >= cutoff && (e.severity ?? 0) >= FEATURED_MIN_SEVERITY
   );
 
-  const candidates = notable.length > 0 ? notable : pool;
+  const [candidates, rank] =
+    notable.length > 0
+      ? [notable, (e: Event) => e.severity ?? 0]
+      : [pool, (e: Event) => relevance(e, now)];
 
   return candidates.reduce((best, event) => {
-    const bestSev = best.severity ?? 0;
-    const curSev = event.severity ?? 0;
-    if (curSev > bestSev) return event;
-    if (curSev === bestSev && event.timestamp > best.timestamp) return event;
+    const lead = rank(event) - rank(best);
+    if (lead > 0) return event;
+    if (lead === 0 && event.timestamp > best.timestamp) return event;
     return best;
   });
 }

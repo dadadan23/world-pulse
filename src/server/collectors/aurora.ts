@@ -7,6 +7,7 @@
 import axios from 'axios';
 import type { Event, AuroraEvent } from '@shared/types';
 import { BaseCollector } from './base';
+import { parseNoaaTime } from './noaaTime';
 
 interface KpIndexEntry {
   time_tag: string;
@@ -50,9 +51,6 @@ export class AuroraCollector extends BaseCollector {
   }
 
   private transform(entry: KpIndexEntry): AuroraEvent {
-    // NOAA times are UTC but carry no zone, which Date would otherwise read as local time.
-    const tag = entry.time_tag;
-    const utcTag = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(tag) ? tag : `${tag.replace(' ', 'T')}Z`;
     const kpValue = parseFloat(entry.kp);
     const stormLevel = this.getStormLevel(kpValue);
     const stormLevelType = this.getStormLevelType(kpValue);
@@ -64,7 +62,7 @@ export class AuroraCollector extends BaseCollector {
 
     return {
       id: `aurora-${entry.time_tag}`,
-      timestamp: new Date(utcTag).getTime(),
+      timestamp: parseNoaaTime(entry.time_tag),
       type: 'aurora',
       source: 'NOAA Space Weather Prediction Center',
       location: {

@@ -9,14 +9,17 @@ import fs from 'fs';
 import type {
   BaselinesPayload,
   Event,
+  EventsUpdate,
   CollectorHealth,
   CollectorHealthStatus,
   CollectorManifest,
+  SpaceWeather,
   WeatherEvent,
 } from '@shared/types';
 import type { BaseCollector } from './collectors/base';
 import { fetchWeatherData } from './collectors/weatherClient';
 import type { HistoryStatus } from './history/historyStore';
+import { EventCache } from './eventRetention';
 import { getLocationOverride, setLocationOverride } from './locationOverride';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -68,13 +71,11 @@ export function createApp(options?: {
     },
   });
 
-  let eventCache: Event[] = [];
-  const MAX_EVENTS = 100;
-  /** Maximum event age in milliseconds (default: 60 minutes) */
-  const EVENT_TTL_MS = 60 * 60 * 1000;
+  const eventCache = new EventCache();
   /** Sweep interval in milliseconds (default: 60 seconds) */
   const SWEEP_INTERVAL_MS = 60 * 1000;
   let baselines: BaselinesPayload | null = null;
+  let spaceWeather: SpaceWeather | null = null;
   let collectors: BaseCollector[] = [];
   let skippedManifests: CollectorManifest[] = [];
   let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -88,16 +89,9 @@ export function createApp(options?: {
   const WEATHER_RATE_LIMIT = 10;
   const WEATHER_RATE_WINDOW_MS = 60 * 1000;
 
-  /** Remove events older than EVENT_TTL_MS, evict expired weather cache entries, notify clients */
-  function sweepStaleEvents() {
+  /** Evict expired weather and rate-limit entries. Events are replaced in EventCache instead. */
+  function sweepExpiredEntries() {
     const now = Date.now();
-    const cutoff = now - EVENT_TTL_MS;
-    const before = eventCache.length;
-    eventCache = eventCache.filter((e) => e.timestamp >= cutoff);
-    const expired = before - eventCache.length;
-    if (expired > 0) {
-      io.emit('events:expired', { count: expired, timestamp: now });
-    }
     // Evict expired weather cache entries to prevent unbounded growth on 24/7 deployments
     for (const [key, entry] of weatherCache) {
       if (entry.expiresAt <= now) weatherCache.delete(key);
@@ -165,14 +159,14 @@ export function createApp(options?: {
       collectors: allHealth,
       collectorsTotal: allHealth.length,
       collectorsHealthy: healthyCount,
-      eventCount: eventCache.length,
+      eventCount: eventCache.events.length,
     });
   });
 
   // Get all cached events
   app.get('/api/events', (_req, res) => {
     res.json({
-      events: eventCache,
+      events: eventCache.events,
       timestamp: new Date().toISOString(),
     });
   });
@@ -308,10 +302,11 @@ export function createApp(options?: {
   // Socket.io connection handling
   io.on('connection', (socket) => {
     socket.emit('events:initial', {
-      events: eventCache,
+      events: eventCache.events,
       timestamp: Date.now(),
     });
     if (baselines) socket.emit('baselines:update', baselines);
+    if (spaceWeather) socket.emit('space-weather:update', spaceWeather);
 
     socket.on('disconnect', () => {
       // Client disconnected
@@ -323,13 +318,12 @@ export function createApp(options?: {
     httpServer,
     io,
     addEvents(events: Event[]) {
-      // Remove existing events with same IDs (deduplication)
-      const newIds = new Set(events.map((e) => e.id));
-      const filtered = eventCache.filter((e) => !newIds.has(e.id));
-      eventCache = [...events, ...filtered].slice(0, MAX_EVENTS);
-      // Broadcast new events to connected clients
+      const { added, expired } = eventCache.add(events);
+      if (added.length === 0 && expired.length === 0) return;
+      // One message, so that clients swap the old events for the new ones in a single step
       try {
-        io.emit('events:new', { events, timestamp: Date.now() });
+        const update: EventsUpdate = { events: added, expired, timestamp: Date.now() };
+        io.emit('events:new', update);
       } catch (err) {
         // If emit fails, log and continue
         console.error('Failed to emit events:new', err);
@@ -340,8 +334,13 @@ export function createApp(options?: {
       baselines = payload;
       io.emit('baselines:update', payload);
     },
+    /** Sends space weather to every client, and to later ones when they connect. */
+    setSpaceWeather(payload: SpaceWeather) {
+      spaceWeather = payload;
+      io.emit('space-weather:update', payload);
+    },
     getEventCache() {
-      return eventCache;
+      return eventCache.events;
     },
     setCollectors(c: BaseCollector[], skipped: CollectorManifest[] = []) {
       collectors = c;
@@ -349,7 +348,7 @@ export function createApp(options?: {
     },
     startSweep() {
       if (!sweepTimer) {
-        sweepTimer = setInterval(sweepStaleEvents, SWEEP_INTERVAL_MS);
+        sweepTimer = setInterval(sweepExpiredEntries, SWEEP_INTERVAL_MS);
       }
     },
     stopSweep() {

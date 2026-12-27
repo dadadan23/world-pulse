@@ -1,4 +1,4 @@
-import { useRef, useMemo, useState, useCallback, useEffect } from 'react';
+import { useRef, useMemo, useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -12,13 +12,15 @@ import { CITIES } from './cityData';
 import { focusOrientation } from './globeFocus';
 import { lonToGlobeRotationY, shortestAngleDiff } from './globeRotation';
 import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './issGroundTrack';
-import { auroraZoneOpacity, auroraHemispheres } from './auroraZone';
+import { auroraCap, auroraHemispheres, auroraZoneOpacity, GEOMAGNETIC_POLE } from './auroraZone';
 import { Terminator } from './Terminator';
 import { EventMarkers } from './EventMarkers';
 import { selectAlertEvent, useAlertStore } from '../../alert/useAlertStore';
 import { Callout, type CalloutHandle } from '../Callout/Callout';
 import { CalloutAnchor } from './CalloutAnchor';
 import { onPrecompileRequest } from './precompile';
+import { requestGlobeFrame } from './frameLoop';
+import { START_VIEW_MS, viewerLongitude } from './startView';
 import { GlobeFrameLoop } from './GlobeFrameLoop';
 import { useSunDirection } from './sun';
 import { OB_COLORS } from './palette';
@@ -415,21 +417,28 @@ function AuroraDisc({
   );
 }
 
+/** Turns the globe's axis to the geomagnetic one, which the aurora is centred on. */
+const TO_GEOMAGNETIC_POLE = new THREE.Quaternion().setFromUnitVectors(
+  new THREE.Vector3(0, 1, 0),
+  latLonToVector3(GEOMAGNETIC_POLE.lat, GEOMAGNETIC_POLE.lon, 1)
+);
+const UPRIGHT = new THREE.Quaternion();
+
 /** Renders translucent polar-cap discs for the latest aurora event, per PRD R5. */
 function AuroraZones({ reducedMotion }: { reducedMotion: boolean }) {
   const auroraEvent = useAppStore((state) =>
     state.events.find((e): e is AuroraEvent => e.type === 'aurora')
   );
 
-  if (!auroraEvent?.location) return null;
+  const cap = auroraEvent && auroraCap(auroraEvent);
+  if (!cap) return null;
 
-  const visibleLatBoundary = Math.abs(auroraEvent.location.lat);
-  const capAngleRad = (90 - visibleLatBoundary) * (Math.PI / 180);
+  const capAngleRad = THREE.MathUtils.degToRad(90 - cap.boundaryLat);
   const opacity = auroraZoneOpacity(auroraEvent.severity ?? 0);
   const poles = auroraHemispheres(auroraEvent.data.hemisphere);
 
   return (
-    <group>
+    <group quaternion={cap.magnetic ? TO_GEOMAGNETIC_POLE : UPRIGHT}>
       {poles.map((pole) => (
         <AuroraDisc
           key={pole}
@@ -459,16 +468,49 @@ function RotatingGlobe({
   /** Rotation to go back to after an alert; null when no alert has moved the globe. */
   const restoreYRef = useRef<number | null>(null);
   const goal = useRef(new THREE.Quaternion());
+  /** True while the globe still shows the viewer's own part of the world. */
+  const startViewRef = useRef(true);
+  const userLon = useAppStore((state) => state.userLon);
+
+  const turnToFeatured = useCallback(() => {
+    const event = useAppStore.getState().featuredEvent;
+    if (!event?.location) return;
+    // The alert already shows it, and the globe goes back to where it was afterwards.
+    if (selectAlertEvent(useAlertStore.getState())?.id === event.id) return;
+    targetYRef.current = lonToGlobeRotationY(event.location.lon);
+    requestGlobeFrame();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.rotation.y = lonToGlobeRotationY(viewerLongitude());
+  }, []);
+
+  // The device's location can take a few seconds, or a question to the viewer, to arrive.
+  useEffect(() => {
+    if (startViewRef.current) targetYRef.current = lonToGlobeRotationY(viewerLongitude());
+  }, [userLon]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!startViewRef.current) return;
+      startViewRef.current = false;
+      turnToFeatured();
+    }, START_VIEW_MS);
+    return () => clearTimeout(timer);
+  }, [turnToFeatured]);
+
+  // A viewer who takes hold of the globe decides where it goes from there.
+  useEffect(() => {
+    if (!isPaused || !startViewRef.current) return;
+    startViewRef.current = false;
+    targetYRef.current = null;
+  }, [isPaused]);
 
   // When a different event with a location is featured, turn the globe to it. A position update
   // of the same event (the ISS, every 10 s) must not pull the globe back.
   useEffect(() => {
-    const event = useAppStore.getState().featuredEvent;
-    if (!event?.location || event.id !== featuredId) return;
-    // The alert already shows it, and the globe goes back to where it was afterwards.
-    if (selectAlertEvent(useAlertStore.getState())?.id === featuredId) return;
-    targetYRef.current = lonToGlobeRotationY(event.location.lon);
-  }, [featuredId]);
+    if (featuredId && !startViewRef.current) turnToFeatured();
+  }, [featuredId, turnToFeatured]);
 
   useFrame(({ camera }, delta) => {
     if (!ref.current) return;
@@ -517,7 +559,7 @@ function RotatingGlobe({
         ref.current.rotation.y +=
           diff * Math.min(ROTATION_INTERPOLATION_SPEED * delta, MAX_ROTATION_STEP);
       }
-    } else if (!isPaused && !reducedMotion) {
+    } else if (!isPaused && !reducedMotion && !startViewRef.current) {
       ref.current.rotation.y += delta * 0.06;
     }
   });

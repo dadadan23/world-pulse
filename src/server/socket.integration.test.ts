@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { io as Client, Socket } from 'socket.io-client';
 import { createApp } from './app';
-import type { Event } from '@shared/types';
+import type { Event, SpaceWeather } from '@shared/types';
 
 interface EventPayload {
   events: Array<{
@@ -101,6 +101,26 @@ describe('Socket.io integration', () => {
     expect(newPayload).toBeDefined();
     expect(Array.isArray(newPayload.events)).toBe(true);
     expect(newPayload.events[0].id).toBe('socket-test-1');
+  });
+
+  it('sends space weather when it changes, and to clients that connect later', async () => {
+    app = createApp({ corsOrigin: '*' });
+    const url = await startApp(app);
+    const reading: SpaceWeather = {
+      solarWind: null,
+      magneticField: { bz: -8, time: FIXED_TIMESTAMP },
+      xray: null,
+    };
+
+    clientSocket = Client(url, { transports: ['websocket'] });
+    await waitForEvent(clientSocket, 'events:initial');
+    const live = waitForEvent(clientSocket, 'space-weather:update');
+    app.setSpaceWeather(reading);
+    expect(await live).toEqual(reading);
+
+    clientSocket.disconnect();
+    clientSocket = Client(url, { transports: ['websocket'] });
+    expect(await waitForEvent(clientSocket, 'space-weather:update')).toEqual(reading);
   });
 
   it('events:initial payload schema: timestamp is a number and events array matches Event shape', async () => {

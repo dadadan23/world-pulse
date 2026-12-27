@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { selectAlertEvent, useAlertStore } from '../alert/useAlertStore';
+import { HISTORICAL_TURN_MS } from '../historical/rotation';
 import { FEATURED_ROTATION_MS } from '../store/eventPrioritizer';
 import { useAppStore } from '../store/useAppStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -14,7 +15,7 @@ function rotate(): void {
 /**
  * Moves the featured slot to the next event after 60 seconds, and straight away when the viewer
  * mutes the featured event's type. An event that takes the slot in between, because it is news,
- * gets its own full 60 seconds.
+ * gets its own full 60 seconds. Historical sites take turns on the globe on a timer of their own.
  */
 export function useAutoRotation(): void {
   const featuredId = useAppStore((state) => state.featuredEvent?.id);
@@ -23,6 +24,11 @@ export function useAutoRotation(): void {
     const timer = setInterval(rotate, FEATURED_ROTATION_MS);
     return () => clearInterval(timer);
   }, [featuredId]);
+
+  useEffect(() => {
+    const timer = setInterval(() => useAppStore.getState().turnHistorical(), HISTORICAL_TURN_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(
     () =>
