@@ -15,6 +15,7 @@ World Pulse is a 24/7 ambient display for a TV, tablet or spare monitor. It stre
 - 🎯 **One thing at a time:** the globe turns to a featured event every 60 seconds
 - 🚨 **Critical alerts:** a severe event takes over the display for a short, bounded time
 - 📊 **Now versus normal:** today against the median day of the past 30
+- ☀️ **Space weather:** Kp index, solar wind and solar flares, and an aurora zone that follows them
 - 🎬 **Modes, scenes and Showtime:** change the look with one key, or let it cycle by itself
 - 🛰️ **Honest data:** every source shows whether it is live, stale or missing
 - ♿ **Reduced motion** and severity that never relies on colour alone
@@ -97,8 +98,8 @@ NASA_API_KEY=your_key_here
 
 | Key | Action |
 |---|---|
-| `1` to `7` | Toggle Terminator, Cities, Grid, ISS Track, Aurora, Callouts, Baselines |
-| Hold `1` to `7` | Preview the mode; it reverts on release |
+| `1` to `8` | Toggle Terminator, Cities, Grid, ISS Track, Aurora, Callouts, Baselines, Space Wx |
+| Hold `1` to `8` | Preview the mode; it reverts on release |
 | `Q` `W` `E` `R` | Scenes: Ambient, Analyst, Cinema, Storm |
 | `Space` | Start or stop Showtime |
 | `Esc` | Close a dialog |
@@ -197,7 +198,7 @@ The [documentation index](./docs/README.md) lists everything. Most used:
 
 ## Roadmap
 
-**Next:** space weather and wildfire layers  
+**Next:** wildfire layer  
 **Later:** ISS passes over your location, disaster alerts  
 **Blocked:** macOS app (Apple signing, #533); Raspberry Pi tuning (hardware, #540)
 

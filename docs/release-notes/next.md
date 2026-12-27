@@ -24,6 +24,8 @@ These things are on by default after this update. The first three can be changed
 ## New
 
 - **Now versus normal:** Baselines mode (key 7) compares the last 24 hours of earthquakes, Kp index and volcano alerts with the median day of the past 30. It needs 7 days of history first, or 14 for volcanoes, and shows its progress until then.
+- **Space weather:** Space Wx mode (key 8) shows the Kp index with its storm level, solar wind, magnetic field and solar flares, live from NOAA. No key needed.
+- **Aurora that follows the conditions:** the zone on the globe grows toward the equator as Kp rises, around the magnetic pole.
 - **Scenes:** Ambient, Analyst, Cinema and Storm switch a whole set of modes at once (keys Q, W, E and R).
 - **Preview a mode** by holding its key or chip. It reverts when you let go.
 - **Display quality setting:** Auto, Full or Lite.

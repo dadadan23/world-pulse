@@ -15,6 +15,7 @@ import type {
   CollectorHealth,
   CollectorHealthStatus,
   CollectorManifest,
+  SpaceWeather,
   WeatherEvent,
 } from '@shared/types';
 import type { BaseCollector } from './collectors/base';
@@ -76,6 +77,7 @@ export function createApp(options?: {
   /** Sweep interval in milliseconds (default: 60 seconds) */
   const SWEEP_INTERVAL_MS = 60 * 1000;
   let baselines: BaselinesPayload | null = null;
+  let spaceWeather: SpaceWeather | null = null;
   let activity: ActivityPayload | null = null;
   let collectors: BaseCollector[] = [];
   let skippedManifests: CollectorManifest[] = [];
@@ -307,6 +309,7 @@ export function createApp(options?: {
       timestamp: Date.now(),
     });
     if (baselines) socket.emit('baselines:update', baselines);
+    if (spaceWeather) socket.emit('space-weather:update', spaceWeather);
     if (activity) socket.emit('activity:update', activity);
 
     socket.on('disconnect', () => {
@@ -334,6 +337,11 @@ export function createApp(options?: {
     setBaselines(payload: BaselinesPayload) {
       baselines = payload;
       io.emit('baselines:update', payload);
+    },
+    /** Sends space weather to every client, and to later ones when they connect. */
+    setSpaceWeather(payload: SpaceWeather) {
+      spaceWeather = payload;
+      io.emit('space-weather:update', payload);
     },
     /** Sends the counted events to every client, and to later ones when they connect. */
     setActivity(entries: ActivityEntry[]) {

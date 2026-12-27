@@ -42,6 +42,9 @@ for (const viewport of [
       await page.keyboard.press('w');
       await expect(control(page, /^Analyst/)).toHaveAttribute('aria-pressed', 'true');
       await expect(control(page, /^Showtime/)).toBeVisible();
+      // Its panel is the tallest in the right column.
+      await page.keyboard.press('8');
+      await expect(page.getByTestId('space-weather')).toBeVisible();
 
       const covered = await page.evaluate(() => {
         const visible = (rect: DOMRect) => rect.width > 0 && rect.height > 0;

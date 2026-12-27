@@ -102,6 +102,19 @@ export const MODES = [
     liteBehaviour: 'same',
     ladderLevel: 'L0',
   },
+  {
+    id: 'spaceWeather',
+    label: 'Space Wx',
+    glyph:
+      'M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2',
+    hotkey: '8',
+    tone: 'default',
+    // Off until asked for. No `collector`: the panel has two sources and marks each gap itself.
+    defaultOn: false,
+    costClass: 'none',
+    liteBehaviour: 'same',
+    ladderLevel: 'L0',
+  },
 ] as const satisfies readonly ModeDefinition[];
 
 export type ModeId = (typeof MODES)[number]['id'];

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { RightColumn } from './RightColumn';
 import { useAppStore } from '../../store/useAppStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import type { AsteroidEvent, AuroraEvent, ISSEvent } from '@shared/types';
 
 const issEvent: ISSEvent = {
@@ -48,6 +49,7 @@ describe('RightColumn', () => {
       events: [issEvent, auroraEvent, asteroidEvent],
       selectedEvent: null,
     });
+    useSettingsStore.setState({ modeOverrides: {} });
   });
 
   it('renders all five widgets in landscape (default)', () => {
@@ -65,6 +67,17 @@ describe('RightColumn', () => {
     expect(screen.getByText('◆ AURORA · KP INDEX')).toBeInTheDocument();
     expect(screen.getByText('◆ ASTEROID PROX')).toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    'replaces the aurora widget with the space weather panel in that mode (portrait: %s)',
+    (isPortrait) => {
+      useSettingsStore.setState({ modeOverrides: { spaceWeather: true } });
+      render(<RightColumn isPortrait={isPortrait} />);
+      expect(screen.getByText('◆ SPACE WEATHER')).toBeInTheDocument();
+      expect(screen.queryByText('◆ AURORA · KP INDEX')).not.toBeInTheDocument();
+      expect(screen.getByText('◆ ASTEROID PROX')).toBeInTheDocument();
+    }
+  );
 
   it('is a scrolling vertical strip in landscape and a full-width fixed band in portrait', () => {
     const { container: landscapeContainer } = render(<RightColumn />);

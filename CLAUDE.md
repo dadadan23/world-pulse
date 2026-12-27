@@ -17,7 +17,7 @@ World Pulse is a real-time information radiator that visualizes global events on
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
 | `CHANGELOG.md` | Current | Unreleased covers work since v0.3.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
 
-Suggested next: space weather #412-#414 and wildfires #409-#411 (both need architect review). #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
+Suggested next: wildfires #409-#411 (needs architect review and a FIRMS key). #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
 
 **Keep documents true:** a change to behaviour, defaults, configuration or API updates the PRD status, `SPEC.md` and the README in the same PR.
 
@@ -40,7 +40,7 @@ Suggested next: space weather #412-#414 and wildfires #409-#411 (both need archi
 
 **Remaining order:** see `BACKLOG.md`.
 
-**Open concerns:** the remaining stories that touch `src/shared/**` or `src/server/**` (#409, #412) need architect review; there is no config or security story for the FIRMS `MAP_KEY` and the new external hosts.
+**Open concerns:** the remaining stories that touch `src/shared/**` or `src/server/**` (#409) need architect review; there is no config or security story for the FIRMS `MAP_KEY` and the new external hosts.
 
 ## Active Branches
 
@@ -338,6 +338,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `events:initial` | Server → Client | `{ events: Event[], timestamp }` |
 | `events:new` | Server → Client | `EventsUpdate`: `{ events: Event[], expired: string[], timestamp }`; `expired` lists ids that made way |
 | `baselines:update` | Server → Client | `BaselinesPayload`: today against the rolling median, per type. Sent on connect (once computed) and every 5 minutes; `baselines` is empty without history (ADR-400) |
+| `space-weather:update` | Server → Client | `SpaceWeather`: solar wind, Bz and X-ray class, each with its own time. Sent on connect (once read) and every 5 minutes; Kp is in the `aurora` event (ADR-412) |
 | `activity:update` | Server → Client | `ActivityPayload`: id, type, time and severity of every recent event, on display or not. For the counting widgets (ADR-559) |
 
 ## Workflow Orchestration (for AI Agents)

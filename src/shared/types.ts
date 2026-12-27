@@ -563,3 +563,30 @@ export interface BaselinesPayload {
   windowDays: number;
   timestamp: number;
 }
+
+// ---------------------------------------------------------------------------
+// #412 - Space weather readings (ADR-412)
+// ---------------------------------------------------------------------------
+
+/**
+ * Payload of the `space-weather:update` Socket.io event. The Kp index is not here: it arrives as
+ * the `aurora` event. Each reading keeps its own time, because the feeds fail separately, and is
+ * null until its feed has answered once.
+ */
+export interface SpaceWeather {
+  solarWind: {
+    speed: number; // km/s
+    time: number; // Unix ms
+    /** Mean speed in each half hour of the last 24 hours, oldest first; null where unknown. */
+    history: (number | null)[];
+  } | null;
+  magneticField: {
+    bz: number; // nT, negative is southward
+    time: number;
+  } | null;
+  xray: {
+    /** Flare class of the current X-ray level, e.g. 'M2.1'. */
+    fluxClass: string;
+    time: number;
+  } | null;
+}

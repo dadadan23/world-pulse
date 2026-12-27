@@ -5,6 +5,7 @@ import type {
   Event,
   ConnectionStatus,
   CollectorHealth,
+  SpaceWeather,
 } from '@shared/types';
 import {
   FEATURED_MIN_SEVERITY,
@@ -46,6 +47,7 @@ interface AppState {
   /** Which historical sites are on the globe; the others wait for their turn. */
   historicalRotation: HistoricalRotation;
   baselines: BaselinesPayload | null;
+  spaceWeather: SpaceWeather | null;
   /** Everything the sources reported lately; null until the server sends it. */
   activity: ActivityEntry[] | null;
 
@@ -72,6 +74,7 @@ interface AppState {
   turnHistorical: () => void;
   setSelectedEvent: (event: Event | null) => void;
   setBaselines: (baselines: BaselinesPayload) => void;
+  setSpaceWeather: (spaceWeather: SpaceWeather) => void;
   setActivity: (activity: ActivityEntry[]) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
@@ -129,6 +132,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedEvent: null,
   historicalRotation: EMPTY_ROTATION,
   baselines: null,
+  spaceWeather: null,
   activity: null,
   isInitialized: false,
   hasEverConnected: false,
@@ -245,6 +249,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     })),
 
   setBaselines: (baselines) => set({ baselines }),
+
+  setSpaceWeather: (spaceWeather) => set({ spaceWeather }),
 
   setActivity: (activity) => set({ activity }),
 

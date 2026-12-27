@@ -5,7 +5,13 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { armChimeOnFirstInteraction, playChime, shouldPlayChime } from '../utils/chime';
 import { useAlertStore } from '../alert/useAlertStore';
 import { SERVER_URL } from '../config';
-import type { ActivityPayload, BaselinesPayload, Event, EventsUpdate } from '@shared/types';
+import type {
+  ActivityPayload,
+  BaselinesPayload,
+  Event,
+  EventsUpdate,
+  SpaceWeather,
+} from '@shared/types';
 
 /** Dormant retry interval after Socket.io exhausts its reconnection attempts */
 const DORMANT_RETRY_MS = 30_000;
@@ -118,6 +124,10 @@ export function useSocket() {
 
     socket.on('baselines:update', (data: BaselinesPayload) => {
       useAppStore.getState().setBaselines(data);
+    });
+
+    socket.on('space-weather:update', (data: SpaceWeather) => {
+      useAppStore.getState().setSpaceWeather(data);
     });
 
     socket.on('activity:update', (data: ActivityPayload) => {
