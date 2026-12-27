@@ -6,7 +6,7 @@ interface StatusBadgeProps {
 }
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ state, children }) => {
-  const base = 'px-2 py-0.5 text-xs uppercase ob-label';
+  const base = 'px-1.5 py-0.5 text-xs uppercase ob-label';
   switch (state) {
     case 'nominal':
       return (

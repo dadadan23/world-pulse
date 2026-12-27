@@ -19,7 +19,7 @@ export function SeismicWidget() {
 
   return (
     <div className="ob-hud-panel">
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-ob-border">
+      <div className="flex items-center justify-between mb-3 pb-2 portrait:mb-1 portrait:pb-1 border-b border-ob-border">
         <span className="ob-label text-ob-text-dim tracking-ultrawide">◆ SEISMIC ACTIVITY</span>
       </div>
       <div className="flex flex-col gap-2">

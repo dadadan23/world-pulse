@@ -47,12 +47,6 @@
   --ob-easing-snap: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
 body {
   font-family: var(--ob-font-mono);
   -webkit-font-smoothing: antialiased;
@@ -1196,6 +1190,24 @@ body {
   color: var(--ob-accent-amber);
 }
 
+/* Landscape: a header panel, then its widget column in the height that is left. Empty space lets
+   the globe be dragged. */
+.ob-side-stack {
+  bottom: 70px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+.ob-side-stack > * {
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+.ob-side-stack > .ob-side-column {
+  flex-shrink: 1;
+  min-height: 0;
+}
+
 /* Narrow landscape windows: the side columns leave no room between them, so the deck
    takes the full width with icon-only chips and the columns stop above it. */
 @media (orientation: landscape) and (max-width: 900px) {
@@ -1209,7 +1221,7 @@ body {
     display: none;
   }
 
-  .ob-side-column {
+  .ob-side-stack {
     bottom: 132px;
   }
 }
@@ -1223,6 +1235,20 @@ body {
 @media (max-width: 900px), (max-height: 700px) {
   .ob-lineage-age {
     display: none;
+  }
+}
+
+/* Short windows: tighter source rows, so the panel and its buttons end above the Mode Deck */
+@media (orientation: landscape) and (max-height: 700px) {
+  .ob-sources > .ob-hud-panel {
+    padding-block: 8px;
+  }
+  .ob-sources .ob-hud-panel .ob-label {
+    padding: 0;
+  }
+  .ob-sources .ob-hud-panel > .ob-label:first-child {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
   }
 }
 
@@ -1311,7 +1337,7 @@ body {
 /* Portrait: clear of the header panels above and of a Mode Deck with two rows of chips below */
 .ob-hud-panel.ob-baselines-portrait {
   position: fixed;
-  bottom: 332px;
+  bottom: 340px;
   left: 50%;
   width: min(640px, calc(100vw - 40px));
   transform: translateX(-50%);

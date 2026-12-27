@@ -37,11 +37,14 @@ function moonPhaseSymbol(phase: number): string {
 
 function ForecastStrip({ days }: { days: ForecastDay[] }) {
   return (
-    <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, 1fr)` }}>
+    <div
+      className="grid gap-1"
+      style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
+    >
       {days.map((day) => (
         <div
           key={day.date}
-          className="flex flex-col items-center gap-0.5 p-1.5 bg-ob-bg-elevated/40 border border-ob-border/40 text-center"
+          className="flex flex-col items-center gap-0.5 py-1.5 bg-ob-bg-elevated/40 border border-ob-border/40 text-center"
         >
           <span className="ob-label text-ob-text-dim text-[10px]">{shortDay(day.date)}</span>
           <span className="text-sm leading-none">{conditionSymbol(day.conditionCode)}</span>

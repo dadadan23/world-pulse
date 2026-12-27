@@ -66,10 +66,12 @@ describe('RightColumn', () => {
     expect(screen.getByText('◆ ASTEROID PROX')).toBeInTheDocument();
   });
 
-  it('uses a fixed vertical strip in landscape and a full-width fixed band in portrait', () => {
+  it('is a scrolling vertical strip in landscape and a full-width fixed band in portrait', () => {
     const { container: landscapeContainer } = render(<RightColumn />);
     const landscapeRoot = landscapeContainer.firstChild as HTMLElement;
-    expect(landscapeRoot.className).toContain('fixed');
+    // Placed by the side stack in Dashboard, below the header panel.
+    expect(landscapeRoot.className).not.toContain('fixed');
+    expect(landscapeRoot.className).toContain('overflow-y-auto');
     expect(landscapeRoot.className).toContain('w-[240px]');
     expect(landscapeRoot.className).not.toContain('overflow-x-auto');
 

@@ -36,6 +36,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Portrait header panels no longer cover the first row of widgets (#546)
 - In portrait, the featured event's callout stays readable when the event is off screen or under a
   panel (#547)
+- Buttons, panels, lists and the ticker have the spacing they were designed with; a style rule had
+  been cancelling it. Panels at the top no longer cover the widgets below them (#554)
+- The battles of Thermopylae and Marathon are dated BC (#553)
+- The web version works from another device on the network. Before, the page was blank unless it
+  was opened on the machine that runs the server
 - The volcano layer reads the current USGS response, places volcanoes on the globe, and shows the
   source as degraded when a response is not recognised (#541)
 - An alert that is still in force no longer chimes or takes the featured slot again on every
