@@ -8,6 +8,9 @@ export const HISTORICAL_SLOTS = 6;
 /** How often one site makes way for another. */
 export const HISTORICAL_TURN_MS = 2 * 60 * 1000;
 
+/** Sites nearer than this share one marker on the globe. */
+const CROWDED_KM = 600;
+
 /** The station flies over, and aurora readings are for a whole latitude: neither is about a place. */
 const NOT_ABOUT_A_PLACE: ReadonlySet<EventType> = new Set<EventType>(['iss', 'aurora']);
 
@@ -42,43 +45,60 @@ function relatedness(site: HistoricalEvent, live: Event[]): { score: number; dis
   };
 }
 
-/** Sites with the fewest turns first, so every one comes round; related ones first among those. */
-function nextSites(
+/**
+ * The site to show next. One away from those in `staying` comes first, because the globe draws only
+ * one marker for places close together. Then the fewest turns, so that every site comes round, and
+ * among those the best related.
+ */
+function nextSite(
   events: Event[],
-  { turns }: HistoricalRotation,
-  exclude: string[],
-  count: number
-): string[] {
+  { onDisplay, turns }: HistoricalRotation,
+  staying: string[]
+): string | undefined {
   const live = events.filter(
     (e) => e.location && !isHistorical(e) && !NOT_ABOUT_A_PLACE.has(e.type)
   );
-  return events
-    .filter(isHistorical)
-    .filter((site) => site.location && !exclude.includes(site.id))
-    .map((site) => ({ id: site.id, turns: turns[site.id] ?? 0, ...relatedness(site, live) }))
+  const sites = events.filter(isHistorical).filter((site) => site.location);
+  const neighbours = sites.filter((site) => staying.includes(site.id));
+  const isCrowded = (site: HistoricalEvent) =>
+    neighbours.some((n) => haversineDistanceKm(n.location!, site.location!) < CROWDED_KM);
+
+  const [next] = sites
+    .filter((site) => !onDisplay.includes(site.id))
+    .map((site) => ({
+      id: site.id,
+      crowded: Number(isCrowded(site)),
+      turns: turns[site.id] ?? 0,
+      ...relatedness(site, live),
+    }))
     .sort(
       (a, b) =>
+        a.crowded - b.crowded ||
         a.turns - b.turns ||
         b.score - a.score ||
         // Two infinities subtract to NaN.
         (a.distanceKm === b.distanceKm ? 0 : a.distanceKm - b.distanceKm)
-    )
-    .slice(0, count)
-    .map(({ id }) => id);
+    );
+  return next?.id;
 }
 
-function show(rotation: HistoricalRotation, ids: string[]): HistoricalRotation {
-  const turns = { ...rotation.turns };
-  for (const id of ids) turns[id] = (turns[id] ?? 0) + 1;
-  return { ...rotation, onDisplay: [...rotation.onDisplay, ...ids], turns };
+function show(rotation: HistoricalRotation, id: string): HistoricalRotation {
+  return {
+    ...rotation,
+    onDisplay: [...rotation.onDisplay, id],
+    turns: { ...rotation.turns, [id]: (rotation.turns[id] ?? 0) + 1 },
+  };
 }
 
 /** Fills free places, such as when the sites first arrive. Unchanged when there are none. */
 export function fillRotation(rotation: HistoricalRotation, events: Event[]): HistoricalRotation {
-  const free = HISTORICAL_SLOTS - rotation.onDisplay.length;
-  if (free <= 0) return rotation;
-  const ids = nextSites(events, rotation, rotation.onDisplay, free);
-  return ids.length > 0 ? show(rotation, ids) : rotation;
+  let filled = rotation;
+  while (filled.onDisplay.length < HISTORICAL_SLOTS) {
+    const next = nextSite(events, filled, filled.onDisplay);
+    if (!next) break;
+    filled = show(filled, next);
+  }
+  return filled;
 }
 
 /**
@@ -90,15 +110,14 @@ export function turnRotation(
   events: Event[],
   inUse: (string | undefined)[] = []
 ): HistoricalRotation {
-  const [next] = nextSites(events, rotation, rotation.onDisplay, 1);
   const mayLeave = rotation.onDisplay.filter((id) => !inUse.includes(id));
   const leaving = mayLeave.find((id) => rotation.seen.includes(id)) ?? mayLeave[0];
-  if (!next || !leaving) return rotation;
+  if (!leaving) return rotation;
   const without = (ids: string[]) => ids.filter((id) => id !== leaving);
-  return show(
-    { ...rotation, onDisplay: without(rotation.onDisplay), seen: without(rotation.seen) },
-    [next]
-  );
+  const staying = without(rotation.onDisplay);
+  const next = nextSite(events, rotation, staying);
+  if (!next) return rotation;
+  return show({ ...rotation, onDisplay: staying, seen: without(rotation.seen) }, next);
 }
 
 /** Notes that a site was featured or opened. Unchanged for other events and resting sites. */

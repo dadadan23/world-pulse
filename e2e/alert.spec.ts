@@ -48,6 +48,8 @@ for (const viewport of [
       );
       await page.goto('/');
       await expect(page.getByTestId('connection-status')).toHaveText('LIVE', { timeout: 30_000 });
+      // Taking hold of the globe ends the start view, which would otherwise time out mid-test.
+      await page.locator('.cursor-grab').dispatchEvent('pointerdown');
       await page.waitForTimeout(1500);
       const before = await globePixels(page);
       // Guards against comparing blank frames.

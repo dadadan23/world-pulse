@@ -70,6 +70,13 @@ describe('historical rotation', () => {
     expect(rotation.onDisplay[0]).toBe('s17');
   });
 
+  it('spreads the sites out before it shows close neighbours', () => {
+    const cluster = Array.from({ length: 10 }, (_, i) => site(`near-${i}`, 50, i / 10));
+    const events = [...cluster, ...SITES.slice(0, 3), quake(50, 0)];
+    const { onDisplay } = fillRotation(EMPTY_ROTATION, events);
+    expect(onDisplay.slice(0, 4)).toEqual(['near-0', 's0', 's1', 's2']);
+  });
+
   it('ignores the space station passing over', () => {
     const iss: Event = { ...quake(1, 171), type: 'iss' };
     expect(fillRotation(EMPTY_ROTATION, [...SITES, iss]).onDisplay[0]).toBe('s0');
