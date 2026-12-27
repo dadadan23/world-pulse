@@ -4,6 +4,7 @@ import type { EventType } from '@shared/types';
 export const EVENT_TYPE_LABELS: Array<{ type: EventType; label: string }> = [
   { type: 'earthquake', label: 'Earthquakes' },
   { type: 'volcano', label: 'Volcanoes' },
+  { type: 'wildfire', label: 'Wildfires' },
   { type: 'weather', label: 'Weather' },
   { type: 'news', label: 'News' },
   { type: 'astronomy', label: 'Astronomy' },

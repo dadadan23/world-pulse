@@ -10,6 +10,7 @@ import type {
   BaselinesPayload,
   Event,
   EventsUpdate,
+  FiresPayload,
   CollectorHealth,
   CollectorHealthStatus,
   CollectorManifest,
@@ -76,6 +77,7 @@ export function createApp(options?: {
   const SWEEP_INTERVAL_MS = 60 * 1000;
   let baselines: BaselinesPayload | null = null;
   let spaceWeather: SpaceWeather | null = null;
+  let fires: FiresPayload | null = null;
   let collectors: BaseCollector[] = [];
   let skippedManifests: CollectorManifest[] = [];
   let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -307,6 +309,7 @@ export function createApp(options?: {
     });
     if (baselines) socket.emit('baselines:update', baselines);
     if (spaceWeather) socket.emit('space-weather:update', spaceWeather);
+    if (fires) socket.emit('fires:update', fires);
 
     socket.on('disconnect', () => {
       // Client disconnected
@@ -338,6 +341,11 @@ export function createApp(options?: {
     setSpaceWeather(payload: SpaceWeather) {
       spaceWeather = payload;
       io.emit('space-weather:update', payload);
+    },
+    /** Sends wildfires to every client, and to later ones when they connect. */
+    setFires(payload: FiresPayload) {
+      fires = payload;
+      io.emit('fires:update', payload);
     },
     getEventCache() {
       return eventCache.events;

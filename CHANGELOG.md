@@ -34,6 +34,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Historical sites take turns on the globe, six at a time. Ones that were featured or opened leave
   first, and ones related to live events come first where possible (#559)
 
+- Fires mode (key 9): heat detections of the last 24 hours from NASA FIRMS as amber squares, grouped
+  by area and sized by power, with details on click. Needs a free key, `FIRMS_MAP_KEY`. Off by
+  default (#409, #410, #411)
+- A mode whose source is off or has no key says so on its chip, and can't be turned on until the
+  source is back (#411)
+
 ### Fixed
 
 - The featured event moves on every 60 seconds, as intended, and the globe turns to each one. It

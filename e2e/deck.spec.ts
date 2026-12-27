@@ -100,6 +100,27 @@ test('holding a chip previews the mode, and moving off it reverts', async ({ pag
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a mode without its API key stays off and says which key it needs', async ({ page }) => {
+  // The test server may or may not have a key, so the answer is fixed here.
+  await page.route('**/api/status', async (route) => {
+    const response = await route.fetch();
+    const status = await response.json();
+    for (const source of status.collectors) {
+      if (source.name === 'NASA Wildfires') {
+        Object.assign(source, { status: 'unconfigured', isEnabled: false });
+      }
+    }
+    await route.fulfill({ response, json: status });
+  });
+  await open(page);
+  await configure(page, { deckIdleSeconds: 0, showtimeAuto: false });
+  const chip = control(page, /^Fires/);
+  await expect(chip).toContainText('NO KEY');
+  await page.keyboard.press('9');
+  await expect(page.getByTestId('mode-toast')).toContainText('FIRMS_MAP_KEY');
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('left alone it collapses, runs Showtime, and gives everything back on a key', async ({
   page,
 }) => {

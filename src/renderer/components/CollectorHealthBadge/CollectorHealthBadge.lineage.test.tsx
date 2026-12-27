@@ -23,6 +23,18 @@ describe('CollectorHealthBadge lineage', () => {
     expect(screen.getByText(label)).toBeInTheDocument();
   });
 
+  it('says how long an update normally takes', () => {
+    render(
+      <CollectorHealthBadge
+        name="source"
+        status="healthy"
+        lastFetchAt={ago(60_000)}
+        expectedLatencyMs={3 * 60 * 60_000}
+      />
+    );
+    expect(screen.getByText('1m')).toHaveAttribute('title', 'Normally updates within 3h');
+  });
+
   it('marks a source that has never updated', () => {
     render(<CollectorHealthBadge name="source" status="healthy" lastFetchAt={null} />);
     expect(screen.getByLabelText('never updated')).toHaveTextContent('--');

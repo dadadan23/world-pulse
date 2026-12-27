@@ -20,7 +20,7 @@ The measurements in sections 1 and 4 describe the globe **before** this work. Th
 | Reduced motion with on-demand drawing (#385) | Shipped |
 | Terminator (#357), callout (#358), pulse rings (#359), alert dim (#361) | Shipped |
 | Sweep (#360), phosphor (#362) | Blocked by criterion 8 (#437) |
-| Fire markers (#367) | Open |
+| Fire markers (#367) | Built: 1 draw call, 1,000 squares or fewer, 250 from L3 |
 | On-device rows in section 7.1 (#434) | Deferred until a Raspberry Pi is set up (#540) |
 | CI probe job (#448) | Open |
 

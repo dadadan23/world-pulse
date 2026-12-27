@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CollectorHealthStatus } from '@shared/types';
 import { PEEK_HOLD_MS } from '../../modes/pressMachine';
 import { MODES } from '../../modes/registry';
 import { SCENES } from '../../modes/scenes';
@@ -191,6 +192,68 @@ describe('ModeDeck', () => {
       render(<ModeDeck />);
       tapKey('1');
       expect(document.body).toHaveFocus();
+    });
+  });
+
+  describe('a mode whose source is off', () => {
+    const report = (name: string, status: CollectorHealthStatus) =>
+      act(() =>
+        useAppStore.setState({
+          serverStatus: {
+            ready: true,
+            collectors: [
+              {
+                name,
+                status,
+                lastFetchAt: null,
+                errorCount: 0,
+                isEnabled: status === 'healthy',
+                qualityTier: 'supplementary',
+                intervalMs: 0,
+                expectedLatencyMs: 0,
+                isStale: false,
+              },
+            ],
+          },
+        })
+      );
+
+    it('stays off and names the missing key', () => {
+      render(<ModeDeck />);
+      report('NASA Wildfires', 'unconfigured');
+      expect(chip('Fires')).toHaveAttribute('aria-disabled', 'true');
+      expect(chip('Fires')).toHaveTextContent('NO KEY');
+      expect(chip('Fires')).toHaveAccessibleName('Fires, needs FIRMS_MAP_KEY on the server');
+      tapKey('9');
+      expect(pressed('Fires')).toBe('false');
+      expect(screen.getByTestId('mode-toast')).toHaveTextContent('needs FIRMS_MAP_KEY');
+      expect(screen.getByRole('status')).toHaveTextContent('Fires unavailable');
+    });
+
+    it('can still be turned off, and works again when the source is back', () => {
+      render(<ModeDeck />);
+      report('ISS Tracker', 'disabled');
+      expect(chip('ISS Track')).toHaveTextContent('NO DATA');
+      expect(chip('ISS Track')).toHaveAttribute('aria-disabled', 'false');
+      tapKey('4');
+      expect(pressed('ISS Track')).toBe('false');
+      tapKey('4');
+      expect(pressed('ISS Track')).toBe('false');
+      report('ISS Tracker', 'healthy');
+      tapKey('4');
+      expect(pressed('ISS Track')).toBe('true');
+    });
+
+    it('is not previewed', () => {
+      vi.useFakeTimers();
+      render(<ModeDeck />);
+      report('NASA Wildfires', 'unconfigured');
+      fireEvent.keyDown(document.body, { key: '9' });
+      wait(PEEK_HOLD_MS);
+      expect(chip('Fires')).not.toHaveAttribute('data-peeking');
+      expect(screen.getByTestId('mode-toast')).toHaveTextContent('NO KEY');
+      fireEvent.keyUp(document.body, { key: '9' });
+      expect(pressed('Fires')).toBe('false');
     });
   });
 

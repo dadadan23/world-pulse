@@ -13,11 +13,11 @@ World Pulse is a real-time information radiator that visualizes global events on
 | Area | Status | Notes |
 |---|---|---|
 | Documents | Current | `docs/README.md` is the index and says which files are historical. `docs/prd/PRD-world-pulse.md` has the status of every requirement; `SPEC.md` is as built, with known limits. |
-| Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines. Open: sound #377, sweep #360, phosphor #362, ISS passes #366, new data layers #367-#369. |
+| Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines, space weather, wildfires. Open: sound #377, sweep #360, phosphor #362, ISS passes #366, disaster alerts #369. |
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
 | `CHANGELOG.md` | Current | Unreleased covers work since v0.3.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
 
-Suggested next: wildfires #409-#411 (needs architect review and a FIRMS key). #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
+Suggested next: CI performance probe #448 (architect review), then sound #377. #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
 
 **Keep documents true:** a change to behaviour, defaults, configuration or API updates the PRD status, `SPEC.md` and the README in the same PR.
 
@@ -40,7 +40,7 @@ Suggested next: wildfires #409-#411 (needs architect review and a FIRMS key). #4
 
 **Remaining order:** see `BACKLOG.md`.
 
-**Open concerns:** the remaining stories that touch `src/shared/**` or `src/server/**` (#409) need architect review; there is no config or security story for the FIRMS `MAP_KEY` and the new external hosts.
+**Open concerns:** wildfires have not run against live NASA data yet, which needs a `FIRMS_MAP_KEY`.
 
 ## Active Branches
 
@@ -73,7 +73,7 @@ This is enforced in `.agentx/workflows/story.toml`, `bug.toml`, and `docs.toml` 
 
 ## Critical Path
 
-The foundation of the next phase (quality profile, instancing, mode registry, Mode Deck, alerts, baselines) is complete. What remains is the new data layers. Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
+The foundation of the next phase (quality profile, instancing, mode registry, Mode Deck, alerts, baselines) is complete. What remains is ISS passes (#366) and disaster alerts (#369), spikes first. Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
 
 ## Issue Lifecycle (REQUIRED — automated via `.github/workflows/pr-issue-link.yml`)
 
@@ -312,6 +312,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 |---|---|---|
 | `OPENWEATHER_API_KEY` | For weather | Without it the source is skipped |
 | `NEWSAPI_KEY` | For headlines | Without it the source is skipped |
+| `FIRMS_MAP_KEY` | For wildfires | Without it the source is skipped and the Fires mode stays off |
 | `NASA_API_KEY` | No | Asteroids; defaults to the rate-limited `DEMO_KEY` |
 | `VITE_SERVER_URL` | No | Only when page and server have different origins; fixed at build time. Default: the page's own address in a production web build, `http://localhost:3000` in development and the desktop app |
 | `NODE_ENV` | — | `development` / `production` |
@@ -339,6 +340,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `events:new` | Server → Client | `EventsUpdate`: `{ events: Event[], expired: string[], timestamp }`; `expired` lists ids that made way |
 | `baselines:update` | Server → Client | `BaselinesPayload`: today against the rolling median, per type. Sent on connect (once computed) and every 5 minutes; `baselines` is empty without history (ADR-400) |
 | `space-weather:update` | Server → Client | `SpaceWeather`: solar wind, Bz and X-ray class, each with its own time. Sent on connect (once read) and every 5 minutes; Kp is in the `aurora` event (ADR-412) |
+| `fires:update` | Server → Client | `FiresPayload`: heat detections of the last 24 hours in up to 1,000 groups, strongest first. Sent on connect (once read) and every hour (ADR-409) |
 
 ## Workflow Orchestration (for AI Agents)
 

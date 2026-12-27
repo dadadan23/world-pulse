@@ -7,6 +7,11 @@ import { AuroraCollector } from './collectors/aurora';
 import { SpaceWeatherCollector } from './collectors/spaceWeather';
 import { AsteroidCollector } from './collectors/asteroids';
 import { VolcanoCollector } from './collectors/volcanoes';
+import {
+  WILDFIRE_KEY_VARIABLE,
+  WILDFIRE_SOURCE_NAME,
+  WildfireCollector,
+} from './collectors/wildfires';
 import { PlanetCollector } from './collectors/planets';
 import { WeatherCollector } from './collectors/weather';
 import { HistoricalCollector } from './collectors/historical';
@@ -31,6 +36,7 @@ const {
   addEvents,
   setBaselines,
   setSpaceWeather,
+  setFires,
   setCollectors,
   startSweep,
   stopSweep,
@@ -54,6 +60,7 @@ const manifests: {
     | typeof SpaceWeatherCollector
     | typeof AsteroidCollector
     | typeof VolcanoCollector
+    | typeof WildfireCollector
     | typeof PlanetCollector
     | typeof WeatherCollector
     | typeof HistoricalCollector
@@ -137,6 +144,20 @@ const manifests: {
       sourceUrl: 'https://www.usgs.gov/programs/VHP',
     },
     factory: () => new VolcanoCollector(),
+  },
+  {
+    manifest: {
+      id: 'wildfires',
+      version: '1.0.0',
+      displayName: WILDFIRE_SOURCE_NAME,
+      capabilities: ['wildfire'],
+      qualityTier: 'supplementary',
+      enabledByDefault: true,
+      description: 'Heat detections of the last 24 hours from NASA FIRMS. Groups, not events.',
+      sourceUrl: 'https://firms.modaps.eosdis.nasa.gov/',
+      requiredEnvVars: [WILDFIRE_KEY_VARIABLE],
+    },
+    factory: () => new WildfireCollector(setFires),
   },
   {
     manifest: {

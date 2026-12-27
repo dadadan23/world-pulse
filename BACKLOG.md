@@ -1,6 +1,6 @@
 # World Pulse: Backlog
 
-**Updated:** 2026-12-27, after PR #561
+**Updated:** 2026-12-27, after PR #562
 
 GitHub issues are the source of truth. This page explains the order. What each item is for is in the [PRD](./docs/prd/PRD-world-pulse.md).
 
@@ -13,18 +13,18 @@ GitHub issues are the source of truth. This page explains the order. What each i
 | #552 | Scenes, Showtime, hold to preview, featured rotation |
 | #557 | Bug fixes: BC dates (#553), spacing (#554), web version blank on other devices |
 | #560 | Globe starts near the viewer, live events replaced by relevance on each continent, historical sites rotate (#559) |
+| #562 | Space weather panel, aurora zone that follows Kp (#412 to #414) |
 
 These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## In progress
 
-- #412 to #414: space weather panel and an aurora zone that follows Kp.
+- #409 to #411: wildfires from NASA FIRMS. Needs architect review and one run with a real key.
 
 ## Ready to pick up
 
 | Priority | Issue | Note |
 |---|---|---|
-| P2 | #409 to #411 Wildfires | Architect review; needs a free FIRMS key |
 | P2 | #448 CI performance probe | Workflow change, so architect review |
 | P3 | #377 Mode sound | Off by default |
 | P3 | #407 ISS and #415 disaster-feed spikes | Decide before building #366 and #369 |

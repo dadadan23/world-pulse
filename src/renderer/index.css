@@ -1052,6 +1052,17 @@ body {
   box-shadow: 0 0 6px var(--ob-chip-tone);
 }
 
+/* Its source is off or has no key: pressing it says so */
+.ob-chip[data-unavailable] {
+  border-style: dashed;
+}
+.ob-chip[data-unavailable] :is(.ob-chip-glyph, .ob-chip-name) {
+  opacity: 0.5;
+}
+.ob-chip[data-unavailable] .ob-chip-state {
+  color: var(--ob-accent-amber);
+}
+
 /* Turning a mode on: the corner ticks close in on the chip */
 .ob-chip[data-engaging]::before,
 .ob-chip[data-engaging]::after,

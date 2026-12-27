@@ -71,6 +71,7 @@ export type EventType =
   | 'news'
   | 'astronomy'
   | 'volcano'
+  | 'wildfire'
   | 'iss'
   | 'aurora'
   | 'asteroid'
@@ -579,4 +580,43 @@ export interface SpaceWeather {
     fluxClass: string;
     time: number;
   } | null;
+}
+
+// ---------------------------------------------------------------------------
+// #409 - Wildfires (ADR-409)
+// ---------------------------------------------------------------------------
+
+/** Heat detections of the last 24 hours in one area of about 220 km. */
+export type FireCluster = {
+  /** Position of the most powerful detection. */
+  lat: number;
+  lon: number;
+  /** Latest detection, Unix ms. */
+  time: number;
+  detections: number;
+  /** How many of the detections the source rates as high confidence. */
+  highConfidence: number;
+  /** Radiative power of all detections together, MW. */
+  power: number;
+  /** Highest brightness temperature, K. */
+  brightness: number;
+};
+
+/** Payload of the `fires:update` Socket.io event. */
+export interface FiresPayload {
+  /** Most powerful first, at most 1,000. */
+  clusters: FireCluster[];
+  /** Satellite that the detections come from, e.g. 'NOAA-21'. */
+  satellite: string;
+  /** When the server read them, Unix ms. */
+  timestamp: number;
+}
+
+/**
+ * A fire cluster that a viewer has selected. The display makes it from a cluster; fires are not
+ * part of the event stream.
+ */
+export interface WildfireEvent extends Event {
+  type: 'wildfire';
+  data: FireCluster;
 }

@@ -9,7 +9,7 @@ Start with the row that matches your question. If a document disagrees with the 
 | What is it, and how do I run it? | [README](../README.md) |
 | What should it do, and what is missing? | [PRD](./prd/PRD-world-pulse.md) |
 | How does it work? | [Technical specification](../SPEC.md) |
-| Why was it built this way? | [Architecture decisions](../ARCHITECTURE.md), [ADR-400 baselines](./adr/ADR-400.md), [ADR-412 space weather](./adr/ADR-412.md), [ADR-534 event history](./adr/ADR-534.md), [ADR-559 event replacement](./adr/ADR-559.md) |
+| Why was it built this way? | [Architecture decisions](../ARCHITECTURE.md), [ADR-400 baselines](./adr/ADR-400.md), [ADR-409 wildfires](./adr/ADR-409.md), [ADR-412 space weather](./adr/ADR-412.md), [ADR-534 event history](./adr/ADR-534.md), [ADR-559 event replacement](./adr/ADR-559.md) |
 | How should it look and behave? | [Design](../DESIGN.md), [product voice](../PRODUCT.md) |
 | How fast must it be? | [SPEC-384 display targets](./specs/SPEC-384.md), [performance scripts](../scripts/perf/README.md) |
 | How do I add a source or a layer? | [Extension authoring guide](./extensions/AUTHORING_GUIDE.md) |

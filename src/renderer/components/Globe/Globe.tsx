@@ -15,6 +15,7 @@ import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './is
 import { auroraCap, auroraHemispheres, auroraZoneOpacity, GEOMAGNETIC_POLE } from './auroraZone';
 import { Terminator } from './Terminator';
 import { EventMarkers } from './EventMarkers';
+import { FireMarkers } from './FireMarkers';
 import { selectAlertEvent, useAlertStore } from '../../alert/useAlertStore';
 import { Callout, type CalloutHandle } from '../Callout/Callout';
 import { CalloutAnchor } from './CalloutAnchor';
@@ -890,6 +891,7 @@ export function Globe() {
             showTerminator={showTerminator}
           />
           <HomeBeacon reducedMotion={prefersReducedMotion} />
+          <FireMarkers radius={GLOBE_RADIUS} />
           <EventMarkers radius={GLOBE_RADIUS} reducedMotion={prefersReducedMotion} />
           {showIssTrack && <IssOrbitArcLayer reducedMotion={prefersReducedMotion} />}
           {showAurora && <AuroraZones reducedMotion={prefersReducedMotion} />}

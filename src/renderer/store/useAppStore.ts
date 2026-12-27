@@ -4,6 +4,7 @@ import type {
   Event,
   ConnectionStatus,
   CollectorHealth,
+  FiresPayload,
   SpaceWeather,
 } from '@shared/types';
 import {
@@ -47,6 +48,7 @@ interface AppState {
   historicalRotation: HistoricalRotation;
   baselines: BaselinesPayload | null;
   spaceWeather: SpaceWeather | null;
+  fires: FiresPayload | null;
 
   // UI state
   isInitialized: boolean;
@@ -72,6 +74,7 @@ interface AppState {
   setSelectedEvent: (event: Event | null) => void;
   setBaselines: (baselines: BaselinesPayload) => void;
   setSpaceWeather: (spaceWeather: SpaceWeather) => void;
+  setFires: (fires: FiresPayload) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
   setSourceDirectoryOpen: (open: boolean) => void;
@@ -129,6 +132,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   historicalRotation: EMPTY_ROTATION,
   baselines: null,
   spaceWeather: null,
+  fires: null,
   isInitialized: false,
   hasEverConnected: false,
   skyMapOpen: false,
@@ -240,6 +244,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   setBaselines: (baselines) => set({ baselines }),
 
   setSpaceWeather: (spaceWeather) => set({ spaceWeather }),
+
+  setFires: (fires) => set({ fires }),
 
   setInitialized: (initialized) => set({ isInitialized: initialized }),
 
