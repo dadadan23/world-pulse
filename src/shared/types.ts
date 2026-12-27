@@ -26,6 +26,16 @@ export interface EventsUpdate {
   timestamp: number;
 }
 
+/** The part of an event that is needed to count it. */
+export type ActivityEntry = Pick<Event, 'id' | 'type' | 'timestamp' | 'severity'>;
+
+/** Payload of the `activity:update` Socket.io event. */
+export interface ActivityPayload {
+  /** Every recent event, on display or not. Replaces the list sent before. */
+  entries: ActivityEntry[];
+  timestamp: number;
+}
+
 /**
  * Source-level metadata for a data collector
  */

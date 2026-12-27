@@ -10,6 +10,7 @@ import { PlanetCollector } from './collectors/planets';
 import { WeatherCollector } from './collectors/weather';
 import { HistoricalCollector } from './collectors/historical';
 import { NewsCollector } from './collectors/news';
+import { ActivityLog } from './activityLog';
 import { HistoryStore } from './history/historyStore';
 import { parseWindowDays, startBaselineJob } from './baselines/baselineJob';
 import type { CollectorManifest } from '@shared/types';
@@ -24,12 +25,19 @@ const DB_PATH = process.env.DB_PATH || './data/world-pulse.db';
 let history: HistoryStore | null = null;
 let stopBaselines: (() => void) | null = null;
 
-const { httpServer, io, addEvents, setBaselines, setCollectors, startSweep, stopSweep } = createApp(
-  {
-    corsOrigin: process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173',
-    historyStatus: () => history?.status ?? 'unavailable',
-  }
-);
+const {
+  httpServer,
+  io,
+  addEvents,
+  setBaselines,
+  setActivity,
+  setCollectors,
+  startSweep,
+  stopSweep,
+} = createApp({
+  corsOrigin: process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173',
+  historyStatus: () => history?.status ?? 'unavailable',
+});
 
 // ---------------------------------------------------------------------------
 // Collector manifests - one per module, versioned and validated at startup.
@@ -195,9 +203,14 @@ httpServer.listen(PORT, () => {
 
   setCollectors(collectors, registry.getSkippedManifests());
 
-  // Wire history and disable notifications
+  const activityLog = new ActivityLog();
+
+  // Wire history, activity and disable notifications
   for (const c of collectors) {
-    c.onSuccess = (events) => store.record(c.type, events);
+    c.onSuccess = (events) => {
+      store.record(c.type, events);
+      if (activityLog.record(c.type, events)) setActivity(activityLog.list());
+    };
     c.onDisabled = (reason?: string) => {
       console.warn(`[Server] Collector disabled: ${c.name} (${reason || 'unknown'})`);
       try {

@@ -5,7 +5,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { armChimeOnFirstInteraction, playChime, shouldPlayChime } from '../utils/chime';
 import { useAlertStore } from '../alert/useAlertStore';
 import { SERVER_URL } from '../config';
-import type { BaselinesPayload, Event, EventsUpdate } from '@shared/types';
+import type { ActivityPayload, BaselinesPayload, Event, EventsUpdate } from '@shared/types';
 
 /** Dormant retry interval after Socket.io exhausts its reconnection attempts */
 const DORMANT_RETRY_MS = 30_000;
@@ -118,6 +118,10 @@ export function useSocket() {
 
     socket.on('baselines:update', (data: BaselinesPayload) => {
       useAppStore.getState().setBaselines(data);
+    });
+
+    socket.on('activity:update', (data: ActivityPayload) => {
+      useAppStore.getState().setActivity(data.entries);
     });
 
     // Cleanup on unmount

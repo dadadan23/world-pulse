@@ -1,4 +1,4 @@
-import { useAppStore } from '../../../store/useAppStore';
+import { useActivity } from '../../../hooks/useActivity';
 import { SegBar } from '../SegBar';
 
 const SEGMENTS = 20;
@@ -25,7 +25,7 @@ function bucketFor(severity: number): SeverityBucket {
 
 /** Left column widget: event severity distribution as a histogram. */
 export function SeverityWidget() {
-  const events = useAppStore((state) => state.events);
+  const events = useActivity();
 
   const rated = events.filter(
     (e): e is typeof e & { severity: number } => e.severity !== undefined
@@ -49,7 +49,7 @@ export function SeverityWidget() {
           <div key={key} className="flex items-center gap-2">
             <span className="ob-label w-16 shrink-0">{label}</span>
             <SegBar total={SEGMENTS} filled={(counts[key] / maxCount) * SEGMENTS} color={color} />
-            <span className="ob-label w-5 shrink-0 text-right text-ob-text-dim">{counts[key]}</span>
+            <span className="ob-label w-7 shrink-0 text-right text-ob-text-dim">{counts[key]}</span>
           </div>
         ))}
       </div>

@@ -7,6 +7,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import type {
+  ActivityEntry,
+  ActivityPayload,
   BaselinesPayload,
   Event,
   EventsUpdate,
@@ -74,6 +76,7 @@ export function createApp(options?: {
   /** Sweep interval in milliseconds (default: 60 seconds) */
   const SWEEP_INTERVAL_MS = 60 * 1000;
   let baselines: BaselinesPayload | null = null;
+  let activity: ActivityPayload | null = null;
   let collectors: BaseCollector[] = [];
   let skippedManifests: CollectorManifest[] = [];
   let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -304,6 +307,7 @@ export function createApp(options?: {
       timestamp: Date.now(),
     });
     if (baselines) socket.emit('baselines:update', baselines);
+    if (activity) socket.emit('activity:update', activity);
 
     socket.on('disconnect', () => {
       // Client disconnected
@@ -330,6 +334,11 @@ export function createApp(options?: {
     setBaselines(payload: BaselinesPayload) {
       baselines = payload;
       io.emit('baselines:update', payload);
+    },
+    /** Sends the counted events to every client, and to later ones when they connect. */
+    setActivity(entries: ActivityEntry[]) {
+      activity = { entries, timestamp: Date.now() };
+      io.emit('activity:update', activity);
     },
     getEventCache() {
       return eventCache.events;

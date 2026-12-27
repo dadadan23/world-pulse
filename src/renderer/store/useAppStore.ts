@@ -1,5 +1,11 @@
 import { create } from 'zustand';
-import type { BaselinesPayload, Event, ConnectionStatus, CollectorHealth } from '@shared/types';
+import type {
+  ActivityEntry,
+  BaselinesPayload,
+  Event,
+  ConnectionStatus,
+  CollectorHealth,
+} from '@shared/types';
 import {
   FEATURED_MIN_SEVERITY,
   FEATURED_ROTATION_SIZE,
@@ -40,6 +46,8 @@ interface AppState {
   /** Which historical sites are on the globe; the others wait for their turn. */
   historicalRotation: HistoricalRotation;
   baselines: BaselinesPayload | null;
+  /** Everything the sources reported lately; null until the server sends it. */
+  activity: ActivityEntry[] | null;
 
   // UI state
   isInitialized: boolean;
@@ -64,6 +72,7 @@ interface AppState {
   turnHistorical: () => void;
   setSelectedEvent: (event: Event | null) => void;
   setBaselines: (baselines: BaselinesPayload) => void;
+  setActivity: (activity: ActivityEntry[]) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
   setSourceDirectoryOpen: (open: boolean) => void;
@@ -120,6 +129,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedEvent: null,
   historicalRotation: EMPTY_ROTATION,
   baselines: null,
+  activity: null,
   isInitialized: false,
   hasEverConnected: false,
   skyMapOpen: false,
@@ -144,7 +154,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     const featuredEvent =
       events.find((e) => e.id === get().featuredEvent?.id) ??
       selectFeaturedEvent(onDisplay(events, rotation));
-    set({ events, featuredEvent, historicalRotation: markSeen(rotation, featuredEvent) });
+    set({
+      events,
+      featuredEvent,
+      historicalRotation: markSeen(rotation, featuredEvent),
+      // The server sends its log right after this. An older server has none, so drop the last one.
+      activity: null,
+    });
   },
 
   addEvents: (newEvents, expired = []) => {
@@ -229,6 +245,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     })),
 
   setBaselines: (baselines) => set({ baselines }),
+
+  setActivity: (activity) => set({ activity }),
 
   setInitialized: (initialized) => set({ isInitialized: initialized }),
 
