@@ -1,11 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { buildInfoPlugin } from './scripts/vite-plugins/buildInfo.ts';
 import { geojsonPlugin } from './scripts/vite-plugins/geojson.ts';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), geojsonPlugin()],
+  plugins: [react(), geojsonPlugin(), buildInfoPlugin()],
   root: '.',
   publicDir: 'public',
   build: {
