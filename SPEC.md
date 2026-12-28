@@ -146,6 +146,10 @@ The globe fills the viewport and everything else is a fixed overlay. Layers, col
 
 Persisted values are checked on load, and an unusable one falls back to its default.
 
+### Running version
+
+The Vite plugin `scripts/vite-plugins/buildInfo.ts` writes version, branch, commit and edit state into a `<meta>` tag of `index.html`, and the foot of Settings shows it. It is a release only if the commit carries the tag `v<version>` and app files are unedited. It describes the display, not the server, which can be a different build when the two are started separately.
+
 ### Modes, scenes and Showtime
 
 Modes are declared in `src/renderer/modes/registry.ts`, each with its hotkey, default and rendering cost. Scenes are lists of modes in `scenes.ts`. What is on screen is decided in this order: a held preview, then Showtime, then the viewer's choice. Previews and Showtime are never saved.

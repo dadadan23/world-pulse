@@ -33,6 +33,7 @@ These things are on by default after this update. The first three can be changed
 - **Display quality setting:** Auto, Full or Lite.
 - **Sound when a mode changes:** a short rising or falling tone. Off until you turn it on in Settings.
 - **Alert drill:** see what an alert looks like, from Settings.
+- **Running version:** at the foot of Settings.
 
 ## Fixed
 

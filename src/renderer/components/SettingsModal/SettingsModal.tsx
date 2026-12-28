@@ -5,6 +5,7 @@ import { EVENT_TYPE_LABELS } from '../../utils/eventTypeLabels';
 import { TICKER_SPEED_OPTIONS } from '../../utils/tickerSpeed';
 import { SEVERITY_LEVELS } from '@shared/types';
 import { AlertSection } from './AlertSection';
+import { BuildFooter } from './BuildFooter';
 import { DeckSection } from './DeckSection';
 import { QualitySection } from './QualitySection';
 import { saveLocationOverride, clearLocationOverride } from '../../utils/locationSettingsApi';
@@ -308,6 +309,8 @@ export function SettingsModal() {
             </div>
           </section>
         </div>
+
+        <BuildFooter />
       </div>
     </div>
   );

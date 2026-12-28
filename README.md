@@ -117,6 +117,11 @@ These are on by default and can be changed in Settings (the gear icon):
 
 Settings also has event mutes, ticker speed, display quality, an audio chime, a sound for mode changes and your location.
 
+The foot of Settings says what is running. A release shows its version and commit. Any other build is
+marked `DEV BUILD` and adds its branch, commit time and `LOCAL EDITS` if app files changed since the
+commit. With `npm run dev` the page reloads and the label follows when you switch branch, commit or
+pull. A Docker build shows the version only, because it has no git information.
+
 ---
 
 ## Event History

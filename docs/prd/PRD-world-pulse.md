@@ -172,6 +172,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R12.2 | macOS and Windows packages | Open. macOS is blocked by Apple Developer signing (#533) |
 | R12.3 | Enter API keys inside the installed app | Open; no issue yet. Keys come from environment variables |
 | R12.4 | One web server showing the display on other devices | Shipped with PR #557 |
+| R12.5 | Show which version is running, and for unreleased builds the exact branch and commit (owner, 2026-12-28) | Shipped at the foot of Settings (#578). It describes the display, not the server |
 
 ## 5. Success measures
 

@@ -2,6 +2,7 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { buildInfoPlugin } from './scripts/vite-plugins/buildInfo.ts';
 import { geojsonPlugin } from './scripts/vite-plugins/geojson.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -48,7 +49,7 @@ export default defineConfig({
     // where absolute asset paths (the Vite default `base: '/'`) resolve against the filesystem
     // root instead of the app directory and 404. Relative paths fix asset loading in production.
     base: './',
-    plugins: [react(), geojsonPlugin()],
+    plugins: [react(), geojsonPlugin(), buildInfoPlugin()],
     build: {
       outDir: 'dist/renderer',
       emptyOutDir: true,
