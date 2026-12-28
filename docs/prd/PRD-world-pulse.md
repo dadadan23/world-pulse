@@ -181,10 +181,12 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | Glance test | From 3 metres, a viewer can name the most important event within 5 seconds | Not run |
 | Frame rate | R10.1 on real devices | Blocked: Raspberry Pi (#540), other GPUs (#549) |
 | Unattended run | 7 days without a restart or growing memory | Not run |
-| Alert load | Few enough alerts that nobody turns them off | Not measured with live feeds |
+| Alert load | At most 7 a week at the default settings (owner, 2026-12-27), so that nobody turns them off | 5.5 a week, from replaying 91 days of real earthquakes. Storms and volcanoes are not counted. Not measured with live feeds |
 | Quality gate | `npm run validate` and end-to-end tests pass | Checked on every pull request |
 
 The owner agreed to the glance, unattended-run and alert-load measures on 2026-12-27.
+
+Every pull request and release gets a [report on these measures](../measures/README.md). It says which ones were not measured.
 
 ## 6. Roadmap
 

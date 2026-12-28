@@ -8,7 +8,8 @@ joins once Apple Developer signing is set up (#533).
 1. Bump `version` in `package.json` and date its `CHANGELOG.md` section, then merge to `main`. Check the
    draft text in [`release-notes/next.md`](./release-notes/next.md) against what was merged.
 2. Rehearse: run the **Release** workflow by hand (Actions > Release > Run workflow). It builds and
-   checks the packages and never publishes. Install the uploaded artifact on a real machine.
+   checks the packages and never publishes. Install the uploaded artifact on a real machine, and read
+   the [success measures report](./measures/README.md) in the run summary.
 3. Push the tag `v<version>` on the merged commit. `.github/workflows/release.yml` then:
    - builds the `.AppImage`, the `.deb` and the `latest-linux.yml` update metadata
      (`electron-builder` runs with `--publish never`);

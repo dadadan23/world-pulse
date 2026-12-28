@@ -175,6 +175,7 @@ The state file is at `.agentx/state/agent-status.json`. It records `{ role, stat
 | **Format code** | `npm run format` |
 | **Type check** | `npm run typecheck` |
 | **Full validation** | `npm run validate` |
+| **Success measures report** | `npm run measures` (after `build:renderer`; see `docs/measures/README.md`) |
 | **Build all** | `npm run build` |
 | **Build Electron** | `npm run build:electron` |
 
@@ -291,6 +292,7 @@ The GitHub Actions CI (`.github/workflows/ci.yml`) runs on pushes/PRs to `main` 
 2. **TypeCheck** — `tsc --noEmit`
 3. **Test** — Vitest with coverage, uploaded to Codecov
 4. **Build** — Full production build (depends on all above passing)
+5. **Success measures** — on PRs, one comment that reports against PRD section 5; never blocks
 
 Additional workflows: `security.yml` (npm audit, CodeQL — weekly, on push and on PRs), `release.yml` (Electron builds on version tags).
 

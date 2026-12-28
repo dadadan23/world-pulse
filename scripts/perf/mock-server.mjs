@@ -5,13 +5,18 @@
 // renders the same scene. No collectors, no network, no API keys.
 //
 // Usage: node scripts/perf/mock-server.mjs [--port 3000] [--markers 50] [--host 127.0.0.1]
+//          [--static dist/renderer]
+//   --static DIR  also serve a built renderer. A production build talks to the address it was
+//                 loaded from, so without this it needs VITE_SERVER_URL at build time.
 //   --host H      interface to bind. Defaults to 127.0.0.1 (loopback only). For an
 //                 on-device run where the device fetches from another machine, pass
 //                 the LAN address (or 0.0.0.0) on a trusted network only.
 //   --markers N   number of located events to emit (plus 1 ISS + 1 aurora event)
 //                 Events are spread on a golden-angle spiral so the client-side
 //                 5-degree proximity dedup does not collapse them.
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { Server } from 'socket.io';
 
 function arg(name, fallback) {
@@ -21,6 +26,7 @@ function arg(name, fallback) {
 
 const PORT = Number(arg('port', process.env.PORT ?? 3000));
 const MARKERS = Number(arg('markers', process.env.MARKERS ?? 50));
+const STATIC_DIR = arg('static', null);
 const HOST = arg('host', process.env.PERF_MOCK_HOST ?? '127.0.0.1');
 
 // Small seeded PRNG (mulberry32) so severities are identical between runs.
@@ -132,6 +138,32 @@ const spaceWeather = {
 
 const events = buildEvents(MARKERS);
 
+const CONTENT_TYPES = {
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+};
+
+/** Answers with a file of the built renderer; false if there is none. */
+function sendStatic(url, res) {
+  if (!STATIC_DIR) return false;
+  const root = path.resolve(STATIC_DIR);
+  const { pathname } = new URL(url, 'http://localhost');
+  const file = path.join(root, pathname === '/' ? 'index.html' : decodeURIComponent(pathname));
+  if (!file.startsWith(root + path.sep)) return false;
+  let content;
+  try {
+    content = fs.readFileSync(file);
+  } catch {
+    return false;
+  }
+  res.setHeader('Content-Type', CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream');
+  res.end(content);
+  return true;
+}
+
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json');
@@ -141,7 +173,7 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ status: 'ready', collectors: [], eventCount: events.length }));
   } else if (req.url?.startsWith('/api/events')) {
     res.end(JSON.stringify({ events }));
-  } else if (!req.url?.startsWith('/socket.io')) {
+  } else if (!req.url?.startsWith('/socket.io') && !sendStatic(req.url ?? '/', res)) {
     res.statusCode = 404;
     res.end('{}');
   }
