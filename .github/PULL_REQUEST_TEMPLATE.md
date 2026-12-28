@@ -1,5 +1,7 @@
 ## [WARN] PR Checklist - Required Before Merge
 
+> Open this PR as a **draft**. Mark it ready for review only when it is built, tested and every check is green.
+
 ### Issue Reference
 - [ ] This PR closes #_____ (must reference a GitHub Issue)
 - [ ] Issue was created **BEFORE** work began (not retroactively)
@@ -69,8 +71,8 @@
 
 ---
 
-**By submitting this PR, I confirm:**
+**By marking this PR ready for review, I confirm:**
 - This work was done after creating and claiming a GitHub Issue
 - All checklist items above are complete
 - I've reviewed my own code
-- This PR is ready for review
+- Every check is green and no work remains

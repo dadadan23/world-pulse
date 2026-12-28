@@ -38,6 +38,7 @@ When AGENTS.md applies (see above), follow the issue-first workflow:
 1. Create issue **before** starting work (no retroactive issues)
 2. Update status: `Backlog -> In Progress -> In Review -> Done`
 3. Reference issue in commits: `type: description (#ID)`
+4. Open the pull request as a **draft**. Mark it ready for review only when it is built, tested and every check is green (see `CLAUDE.md`, "Draft until done")
 
 ---
 
