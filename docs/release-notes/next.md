@@ -26,6 +26,8 @@ These things are on by default after this update. The first three can be changed
 - **Now versus normal:** Baselines mode (key 7) compares the last 24 hours of earthquakes, Kp index and volcano alerts with the median day of the past 30. It needs 7 days of history first, or 14 for volcanoes, and shows its progress until then.
 - **Space weather:** Space Wx mode (key 8) shows the Kp index with its storm level, solar wind, magnetic field and solar flares, live from NOAA. No key needed.
 - **Aurora that follows the conditions:** the zone on the globe grows toward the equator as Kp rises, around the magnetic pole.
+- **Wildfires:** Fires mode (key 9) shows heat seen by NASA satellites in the last 24 hours as amber squares. Click one for details. It needs a free key, set as `FIRMS_MAP_KEY`.
+- **Modes say what is missing:** a mode without its data source shows NO KEY or NO DATA instead of turning on with nothing to see.
 - **Scenes:** Ambient, Analyst, Cinema and Storm switch a whole set of modes at once (keys Q, W, E and R).
 - **Preview a mode** by holding its key or chip. It reverts when you let go.
 - **Display quality setting:** Auto, Full or Lite.
@@ -38,6 +40,7 @@ These things are on by default after this update. The first three can be changed
 - Times are shown in UTC, and historical sites show their own date.
 - In portrait, header panels no longer cover the widgets, and the callout stays readable.
 - An alert that is still in force no longer chimes on every update.
+- A source that can't be reached at startup is tried again within 5 minutes. Hourly sources used to wait an hour.
 - Event history survives clock errors, a damaged file and a deleted file.
 - Panels, buttons and the ticker have their intended spacing.
 - The battles of Thermopylae and Marathon are dated BC.
@@ -45,7 +48,8 @@ These things are on by default after this update. The first three can be changed
 
 ## Known limits
 
-- Weather and headlines need API keys, set as `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment that starts the app.
+- Weather, headlines and wildfires need API keys, set as `OPENWEATHER_API_KEY`, `NEWSAPI_KEY` and `FIRMS_MAP_KEY` in the environment that starts the app.
+- Wildfire data is about 3 hours old, and farm burning, gas flares and volcanoes show up too.
 - The contents of the four scenes may still change.
 - Not yet tested on a Raspberry Pi. macOS and Windows packages are not available.
 

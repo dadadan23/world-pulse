@@ -16,6 +16,7 @@ World Pulse is a 24/7 ambient display for a TV, tablet or spare monitor. It stre
 - 🚨 **Critical alerts:** a severe event takes over the display for a short, bounded time
 - 📊 **Now versus normal:** today against the median day of the past 30
 - ☀️ **Space weather:** Kp index, solar wind and solar flares, and an aurora zone that follows them
+- 🔥 **Wildfires:** heat seen by NASA satellites in the last 24 hours (free key)
 - 🎬 **Modes, scenes and Showtime:** change the look with one key, or let it cycle by itself
 - 🛰️ **Honest data:** every source shows whether it is live, stale or missing
 - ♿ **Reduced motion** and severity that never relies on colour alone
@@ -39,8 +40,8 @@ Intel/AMD only):
 - **`.deb`:** `sudo apt install ./world-pulse-<version>-amd64.deb`. Updates may ask for an administrator
   password.
 
-Weather and headlines need API keys. Set `OPENWEATHER_API_KEY` and `NEWSAPI_KEY` in the environment
-that starts the app. macOS and Windows packages are not available yet.
+Weather, headlines and wildfires need API keys. Set `OPENWEATHER_API_KEY`, `NEWSAPI_KEY` and
+`FIRMS_MAP_KEY` in the environment that starts the app. macOS and Windows packages are not available yet.
 
 ---
 
@@ -83,6 +84,7 @@ The app runs without any keys. Each key turns on or improves one source:
 |---|---|---|
 | [OpenWeather](https://openweathermap.org/api) | Local weather | Source shows KEY MISSING |
 | [NewsAPI](https://newsapi.org/) | Headlines | Source shows KEY MISSING; the ticker shows events instead |
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/api/map_key/) | Wildfires | Source shows KEY MISSING; the Fires mode stays off |
 | [NASA](https://api.nasa.gov/) | Asteroids | Uses `DEMO_KEY`, which has a low daily limit |
 
 Add them to `.env.local`:
@@ -90,6 +92,7 @@ Add them to `.env.local`:
 OPENWEATHER_API_KEY=your_key_here
 NEWSAPI_KEY=your_key_here
 NASA_API_KEY=your_key_here
+FIRMS_MAP_KEY=your_key_here
 ```
 
 ---
@@ -98,8 +101,8 @@ NASA_API_KEY=your_key_here
 
 | Key | Action |
 |---|---|
-| `1` to `8` | Toggle Terminator, Cities, Grid, ISS Track, Aurora, Callouts, Baselines, Space Wx |
-| Hold `1` to `8` | Preview the mode; it reverts on release |
+| `1` to `9` | Toggle Terminator, Cities, Grid, ISS Track, Aurora, Callouts, Baselines, Space Wx, Fires |
+| Hold `1` to `9` | Preview the mode; it reverts on release |
 | `Q` `W` `E` `R` | Scenes: Ambient, Analyst, Cinema, Storm |
 | `Space` | Start or stop Showtime |
 | `Esc` | Close a dialog |
@@ -198,7 +201,7 @@ The [documentation index](./docs/README.md) lists everything. Most used:
 
 ## Roadmap
 
-**Next:** wildfire layer  
+**Next:** performance check on every pull request, optional sounds  
 **Later:** ISS passes over your location, disaster alerts  
 **Blocked:** macOS app (Apple signing, #533); Raspberry Pi tuning (hardware, #540)
 

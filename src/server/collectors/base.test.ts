@@ -18,6 +18,25 @@ class FailingCollector extends BaseCollector {
   }
 }
 
+/** Polls every hour; only the first poll fails */
+class HourlyCollector extends BaseCollector {
+  public readonly expectedLatencyMs = 3 * 60 * 60 * 1000;
+  public polls = 0;
+  constructor() {
+    super('hourly-test', 'planet', 60 * 60 * 1000);
+  }
+
+  async fetch(): Promise<Event[]> {
+    this.polls += 1;
+    if (this.polls === 1) throw new Error('network not ready');
+    return [];
+  }
+
+  validate() {
+    return true;
+  }
+}
+
 /** Collector that succeeds, returning one event */
 class SucceedingCollector extends BaseCollector {
   public readonly expectedLatencyMs = 3000;
@@ -253,6 +272,33 @@ describe('BaseCollector', () => {
       expect(c.getStatus().enabled).toBe(false);
       c.stop(); // Clean up scheduled timers
     });
+  });
+
+  it('tries again within minutes when the first poll of a slow source fails', async () => {
+    vi.useFakeTimers();
+    const c = new HourlyCollector();
+    c.start(noop);
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(c.polls).toBe(2);
+
+    // Back to the normal pace after a success.
+    await vi.advanceTimersByTimeAsync(59 * 60 * 1000);
+    expect(c.polls).toBe(2);
+    await vi.advanceTimersByTimeAsync(60 * 1000);
+    expect(c.polls).toBe(3);
+
+    c.stop();
+    vi.useRealTimers();
+  });
+
+  it('does not start again when it is stopped during a first poll that fails', async () => {
+    vi.useFakeTimers();
+    const c = new HourlyCollector();
+    c.start(noop);
+    c.stop();
+    await vi.advanceTimersByTimeAsync(2 * 60 * 60 * 1000);
+    expect(c.polls).toBe(1);
+    vi.useRealTimers();
   });
 
   describe('cooldown behavior', () => {

@@ -55,6 +55,7 @@ One Node.js server polls the feeds and pushes events to any number of displays. 
 | Headlines | NewsAPI | 15 min | `NEWSAPI_KEY` | Primary |
 | Aurora (Kp index) | NOAA SWPC | 5 min | No | Supplementary |
 | Solar wind and X-rays (readings, not events) | NOAA SWPC | 5 min | No | Supplementary |
+| Wildfires (groups, not events) | NASA FIRMS | 1 h | `FIRMS_MAP_KEY` | Supplementary |
 | ISS position | wheretheiss.at, Open Notify | 10 s | No | Supplementary |
 | Near-Earth asteroids | NASA NeoWs | 30 min | `NASA_API_KEY`, optional | Supplementary |
 | Planets and Moon | Computed on the server | 1 h | No | Supplementary |
@@ -119,6 +120,7 @@ The location is kept in server memory. The display sends it again when it reconn
 | `events:new` | `{ events, expired, timestamp }` | After a poll that brings something to show. `expired` lists the ids that made way |
 | `baselines:update` | `BaselinesPayload` | On connect once computed, then every 5 minutes |
 | `space-weather:update` | `SpaceWeather` | On connect once read, then every 5 minutes |
+| `fires:update` | `FiresPayload` | On connect once read, then every hour |
 | `activity:update` | `ActivityPayload` | On connect once known, then after each fetch of earthquakes, headlines, volcanoes or asteroids |
 | `collector:disabled` | `{ name, reason, timestamp }` | When a source is disabled |
 
@@ -152,6 +154,12 @@ Modes are declared in `src/renderer/modes/registry.ts`, each with its hotkey, de
 
 Space Wx mode replaces the aurora widget with a panel of Kp, solar wind, Bz and X-ray class. A reading older than 30 minutes is marked as stale. The aurora zone's edge is at 66° magnetic latitude, less 2° for each Kp step, around the geomagnetic pole. Feeds, rule and limits: [ADR-412](./docs/adr/ADR-412.md).
 
+### Wildfires
+
+Fires mode draws satellite heat detections of the last 24 hours as amber squares, one per area of about 220 km, at most 1,000 (250 from ladder level L3). Selecting one opens its details. They have no severity, so they are never featured and never alert. Rules and limits: [ADR-409](./docs/adr/ADR-409.md).
+
+A mode whose source is off or has no key can't be turned on; its chip shows NO DATA or NO KEY.
+
 ### Featured event
 
 Notable events (severity 5 and up, last 30 minutes) come first, by severity, then the rest by relevance: severity less a point for every four hours of age. Events with a location are preferred, and historical sites come last. The slot moves on every 60 seconds among the top five.
@@ -183,6 +191,7 @@ Collectors are fully pluggable. A `VisualizationRegistry` exists for globe layer
 | `OPENWEATHER_API_KEY` | none | Weather. Without it the source is off |
 | `NEWSAPI_KEY` | none | Headlines. Without it the source is off |
 | `NASA_API_KEY` | `DEMO_KEY` | Asteroids. The demo key has a low daily limit |
+| `FIRMS_MAP_KEY` | none | Wildfires. Without it the source is off |
 | `PORT` | 3000 | Server port |
 | `DB_PATH` | `./data/world-pulse.db` | History file. The installed app and Docker set their own |
 | `BASELINE_WINDOW_DAYS` | 30 | From 21 to 89 |

@@ -10,6 +10,7 @@ import type {
   BaselinesPayload,
   Event,
   EventsUpdate,
+  FiresPayload,
   SpaceWeather,
 } from '@shared/types';
 
@@ -128,6 +129,10 @@ export function useSocket() {
 
     socket.on('space-weather:update', (data: SpaceWeather) => {
       useAppStore.getState().setSpaceWeather(data);
+    });
+
+    socket.on('fires:update', (data: FiresPayload) => {
+      useAppStore.getState().setFires(data);
     });
 
     socket.on('activity:update', (data: ActivityPayload) => {

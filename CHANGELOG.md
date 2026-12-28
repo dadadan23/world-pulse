@@ -34,9 +34,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Historical sites take turns on the globe, six at a time. Ones that were featured or opened leave
   first, and ones related to live events come first where possible (#559)
 - Success measures report on pull requests and releases, which says what was not measured (#563)
+- Fires mode (key 9): heat detections of the last 24 hours from NASA FIRMS as amber squares, grouped
+  by area and sized by power, with details on click. Needs a free key, `FIRMS_MAP_KEY`. Off by
+  default (#409, #410, #411)
+- A mode whose source is off or has no key says so on its chip, and can't be turned on until the
+  source is back (#411)
 
 ### Fixed
 
+- A source that fails on its first poll after a start is tried again within 5 minutes, not after its
+  full interval, which is an hour for some (#409)
 - The featured event moves on every 60 seconds, as intended, and the globe turns to each one. It
   goes round the top five events, and a new arrival gets its own full minute (#551)
 - Callouts, lists and the event panel show when something happened in UTC, with the date after a

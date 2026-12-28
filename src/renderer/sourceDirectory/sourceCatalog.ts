@@ -72,6 +72,15 @@ export const SOURCE_CATALOG: SourceCatalogEntry[] = [
     visualizationIdentity: 'Globe marker with eruption-severity glow',
   },
   {
+    collectorName: 'NASA Wildfires',
+    eventType: 'wildfire',
+    displayName: 'NASA FIRMS Wildfires',
+    description:
+      'Heat seen by satellite in the last 24 hours, about 3 hours after each pass. Needs a free key, FIRMS_MAP_KEY.',
+    sourceUrl: 'https://firms.modaps.eosdis.nasa.gov/',
+    visualizationIdentity: 'Amber squares on the globe (Fires mode)',
+  },
+  {
     collectorName: 'Planet Visibility',
     eventType: 'planet',
     displayName: 'Planet Visibility',

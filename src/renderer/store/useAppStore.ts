@@ -5,6 +5,7 @@ import type {
   Event,
   ConnectionStatus,
   CollectorHealth,
+  FiresPayload,
   SpaceWeather,
 } from '@shared/types';
 import {
@@ -48,6 +49,7 @@ interface AppState {
   historicalRotation: HistoricalRotation;
   baselines: BaselinesPayload | null;
   spaceWeather: SpaceWeather | null;
+  fires: FiresPayload | null;
   /** Everything the sources reported lately; null until the server sends it. */
   activity: ActivityEntry[] | null;
 
@@ -75,6 +77,7 @@ interface AppState {
   setSelectedEvent: (event: Event | null) => void;
   setBaselines: (baselines: BaselinesPayload) => void;
   setSpaceWeather: (spaceWeather: SpaceWeather) => void;
+  setFires: (fires: FiresPayload) => void;
   setActivity: (activity: ActivityEntry[]) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
@@ -133,6 +136,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   historicalRotation: EMPTY_ROTATION,
   baselines: null,
   spaceWeather: null,
+  fires: null,
   activity: null,
   isInitialized: false,
   hasEverConnected: false,
@@ -252,6 +256,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setSpaceWeather: (spaceWeather) => set({ spaceWeather }),
 
+  setFires: (fires) => set({ fires }),
   setActivity: (activity) => set({ activity }),
 
   setInitialized: (initialized) => set({ isInitialized: initialized }),

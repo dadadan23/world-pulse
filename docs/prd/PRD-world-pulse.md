@@ -113,7 +113,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 
 | ID | Requirement | Status |
 |---|---|---|
-| R6.1 | Eight modes, toggled by touch, mouse, number key or TV remote; choices persist | Shipped |
+| R6.1 | Nine modes, toggled by touch, mouse, number key or TV remote; choices persist | Shipped |
 | R6.2 | Hold a mode to preview it; release to revert | Shipped |
 | R6.3 | Four scenes that each switch a set of modes | Shipped with placeholder contents. See OQ-3 |
 | R6.4 | Showtime cycles the scenes when nobody is there and restores the viewer's modes on any input | Shipped, on by default after 30 seconds |
@@ -144,7 +144,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | ID | Requirement | Status |
 |---|---|---|
 | R9.1 | Space weather: Kp, solar wind, flares (#368) | Shipped as Space Wx mode, off by default ([ADR-412](../adr/ADR-412.md)). No scene includes it yet |
-| R9.2 | Wildfires from NASA FIRMS (#367) | Open; needs a free key |
+| R9.2 | Wildfires from NASA FIRMS (#367) | Shipped as Fires mode, off by default; needs a free key ([ADR-409](../adr/ADR-409.md)). Not yet run against live data. No scene includes it yet |
 | R9.3 | Disaster alerts from GDACS or EONET (#369) | Open; spike first |
 
 ### R10: Performance
@@ -192,8 +192,7 @@ Every pull request and release gets a [report on these measures](../measures/REA
 
 | Order | Work | Depends on |
 |---|---|---|
-| Next | Wildfires (#409 to #411) | Architect review; a FIRMS key |
-| Then | CI performance probe (#448), deck sound (#377) | Nothing |
+| Next | CI performance probe (#448), deck sound (#377) | Architect review for #448 |
 | Later | ISS passes (#366), disaster alerts (#369) | Their spikes (#407, #415) |
 | Blocked | Sweep (#360), phosphor and burn-in drift (#362) | Test on real hardware (#437), then Pi setup (#540) |
 | Blocked | macOS app | Apple Developer signing (#533) |

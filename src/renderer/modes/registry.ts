@@ -13,6 +13,8 @@ export interface ModeDefinition {
   defaultOn: boolean;
   /** Collector whose data the mode depends on, if any. */
   collector?: string;
+  /** Environment variable with the key that the collector needs, if any. */
+  keyVariable?: string;
   costClass: CostClass;
   liteBehaviour: LiteBehaviour;
   ladderLevel: LadderLevel;
@@ -114,6 +116,19 @@ export const MODES = [
     costClass: 'none',
     liteBehaviour: 'same',
     ladderLevel: 'L0',
+  },
+  {
+    id: 'fires',
+    label: 'Fires',
+    glyph: 'M4 14h6v6H4z M14 13h7v7h-7z M9 4h6v6H9z',
+    hotkey: '9',
+    tone: 'default',
+    defaultOn: false,
+    collector: 'NASA Wildfires',
+    keyVariable: 'FIRMS_MAP_KEY',
+    costClass: 'low',
+    liteBehaviour: 'reduced',
+    ladderLevel: 'L3',
   },
 ] as const satisfies readonly ModeDefinition[];
 

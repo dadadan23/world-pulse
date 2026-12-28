@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { io as Client, Socket } from 'socket.io-client';
 import { createApp } from './app';
-import type { Event, SpaceWeather } from '@shared/types';
+import type { Event, FiresPayload, SpaceWeather } from '@shared/types';
 
 interface EventPayload {
   events: Array<{
@@ -121,6 +121,36 @@ describe('Socket.io integration', () => {
     clientSocket.disconnect();
     clientSocket = Client(url, { transports: ['websocket'] });
     expect(await waitForEvent(clientSocket, 'space-weather:update')).toEqual(reading);
+  });
+
+  it('sends wildfires when they change, and to clients that connect later', async () => {
+    app = createApp({ corsOrigin: '*' });
+    const url = await startApp(app);
+    const fires: FiresPayload = {
+      clusters: [
+        {
+          lat: -10,
+          lon: -55,
+          time: FIXED_TIMESTAMP,
+          detections: 12,
+          highConfidence: 2,
+          power: 340.5,
+          brightness: 350,
+        },
+      ],
+      satellite: 'NOAA-21',
+      timestamp: FIXED_TIMESTAMP,
+    };
+
+    clientSocket = Client(url, { transports: ['websocket'] });
+    await waitForEvent(clientSocket, 'events:initial');
+    const live = waitForEvent(clientSocket, 'fires:update');
+    app.setFires(fires);
+    expect(await live).toEqual(fires);
+
+    clientSocket.disconnect();
+    clientSocket = Client(url, { transports: ['websocket'] });
+    expect(await waitForEvent(clientSocket, 'fires:update')).toEqual(fires);
   });
 
   it('events:initial payload schema: timestamp is a number and events array matches Event shape', async () => {

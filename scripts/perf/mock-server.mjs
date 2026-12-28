@@ -136,6 +136,36 @@ const spaceWeather = {
   xray: { fluxClass: 'M2.1', time: Date.now() },
 };
 
+// Fixed wildfires: the most the server ever sends, in regions that do burn, strongest first.
+function buildFires(n) {
+  const rand = rng(409);
+  const regions = [
+    [8, 20, 9, 22],
+    [-12, 25, 10, 14],
+    [-10, -55, 10, 12],
+    [18, 100, 8, 9],
+    [-22, 134, 9, 16],
+    [38, -110, 10, 12],
+    [55, 95, 7, 35],
+  ];
+  const clusters = Array.from({ length: n }, (_, i) => {
+    const [lat, lon, height, width] = regions[i % regions.length];
+    const detections = 1 + Math.floor(rand() ** 3 * 400);
+    return {
+      lat: Number((lat + (rand() * 2 - 1) * height).toFixed(3)),
+      lon: Number((lon + (rand() * 2 - 1) * width).toFixed(3)),
+      time: Date.now() - Math.floor(rand() * 20 + 3) * 3_600_000,
+      detections,
+      highConfidence: Math.floor(detections * 0.1),
+      power: Number((detections * (1 + rand() * 20)).toFixed(1)),
+      brightness: 300 + Math.floor(rand() * 67),
+    };
+  });
+  return clusters.sort((a, b) => b.power - a.power);
+}
+
+const fires = { clusters: buildFires(1000), satellite: 'NOAA-21', timestamp: Date.now() };
+
 const events = buildEvents(MARKERS);
 
 const CONTENT_TYPES = {
@@ -184,6 +214,7 @@ io.on('connection', (socket) => {
   socket.emit('events:initial', { events, timestamp: Date.now() });
   socket.emit('baselines:update', { baselines, windowDays: 30, timestamp: Date.now() });
   socket.emit('space-weather:update', spaceWeather);
+  socket.emit('fires:update', fires);
 });
 
 server.listen(PORT, HOST, () => {

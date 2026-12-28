@@ -36,8 +36,8 @@ describe('scene definitions', () => {
 
   it('skip and report modes that are unknown or unavailable', () => {
     expect(
-      resolveScene({ modes: ['graticule', 'aurora', 'fires'] }, (id) => id !== 'aurora')
-    ).toEqual({ modes: ['graticule'], skipped: ['Aurora', 'fires'] });
+      resolveScene({ modes: ['graticule', 'aurora', 'nope'] }, (id) => id !== 'aurora')
+    ).toEqual({ modes: ['graticule'], skipped: ['Aurora', 'nope'] });
   });
 
   it('match only the exact mode set', () => {

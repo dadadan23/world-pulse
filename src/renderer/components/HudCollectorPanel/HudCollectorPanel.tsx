@@ -84,6 +84,7 @@ export function HudCollectorPanel({ isPortrait = false }: { isPortrait?: boolean
                     errorCount={c.errorCount}
                     isStale={c.isStale}
                     lastFetchAt={c.lastFetchAt}
+                    expectedLatencyMs={c.expectedLatencyMs}
                   />
                 ))}
               </div>

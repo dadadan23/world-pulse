@@ -9,6 +9,8 @@ type Props = {
   isStale?: boolean;
   /** When given, the row shows how long ago the source last updated (`null` = never). */
   lastFetchAt?: number | null;
+  /** Longest normal gap between updates, shown as a tooltip on the age. */
+  expectedLatencyMs?: number;
 };
 
 const DOT_CLASSES: Record<CollectorHealthStatus, string> = {
@@ -32,7 +34,14 @@ const STATUS_LABELS: Record<CollectorHealthStatus, string> = {
   unconfigured: 'KEY MISSING',
 };
 
-export function CollectorHealthBadge({ name, status, errorCount, isStale, lastFetchAt }: Props) {
+export function CollectorHealthBadge({
+  name,
+  status,
+  errorCount,
+  isStale,
+  lastFetchAt,
+  expectedLatencyMs,
+}: Props) {
   const title =
     errorCount != null && errorCount > 0
       ? `${errorCount} error${errorCount !== 1 ? 's' : ''}`
@@ -53,6 +62,11 @@ export function CollectorHealthBadge({ name, status, errorCount, isStale, lastFe
           className="ob-label ob-lineage-age text-ob-text-dim tabular-nums"
           aria-label={
             lastFetchAt === null ? 'never updated' : `updated ${formatAge(lastFetchAt)} ago`
+          }
+          title={
+            expectedLatencyMs
+              ? `Normally updates within ${formatAge(0, expectedLatencyMs)}`
+              : undefined
           }
         >
           {formatAge(lastFetchAt)}

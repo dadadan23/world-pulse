@@ -19,6 +19,7 @@ const COUNTED: Record<EventType, 'day' | 'listed' | null> = {
   astronomy: null,
   music: null,
   ocean: null,
+  wildfire: null,
   calendar: null,
 };
 

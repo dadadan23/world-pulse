@@ -64,9 +64,11 @@ export default [
             'normalScale',
             // Three.js material props used in react-three-fiber JSX
             'depthTest',
+            'depthWrite',
             'sizeAttenuation',
             // Object3D props set on sprites and groups
             'visible',
+            'frustumCulled',
             'userData',
           ],
         },
