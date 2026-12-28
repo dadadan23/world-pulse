@@ -56,14 +56,15 @@ const results = await attempt('Recorded results', async () =>
 );
 
 // The two browser measurements run one after the other, so that they don't slow each other down.
-const [gate, alertLoad, { renderCost, soak }] = await Promise.all([
-  attempt('Quality gate', async () => checkQualityGate(commit)),
+const [alertLoad, { renderCost, soak }] = await Promise.all([
   attempt('Alert load', measureAlertLoad),
   (async () => ({
     renderCost: await attempt('Rendering work', measureRenderCost),
     soak: await attempt('Simulated run', () => runSoak(days)),
   }))(),
 ]);
+// Read last: right after a merge, the checks of a release commit finish during the simulated run.
+const gate = await attempt('Quality gate', async () => checkQualityGate(commit));
 
 const input: ReportInput = {
   kind,

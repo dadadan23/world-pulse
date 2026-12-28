@@ -4,6 +4,7 @@
  */
 import { installScaledClock } from './scaledClock';
 import { createSpaceWeather, createTraffic } from './traffic';
+import { ActivityLog } from '../../src/server/activityLog';
 import { createApp } from '../../src/server/app';
 import { computeBaselines } from '../../src/server/baselines/baselineJob';
 import { HistoricalCollector } from '../../src/server/collectors/historical';
@@ -21,9 +22,9 @@ installScaledClock({ start: Number(start), speed: Number(speed) });
 
 const reply = (message: SoakReply) => process.send?.(message);
 const history = new HistoryStore(dbPath);
-const { httpServer, io, addEvents, setBaselines, setSpaceWeather, startSweep } = createApp({
-  historyStatus: () => history.status,
-});
+const activityLog = new ActivityLog();
+const { httpServer, io, addEvents, setActivity, setBaselines, setSpaceWeather, startSweep } =
+  createApp({ historyStatus: () => history.status });
 
 // The server may decide that an update changes nothing and send nothing, so count what it sends.
 let updates = 0;
@@ -42,7 +43,9 @@ let tick = 0;
 async function sendTick(): Promise<void> {
   for (const events of traffic(tick, Date.now())) {
     if (events.length === 0) continue;
-    history.record(events[0].type, events);
+    const { type } = events[0];
+    history.record(type, events);
+    if (activityLog.record(type, events)) setActivity(activityLog.list());
     addEvents(events);
   }
   if (tick % HOUR_TICKS === 0) addEvents(await planets.fetch());
