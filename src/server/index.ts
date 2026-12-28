@@ -3,6 +3,7 @@ import { createApp } from './app';
 import { CollectorRegistry } from './collectors/registry';
 import { EarthquakeCollector } from './collectors/earthquakes';
 import { ISSCollector } from './collectors/iss';
+import { IssTrajectoryCollector } from './collectors/issTrajectory';
 import { AuroraCollector } from './collectors/aurora';
 import { SpaceWeatherCollector } from './collectors/spaceWeather';
 import { AsteroidCollector } from './collectors/asteroids';
@@ -38,6 +39,7 @@ const {
   setBaselines,
   setSpaceWeather,
   setFires,
+  setIssTrajectory,
   setActivity,
   setCollectors,
   startSweep,
@@ -58,6 +60,7 @@ const manifests: {
   factory: () => InstanceType<
     | typeof EarthquakeCollector
     | typeof ISSCollector
+    | typeof IssTrajectoryCollector
     | typeof AuroraCollector
     | typeof SpaceWeatherCollector
     | typeof AsteroidCollector
@@ -94,6 +97,20 @@ const manifests: {
       sourceUrl: 'http://api.open-notify.org/iss-now.json',
     },
     factory: () => new ISSCollector(),
+  },
+  {
+    manifest: {
+      id: 'iss_trajectory',
+      version: '1.0.0',
+      displayName: 'NASA ISS Trajectory',
+      capabilities: ['iss'],
+      qualityTier: 'supplementary',
+      enabledByDefault: true,
+      description: 'Planned path of the ISS from NASA. A trajectory, not events.',
+      sourceUrl:
+        'https://nasa-public-data.s3.amazonaws.com/iss-coords/current/ISS_OEM/ISS.OEM_J2K_EPH.txt',
+    },
+    factory: () => new IssTrajectoryCollector(setIssTrajectory),
   },
   {
     manifest: {

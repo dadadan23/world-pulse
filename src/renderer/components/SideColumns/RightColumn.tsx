@@ -35,7 +35,10 @@ export function RightColumn({ isPortrait = false }: RightColumnProps) {
           )}
           {WIDGETS.filter((Widget) => !(showSpaceWeather && Widget === AuroraWidget)).map(
             (Widget) => (
-              <div key={Widget.name} className="w-[220px] shrink-0">
+              <div
+                key={Widget.name}
+                className={`shrink-0 ${Widget === ISSWidget ? 'min-w-[220px]' : 'w-[220px]'}`}
+              >
                 <Widget />
               </div>
             )

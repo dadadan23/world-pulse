@@ -194,6 +194,22 @@ function sendStatic(url, res) {
   return true;
 }
 
+// A circular orbit like the ISS's, so that the globe draws the full predicted track.
+const issTrajectory = {
+  publishedAt: Date.now(),
+  states: Array.from({ length: 720 }, (_, i) => {
+    const seconds = (i - 2) * 240;
+    const [radius, tilt, rate] = [6790, (51.64 * Math.PI) / 180, (2 * Math.PI) / (92.68 * 60)];
+    const [cos, sin] = [Math.cos(rate * seconds), Math.sin(rate * seconds)];
+    const speed = radius * rate;
+    return [
+      Date.now() + seconds * 1000,
+      ...[radius * cos, radius * sin * Math.cos(tilt), radius * sin * Math.sin(tilt)],
+      ...[-speed * sin, speed * cos * Math.cos(tilt), speed * cos * Math.sin(tilt)],
+    ];
+  }),
+};
+
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json');
@@ -215,6 +231,7 @@ io.on('connection', (socket) => {
   socket.emit('baselines:update', { baselines, windowDays: 30, timestamp: Date.now() });
   socket.emit('space-weather:update', spaceWeather);
   socket.emit('fires:update', fires);
+  socket.emit('iss-trajectory:update', issTrajectory);
 });
 
 server.listen(PORT, HOST, () => {
