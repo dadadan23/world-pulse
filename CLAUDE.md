@@ -104,6 +104,7 @@ Closes #160
 ### PRs without a story (owner decisions, 2026-12-01)
 
 - **Dependabot PRs:** the linked-issue check exempts `dependabot[bot]` (see `pr-issue-link.yml`). If a Dependabot PR still needs a link (e.g. before the exemption is on its base), create a `[Task]` issue for it (`type:chore`, `theme:ci`/`priority:p2`) and add `Closes #N` **without asking**. Dependabot keeps updates flowing as long as tests pass and the app works; Dependabot rewrites PR bodies on rebase, so the link may need re-adding.
+- **Dependabot PRs are always assigned to the owner** (owner decision, 2026-12-28): `dependabot.yml` sets `dadadan23` as assignee. If one is open without an assignee, assign it. Assignment is not approval to merge or close it.
 - **Everything else (human or agent PRs with no story):** ask the owner before creating an issue to link, then create it and use `Closes #N`.
 
 ### What the workflow does automatically
