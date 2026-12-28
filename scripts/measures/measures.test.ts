@@ -195,8 +195,8 @@ describe('report', () => {
         from: '2026-08-01',
         days: 91,
         events: 7000,
-        alerts: 130,
-        perWeek: 10,
+        alerts: 72,
+        perWeek: 5.5,
         busiestDay: { date: '2026-09-01', alerts: 5 },
         quietDays: 30,
       },
@@ -218,7 +218,7 @@ describe('report', () => {
     expect(statusOf({}, 'Frame rate')).toBe('not-measured');
     expect(statusOf({}, 'Quality gate')).toBe('met');
     expect(renderReport(input)).toContain(
-      '**No problems in what was measured.** 1 met, 4 not measured, 1 without a target.'
+      '**No problems in what was measured.** 2 met, 4 not measured.'
     );
   });
 
@@ -252,6 +252,18 @@ describe('report', () => {
     );
     const heavy = { drawCalls: 121, triangles: 1, shaderPrograms: 1, textureMiB: 1 };
     expect(statusOf({ renderCost: { value: heavy } }, 'Frame rate')).toBe('attention');
+  });
+
+  it('misses the alert target only above 7 a week', () => {
+    const { value: load } = input.alertLoad as {
+      value: Extract<ReportInput['alertLoad'], { value: unknown }>['value'];
+    };
+    const at = (perWeek: number) =>
+      statusOf({ alertLoad: { value: { ...load, perWeek } } }, 'Alert load');
+    expect(at(7)).toBe('met');
+    expect(at(7.1)).toBe('missed');
+    const results = { value: [{ ...passed('alert-load'), passed: false }] };
+    expect(statusOf({ results }, 'Alert load')).toBe('missed');
   });
 
   it('says so when something could not be measured', () => {

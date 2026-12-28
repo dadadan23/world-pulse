@@ -1,5 +1,5 @@
 /** Turns measurements into the success measures report. Pure, so every wording can be tested. */
-import { ALERT_PERIOD, type AlertLoad } from './alertLoad';
+import { ALERT_PERIOD, MAX_ALERTS_PER_WEEK, type AlertLoad } from './alertLoad';
 import type { QualityGate } from './checks';
 import type { Growth } from './growth';
 import { RENDER_CEILINGS, type RenderCost } from './renderCost';
@@ -20,7 +20,7 @@ export interface ReportInput {
   results: Measured<readonly RecordedResult[]>;
 }
 
-export type Status = 'met' | 'missed' | 'attention' | 'not-measured' | 'no-target';
+export type Status = 'met' | 'missed' | 'attention' | 'not-measured';
 
 export interface Row {
   measure: string;
@@ -34,7 +34,6 @@ const LABEL: Record<Status, string> = {
   missed: '❌ Missed',
   attention: '⚠️ Look at this',
   'not-measured': '⬜ Not measured',
-  'no-target': 'ℹ️ No target yet',
 };
 
 /**
@@ -132,9 +131,9 @@ function alertRow(input: ReportInput): Pick<Row, 'status' | 'detail'> {
   }
   const { days, from, alerts, perWeek, busiestDay, quietDays } = load.value;
   return {
-    status: row.status === 'not-measured' ? 'no-target' : row.status,
+    status: row.status === 'missed' || perWeek > MAX_ALERTS_PER_WEEK ? 'missed' : 'met',
     detail:
-      `**${perWeek.toFixed(1)} alerts a week** at the default settings: ${plural(alerts, 'alert')} from ` +
+      `**${perWeek.toFixed(1)} alerts a week**: ${plural(alerts, 'alert')} from ` +
       `the real earthquakes of ${days} days from ${from}. At most ${busiestDay.alerts} in a day ` +
       `(${busiestDay.date}), and none on ${plural(quietDays, 'day')}. Storms and volcanoes are not included.` +
       (row.detail === 'Never run.' ? '' : ` ${row.detail}`),
@@ -155,7 +154,7 @@ export function buildRows(input: ReportInput): Row[] {
     },
     {
       measure: 'Alert load',
-      target: 'Few enough alerts that nobody turns them off',
+      target: `At most ${MAX_ALERTS_PER_WEEK} a week at the default settings`,
       ...alertRow(input),
     },
     {
@@ -187,7 +186,7 @@ export function renderReport(input: ReportInput): string {
     `## Success measures for ${subject}`,
     '',
     `**${problems === 0 ? 'No problems in what was measured' : `${problems} of ${rows.length} need attention`}.** ` +
-      `${total('met')} met, ${total('not-measured')} not measured, ${total('no-target')} without a target.`,
+      `${total('met')} met, ${total('not-measured')} not measured.`,
     '',
     '| Measure | Target | Status | Result |',
     '|---|---|---|---|',

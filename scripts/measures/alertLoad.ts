@@ -22,6 +22,9 @@ import { EarthquakeCollector } from '../../src/server/collectors/earthquakes';
 
 const DAY_MS = 24 * 60 * 60_000;
 
+/** Owner decision, 2026-12-27. */
+export const MAX_ALERTS_PER_WEEK = 7;
+
 export const ALERT_PERIOD = { from: Date.UTC(2026, 7, 1), days: 91 };
 
 export const DEFAULT_ALERTS: AlertSettings = {
