@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type {
+  ActivityEntry,
   BaselinesPayload,
   Event,
   ConnectionStatus,
@@ -47,6 +48,8 @@ interface AppState {
   historicalRotation: HistoricalRotation;
   baselines: BaselinesPayload | null;
   spaceWeather: SpaceWeather | null;
+  /** Everything the sources reported lately; null until the server sends it. */
+  activity: ActivityEntry[] | null;
 
   // UI state
   isInitialized: boolean;
@@ -72,6 +75,7 @@ interface AppState {
   setSelectedEvent: (event: Event | null) => void;
   setBaselines: (baselines: BaselinesPayload) => void;
   setSpaceWeather: (spaceWeather: SpaceWeather) => void;
+  setActivity: (activity: ActivityEntry[]) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
   setSourceDirectoryOpen: (open: boolean) => void;
@@ -129,6 +133,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   historicalRotation: EMPTY_ROTATION,
   baselines: null,
   spaceWeather: null,
+  activity: null,
   isInitialized: false,
   hasEverConnected: false,
   skyMapOpen: false,
@@ -153,7 +158,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     const featuredEvent =
       events.find((e) => e.id === get().featuredEvent?.id) ??
       selectFeaturedEvent(onDisplay(events, rotation));
-    set({ events, featuredEvent, historicalRotation: markSeen(rotation, featuredEvent) });
+    set({
+      events,
+      featuredEvent,
+      historicalRotation: markSeen(rotation, featuredEvent),
+      // The server sends its log right after this. An older server has none, so drop the last one.
+      activity: null,
+    });
   },
 
   addEvents: (newEvents, expired = []) => {
@@ -240,6 +251,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   setBaselines: (baselines) => set({ baselines }),
 
   setSpaceWeather: (spaceWeather) => set({ spaceWeather }),
+
+  setActivity: (activity) => set({ activity }),
 
   setInitialized: (initialized) => set({ isInitialized: initialized }),
 

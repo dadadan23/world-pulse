@@ -303,7 +303,7 @@ Additional workflows: `security.yml` (npm audit, CodeQL — weekly, on push and 
 3. Implement `fetch()` (returns `Event[]`) and `validate()`.
 4. Add the corresponding `EventType` to `src/shared/types.ts` if new.
 5. Create a typed event interface extending `Event` in `src/shared/types.ts`.
-6. Register the collector in `src/server/index.ts`.
+6. Register the collector in `src/server/index.ts`. For a new type, decide in `src/shared/activity.ts` how the counting widgets count it.
 7. Add a test file `src/server/collectors/<name>.test.ts`.
 
 ## Environment Variables
@@ -341,6 +341,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `events:new` | Server → Client | `EventsUpdate`: `{ events: Event[], expired: string[], timestamp }`; `expired` lists ids that made way |
 | `baselines:update` | Server → Client | `BaselinesPayload`: today against the rolling median, per type. Sent on connect (once computed) and every 5 minutes; `baselines` is empty without history (ADR-400) |
 | `space-weather:update` | Server → Client | `SpaceWeather`: solar wind, Bz and X-ray class, each with its own time. Sent on connect (once read) and every 5 minutes; Kp is in the `aurora` event (ADR-412) |
+| `activity:update` | Server → Client | `ActivityPayload`: id, type, time and severity of every recent event, on display or not. For the counting widgets (ADR-559) |
 
 ## Workflow Orchestration (for AI Agents)
 

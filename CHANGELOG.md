@@ -61,6 +61,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A live event stays until a more relevant one needs its place on the same continent, instead of
   leaving when 100 newer events have arrived. Markers and the featured event favour recent events
   over strong old ones (#559)
+- Event Rate, By Type and Severity count everything the sources reported, not only the events on
+  display. Event Rate no longer counts planets, historical sites and readings (#564)
 - The aurora zone's edge follows the Kp index, using NOAA's rule, and is centred on the magnetic pole
   instead of the geographic one (#414)
 - The volcano source is credited to USGS, which it always came from, instead of Volcano Discovery

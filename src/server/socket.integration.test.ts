@@ -276,6 +276,19 @@ describe('Socket.io integration', () => {
     expect(await next).toEqual(payload(2));
   });
 
+  it('sends the counted events on connect and on every update', async () => {
+    app = createApp({ corsOrigin: '*' });
+    const url = await startApp(app);
+    const entries = [{ id: 'q', type: 'earthquake' as const, timestamp: 1, severity: 2 }];
+    app.setActivity(entries);
+
+    clientSocket = Client(url, { transports: ['websocket'] });
+    expect(await waitForEvent(clientSocket, 'activity:update')).toMatchObject({ entries });
+    const next = waitForEvent(clientSocket, 'activity:update');
+    app.setActivity([]);
+    expect(await next).toMatchObject({ entries: [] });
+  });
+
   it('sends no baselines before the first ones are computed', async () => {
     app = createApp({ corsOrigin: '*' });
     const url = await startApp(app);
