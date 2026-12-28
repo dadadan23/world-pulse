@@ -72,7 +72,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.7.1",
     "concurrently": "^10.1.0",
-    "electron": "^44.9.3",
+    "electron": "^45.8.2",
     "electron-builder": "^26.15.3",
     "electron-vite": "^6.0.0",
     "esbuild": "^0.28.2",
