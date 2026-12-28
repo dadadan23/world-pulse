@@ -33,8 +33,11 @@ updates:
     versioning-strategy: increase
     # eslint 10 is blocked until eslint-plugin-react supports it (its latest
     # peer range tops out at eslint ^9.7). Remove once it publishes support.
+    # @eslint/js 10 expects eslint 10, so the two are held together.
     ignore:
       - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
         update-types: ["version-update:semver-major"]
       # TypeScript 7 is blocked until typescript-eslint supports it (its latest
       # peer range is typescript <6.1.0). Remove once it publishes support.
