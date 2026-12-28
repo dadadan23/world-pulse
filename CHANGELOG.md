@@ -39,9 +39,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   default (#409, #410, #411)
 - A mode whose source is off or has no key says so on its chip, and can't be turned on until the
   source is back (#411)
+- Optional sound when you turn a mode on or off: rising for on, falling and quieter for off. Off by
+  default, and silent with reduced motion (#377)
+- The success measures report counts the globe's rendering work at Full and Lite quality, each
+  against its own ceilings (#448)
 
 ### Fixed
 
+- On touch screens the audio chime could stay silent, because the browser had not allowed sound yet
+  when it was set up (#377)
 - A source that fails on its first poll after a start is tried again within 5 minutes, not after its
   full interval, which is an hour for some (#409)
 - The featured event moves on every 60 seconds, as intended, and the globe turns to each one. It

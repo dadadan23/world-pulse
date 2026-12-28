@@ -1,6 +1,6 @@
 # World Pulse: Backlog
 
-**Updated:** 2026-12-28, after PR #566
+**Updated:** 2026-12-28, after PR #574
 
 GitHub issues are the source of truth. This page explains the order. What each item is for is in the [PRD](./docs/prd/PRD-world-pulse.md).
 
@@ -16,20 +16,21 @@ GitHub issues are the source of truth. This page explains the order. What each i
 | #562 | Space weather panel, aurora zone that follows Kp (#412 to #414) |
 | #565 | Success measures report on pull requests and releases (#563) |
 | #566 | Event Rate, By Type and Severity count every recent event (#564) |
+| #567 | Wildfires from NASA FIRMS (#409 to #411). Still needs one run with a real key |
+| #574 | Release rehearsal reads check results last |
 
 These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## In progress
 
-- #409 to #411: wildfires from NASA FIRMS. In review (PR #567); needs one run with a real key.
+- #448 performance check at Full and Lite, #377 mode sound, and the #407 and #415 spikes. In review.
 
 ## Ready to pick up
 
 | Priority | Issue | Note |
 |---|---|---|
-| P2 | #448 CI performance probe | Workflow change, so architect review |
-| P3 | #377 Mode sound | Off by default |
-| P3 | #407 ISS and #415 disaster-feed spikes | Decide before building #366 and #369 |
+| P3 | #408 ISS passes | Go, from NASA's trajectory file ([ADR-407](./docs/adr/ADR-407.md)). Architect review |
+| P3 | #369 Storms and floods | Go, from GDACS ([ADR-415](./docs/adr/ADR-415.md)). Architect review |
 
 ## Waiting
 
@@ -46,4 +47,4 @@ These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## Tracker housekeeping
 
-Every story is done under features #351, #352, #354, #355, #357, #358, #359, #361, #363, #364 and #365, but the features are still open. They can be closed once the owner is happy with them.
+Every story is done under features #351, #352, #353, #354, #355, #357, #358, #359, #361, #363, #364, #365, #367 and #368, but the features are still open. They can be closed once the owner is happy with them.
