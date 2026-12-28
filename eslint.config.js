@@ -1,12 +1,56 @@
+import js from '@eslint/js';
 import tseslint from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import prettier from 'eslint-config-prettier';
 
+const scriptRules = {
+  ...js.configs.recommended.rules,
+  'no-unused-vars': [
+    'error',
+    { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+  ],
+  'no-console': ['warn', { allow: ['warn', 'error'] }],
+};
+
 export default [
   {
-    ignores: ['dist', 'build', 'release', 'node_modules', '*.config.js', '*.config.ts', '*.config.cjs'],
+    ignores: [
+      'dist',
+      'build',
+      'release',
+      'node_modules',
+      '*.config.js',
+      '*.config.ts',
+      '*.config.cjs',
+    ],
+  },
+  {
+    // The probe also runs pasted into a browser console, so it stays a plain ES5 script.
+    files: ['scripts/perf/probe.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { window: 'readonly', performance: 'readonly', console: 'readonly' },
+    },
+    rules: scriptRules,
+  },
+  {
+    // Node, with callbacks that Playwright runs in the page.
+    files: ['scripts/perf/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        URL: 'readonly',
+        window: 'readonly',
+        document: 'readonly',
+        PerformanceObserver: 'readonly',
+      },
+    },
+    rules: scriptRules,
   },
   {
     files: ['**/*.{ts,tsx}'],

@@ -27,8 +27,8 @@
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test --project=smoke",
     "measures": "tsx scripts/measures/run.ts",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
+    "lint": "eslint src scripts/perf scripts/measures",
+    "lint:fix": "eslint src scripts/perf scripts/measures --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,json,css,md}\"",
     "typecheck": "tsc --noEmit",
     "prepare": "husky"
@@ -53,6 +53,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.3",
     "@electron-toolkit/utils": "^4.0.0",
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",

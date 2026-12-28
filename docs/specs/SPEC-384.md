@@ -22,7 +22,7 @@ The measurements in sections 1 and 4 describe the globe **before** this work. Th
 | Sweep (#360), phosphor (#362) | Blocked by criterion 8 (#437) |
 | Fire markers (#367) | Built: 1 draw call, 1,000 squares or fewer, 250 from L3 |
 | On-device rows in section 7.1 (#434) | Deferred until a Raspberry Pi is set up (#540) |
-| CI probe job (#448) | Open |
+| CI probe job (#448) | Shipped as part of the [success measures report](../measures/README.md), for Full and Lite |
 
 One difference from section 2: a Showpiece display may use a pixel ratio of up to 2, but never renders more than 3840x2160 (`canvasDpr` in `qualityProfile.ts`).
 
@@ -365,7 +365,7 @@ Each one is testable with the tooling in `scripts/perf/` or with unit tests.
    - **Alert during a pause:** an alert that arrives during a calibration pause is rendered on the first tick after the pause ends; the pause is not extended, and the settle that follows does not delay rendering.
    - **Precompile:** on every level change the governor requests a precompile of the next better and next worse level; entering L5 requests the L6 earth program, and startup does not.
    - **Debug getter:** reports the level, `R`, the last pause result (accepted value or rejection reason) and the count of rejected pauses.
-6. **Lite excludes decoration.** In Lite, the probe shows no draw calls tagged bloom or sweep, and the probe texture allocation total (`textureUploadMiB`, probe injected before load) is 64 MiB or less; in Full it is 96 MiB or less. The probe counts allocations and does not subtract `deleteTexture`, so the number is an upper bound; the effect stories that rely on it should add deletion tracking if they reallocate textures at runtime.
+6. **Lite excludes decoration.** In Lite, the probe shows no draw calls tagged bloom or sweep, and the probe texture allocation total (`textureUploadMiB`, probe injected before load) is 64 MiB or less; in Full it is 96 MiB or less. Since #448 the ceiling applies to `textureLiveMiB`, which subtracts deleted textures; `textureUploadMiB` still counts every allocation.
 7. **No new per-frame React state.** New effect components contain no `setState` or store `set` inside `useFrame`. Enforced in review checklist and spot-checked by the CPU profile: the React + app chunk stays at 0.5 ms/frame or less at 640x360 with 50 markers.
 8. **On-device sign-off.** Before #360 (sweep) or #362 (phosphor) merge, section 7.1 has at least one Floor and one Recommended device row that **meets** the section 3 p95 budget with the default profile. A row that was measured but misses the budget does not satisfy this. If the Pi 5 misses it, see section 10: either the owner re-baselines Floor (ceiling and start at L5: Lite plus the 30 fps cap, with the outer atmosphere shell and wireframe overlay off; never the L6 simplified earth; and a re-measured row that meets the budget) or picks a different Floor device. A row counts at the ladder level recorded in its section 7.1 "Ladder level" column; a row that meets the budget only at L6 does not satisfy this criterion. Until a Floor device row passes, #360 and #362 stay blocked.
 

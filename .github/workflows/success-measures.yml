@@ -84,7 +84,11 @@ jobs:
           DAYS: ${{ inputs.days }}
         run: |
           npm run measures -- --kind "$KIND" --days "$DAYS" --out measures-report
-          cat measures-report/success-measures.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Its own step, because the report is also written when the step above fails.
+      - name: Show the report in the run summary
+        continue-on-error: true
+        run: cat measures-report/success-measures.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload report
         id: upload
