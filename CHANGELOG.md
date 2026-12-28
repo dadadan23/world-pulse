@@ -45,6 +45,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   default, and silent with reduced motion (#377)
 - The success measures report counts the globe's rendering work at Full and Lite quality, each
   against its own ceilings (#448)
+- The ISS panel counts down to the next visible pass over the viewer's location, with its time, length,
+  directions and height, from NASA's own trajectory. Without a location it asks for one (#408)
+- The ISS track on the globe is the real path for the next 90 minutes. Without NASA's data it falls back
+  to the earlier approximation of about 7 minutes (#408)
 
 ### Fixed
 

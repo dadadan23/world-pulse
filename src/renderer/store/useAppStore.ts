@@ -6,6 +6,7 @@ import type {
   ConnectionStatus,
   CollectorHealth,
   FiresPayload,
+  IssTrajectory,
   SpaceWeather,
 } from '@shared/types';
 import {
@@ -50,6 +51,7 @@ interface AppState {
   baselines: BaselinesPayload | null;
   spaceWeather: SpaceWeather | null;
   fires: FiresPayload | null;
+  issTrajectory: IssTrajectory | null;
   /** Everything the sources reported lately; null until the server sends it. */
   activity: ActivityEntry[] | null;
 
@@ -78,6 +80,7 @@ interface AppState {
   setBaselines: (baselines: BaselinesPayload) => void;
   setSpaceWeather: (spaceWeather: SpaceWeather) => void;
   setFires: (fires: FiresPayload) => void;
+  setIssTrajectory: (issTrajectory: IssTrajectory) => void;
   setActivity: (activity: ActivityEntry[]) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
@@ -137,6 +140,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   baselines: null,
   spaceWeather: null,
   fires: null,
+  issTrajectory: null,
   activity: null,
   isInitialized: false,
   hasEverConnected: false,
@@ -257,6 +261,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setSpaceWeather: (spaceWeather) => set({ spaceWeather }),
 
   setFires: (fires) => set({ fires }),
+  setIssTrajectory: (issTrajectory) => set({ issTrajectory }),
   setActivity: (activity) => set({ activity }),
 
   setInitialized: (initialized) => set({ isInitialized: initialized }),
