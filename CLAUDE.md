@@ -14,7 +14,7 @@ World Pulse is a real-time information radiator that visualizes global events on
 |---|---|---|
 | Documents | Current | `docs/README.md` is the index and says which files are historical. `docs/prd/PRD-world-pulse.md` has the status of every requirement; `SPEC.md` is as built, with known limits. |
 | Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines, space weather, wildfires, mode sound. Open: sweep #360, phosphor #362, ISS passes #366, disaster alerts #369. |
-| Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
+| Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336, #570; typescript-eslint peer `<6.1.0`; held in `dependabot.yml`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
 | `CHANGELOG.md` | Current | Unreleased covers work since v0.3.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
 
 Suggested next: ISS passes #408 (`docs/adr/ADR-407.md`), then storms and floods #369 (`docs/adr/ADR-415.md`), both with architect review. #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
