@@ -39,6 +39,7 @@ These things are on by default after this update. The first three can be changed
 - Times are shown in UTC, and historical sites show their own date.
 - In portrait, header panels no longer cover the widgets, and the callout stays readable.
 - An alert that is still in force no longer chimes on every update.
+- A source that can't be reached at startup is tried again within 5 minutes. Hourly sources used to wait an hour.
 - Event history survives clock errors, a damaged file and a deleted file.
 - Panels, buttons and the ticker have their intended spacing.
 - The battles of Thermopylae and Marathon are dated BC.

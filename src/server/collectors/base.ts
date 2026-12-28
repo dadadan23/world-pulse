@@ -88,10 +88,13 @@ export abstract class BaseCollector implements DataCollector {
     console.warn(`[${this.name}] Starting collector (interval: ${this.interval}ms)`);
     this.pollCallback = callback;
 
-    // Initial fetch
-    this.pollNow(callback).catch(() => {});
-
-    // Schedule next poll
+    // The next poll is scheduled at once, so that the collector counts as running. If the first
+    // one fails, it moves forward: an hourly source should not wait an hour to try again.
+    this.pollNow(callback)
+      .catch(() => {})
+      .finally(() => {
+        if (this.errorCount > 0 && this.pollTimer) this.scheduleNext();
+      });
     this.scheduleNext();
   }
 

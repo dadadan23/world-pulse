@@ -42,6 +42,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- A source that fails on its first poll after a start is tried again within 5 minutes, not after its
+  full interval, which is an hour for some (#409)
 - The featured event moves on every 60 seconds, as intended, and the globe turns to each one. It
   goes round the top five events, and a new arrival gets its own full minute (#551)
 - Callouts, lists and the event panel show when something happened in UTC, with the date after a

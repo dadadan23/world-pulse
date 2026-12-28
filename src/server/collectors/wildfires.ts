@@ -26,6 +26,11 @@ const DAYS = 2;
 
 const HOUR_MS = 60 * 60 * 1000;
 const WINDOW_MS = 24 * HOUR_MS;
+/**
+ * A satellite passes over the whole world in 12 hours. With nothing newer than that, whole regions
+ * would be missing from the map without a sign that they are.
+ */
+const MAX_SILENCE_MS = 12 * HOUR_MS;
 /** Allows for a machine whose clock is a little behind. */
 const CLOCK_SLACK_MS = HOUR_MS;
 const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
@@ -96,6 +101,8 @@ export class WildfireCollector extends BaseCollector {
         const clusters = clusterFires(parseDetections(await this.fetchCsv(dataset), now));
         // Something is always burning somewhere, so an empty day means that the data stopped.
         if (clusters.length === 0) throw new Error('no detections in the last 24 hours');
+        const latest = Math.max(...clusters.map(({ time }) => time));
+        if (now - latest > MAX_SILENCE_MS) throw new Error('no detections in the last 12 hours');
         this.onFires({ clusters, satellite: name, timestamp: now });
         return [];
       } catch (error) {

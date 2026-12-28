@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import type { CollectorManifest, FiresPayload } from '@shared/types';
 import { CollectorRegistry } from './registry';
+import { getMode } from '@renderer/modes/registry';
 import { WILDFIRE_KEY_VARIABLE, WILDFIRE_SOURCE_NAME, WildfireCollector } from './wildfires';
 
 vi.mock('axios');
@@ -30,7 +31,7 @@ const row = (r: Row = {}) =>
     '0.32',
     '0.55',
     r.date ?? '2026-12-27',
-    r.time ?? '0020',
+    r.time ?? '0920',
     'N21',
     r.confidence ?? 'nominal',
     '2.0NRT',
@@ -79,7 +80,7 @@ describe('WildfireCollector', () => {
         ],
       },
     ]);
-    expect(received[0].clusters[0].time).toBe(Date.UTC(2026, 11, 27, 0, 20));
+    expect(received[0].clusters[0].time).toBe(Date.UTC(2026, 11, 27, 9, 20));
   });
 
   it('asks for the whole world once an hour, for two days, with the key', async () => {
@@ -93,7 +94,7 @@ describe('WildfireCollector', () => {
   });
 
   it('reads short times and confidence letters, and Windows line ends', async () => {
-    serve(csv({ time: '37', confidence: 'h' }).replaceAll('\n', '\r\n'));
+    serve(csv({ time: '37', confidence: 'h' }, { lat: '-20' }).replaceAll('\n', '\r\n'));
     await collector.fetch();
     expect(received[0].clusters[0]).toMatchObject({
       time: Date.UTC(2026, 11, 27, 0, 37),
@@ -125,6 +126,7 @@ describe('WildfireCollector', () => {
   it.each([
     ['fails', new Error('boom')],
     ['has no recent detections', csv({ date: '2026-12-20' })],
+    ['stopped more than 12 hours ago', csv({ time: '0759' })],
   ])('uses the other satellite when the first %s', async (_name, first) => {
     serve(first, csv({}));
     await collector.fetch();
@@ -176,5 +178,9 @@ describe('WildfireCollector', () => {
     expect(registry.getSkippedManifests()).toEqual([manifest]);
     expect(axios.get).not.toHaveBeenCalled();
     expect(collector.name).toBe(WILDFIRE_SOURCE_NAME);
+    expect(getMode('fires')).toMatchObject({
+      collector: WILDFIRE_SOURCE_NAME,
+      keyVariable: WILDFIRE_KEY_VARIABLE,
+    });
   });
 });
