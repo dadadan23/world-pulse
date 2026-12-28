@@ -4,6 +4,8 @@ import {
   SHOWTIME_IDLE_OPTIONS,
   useSettingsStore,
 } from '../../store/useSettingsStore';
+import { playModeSound } from '../../modes/modeSound';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 const inWords = (seconds: number) =>
   seconds === 0 ? 'NEVER' : seconds < 60 ? `${seconds} S` : `${seconds / 60} MIN`;
@@ -47,12 +49,32 @@ function Choice<T extends number>({
   );
 }
 
-/** Settings section (#375, #383): when Showtime starts, its pace, and when the deck collapses. */
+function Toggle({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={on}
+      className={`w-full flex items-center justify-between px-3 py-1.5 border transition-colors duration-150 cursor-pointer ${
+        on ? 'border-ob-cyan/40 text-ob-text' : 'border-ob-border text-ob-text-dim'
+      }`}
+    >
+      <span className="ob-label">{label}</span>
+      <span className={`ob-label ${on ? 'text-ob-cyan' : 'text-ob-text-dim'}`}>
+        {on ? 'ON' : 'OFF'}
+      </span>
+    </button>
+  );
+}
+
+/** Settings section (#375, #377, #383): Showtime, when the deck collapses, and its sound. */
 export function DeckSection() {
   const auto = useSettingsStore((state) => state.showtimeAuto);
   const idle = useSettingsStore((state) => state.showtimeIdleSeconds);
   const cycle = useSettingsStore((state) => state.showtimeCycleSeconds);
   const deckIdle = useSettingsStore((state) => state.deckIdleSeconds);
+  const sound = useSettingsStore((state) => state.modeSoundEnabled);
+  const reducedMotion = useReducedMotion();
   const update = useSettingsStore((state) => state.setDeckSettings);
 
   return (
@@ -61,19 +83,11 @@ export function DeckSection() {
         SHOWTIME AND MODE DECK
       </span>
       <div className="flex flex-col gap-3 mt-2">
-        <button
-          type="button"
-          onClick={() => update({ showtimeAuto: !auto })}
-          aria-pressed={auto}
-          className={`w-full flex items-center justify-between px-3 py-1.5 border transition-colors duration-150 cursor-pointer ${
-            auto ? 'border-ob-cyan/40 text-ob-text' : 'border-ob-border text-ob-text-dim'
-          }`}
-        >
-          <span className="ob-label">START SHOWTIME WHEN IDLE</span>
-          <span className={`ob-label ${auto ? 'text-ob-cyan' : 'text-ob-text-dim'}`}>
-            {auto ? 'ON' : 'OFF'}
-          </span>
-        </button>
+        <Toggle
+          label="START SHOWTIME WHEN IDLE"
+          on={auto}
+          onToggle={() => update({ showtimeAuto: !auto })}
+        />
         <Choice
           id="showtime-idle-label"
           label="START AFTER"
@@ -95,6 +109,17 @@ export function DeckSection() {
           value={deckIdle}
           onChange={(deckIdleSeconds) => update({ deckIdleSeconds })}
         />
+        <Toggle
+          label="SOUND WHEN A MODE CHANGES"
+          on={sound}
+          onToggle={() => {
+            update({ modeSoundEnabled: !sound });
+            playModeSound(true); // lets the viewer hear what they turned on
+          }}
+        />
+        {sound && reducedMotion && (
+          <span className="ob-label text-ob-text-dim">SILENT WHILE REDUCED MOTION IS ON</span>
+        )}
       </div>
     </section>
   );
