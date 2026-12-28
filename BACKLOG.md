@@ -23,7 +23,7 @@ These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## In progress
 
-- #448 performance check at Full and Lite, #377 mode sound, and the #407 and #415 spikes. In review.
+- #448 performance check at Full and Lite, #377 mode sound, and the #407 and #415 spikes. In review (PR 576).
 
 ## Ready to pick up
 
