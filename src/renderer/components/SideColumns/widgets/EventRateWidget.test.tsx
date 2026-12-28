@@ -18,7 +18,7 @@ function mockEvent(id: string, timestamp: number): Event {
 
 describe('EventRateWidget', () => {
   beforeEach(() => {
-    useAppStore.setState({ events: [] });
+    useAppStore.setState({ events: [], activity: null });
   });
 
   it('renders nothing when there are no events', () => {
@@ -47,5 +47,14 @@ describe('EventRateWidget', () => {
       .split(' ')
       .map((p) => parseFloat(p.split(',')[1]));
     expect(new Set(ys).size).toBe(1);
+  });
+
+  it('leaves out readings and fixed lists, which do not happen', () => {
+    const now = Date.now();
+    const planets = [1, 2, 3].map((i) => ({ ...mockEvent(`p${i}`, now), type: 'planet' as const }));
+    useAppStore.setState({ events: planets });
+    const { container } = render(<EventRateWidget />);
+    const points = container.querySelector('polyline')?.getAttribute('points') ?? '';
+    expect(new Set(points.split(' ').map((p) => p.split(',')[1])).size).toBe(1);
   });
 });

@@ -95,7 +95,7 @@ interface Event {
 
 **Severity** drives colour, order, rings and alerts: 7 and up is critical, 4 and up is elevated, below 4 is nominal.
 
-**Cache:** the server keeps the 100 newest events. A new event with the same id replaces the old one.
+**Cache:** the server keeps the most relevant events of each continent (section 7). A new event with the same id replaces the old one.
 
 ## 5. API
 
@@ -121,6 +121,7 @@ The location is kept in server memory. The display sends it again when it reconn
 | `baselines:update` | `BaselinesPayload` | On connect once computed, then every 5 minutes |
 | `space-weather:update` | `SpaceWeather` | On connect once read, then every 5 minutes |
 | `fires:update` | `FiresPayload` | On connect once read, then every hour |
+| `activity:update` | `ActivityPayload` | On connect once known, then after each fetch of earthquakes, headlines, volcanoes or asteroids |
 | `collector:disabled` | `{ name, reason, timestamp }` | When a source is disabled |
 
 There is no authentication. The location endpoint can be changed by anyone who can reach the server, so do not expose it to the internet.
@@ -210,7 +211,6 @@ Development reads `.env.local`, then `.env`.
 
 | Limit | Effect | Tracking |
 |---|---|---|
-| Event counts cover what is on display | Event Rate, By Type and Severity count the events kept (12 per continent), not all that happened | [ADR-559](./docs/adr/ADR-559.md) |
 | ISS track is approximate | A few minutes ahead only; not for prediction | #366 |
 | No key entry in the installed app | Keys must be set in the environment | No issue yet |
 | Frame budgets are assumptions | No real device has been measured | #434, #549 |

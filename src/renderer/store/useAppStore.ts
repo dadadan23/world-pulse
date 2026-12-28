@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type {
+  ActivityEntry,
   BaselinesPayload,
   Event,
   ConnectionStatus,
@@ -49,6 +50,8 @@ interface AppState {
   baselines: BaselinesPayload | null;
   spaceWeather: SpaceWeather | null;
   fires: FiresPayload | null;
+  /** Everything the sources reported lately; null until the server sends it. */
+  activity: ActivityEntry[] | null;
 
   // UI state
   isInitialized: boolean;
@@ -75,6 +78,7 @@ interface AppState {
   setBaselines: (baselines: BaselinesPayload) => void;
   setSpaceWeather: (spaceWeather: SpaceWeather) => void;
   setFires: (fires: FiresPayload) => void;
+  setActivity: (activity: ActivityEntry[]) => void;
   setInitialized: (initialized: boolean) => void;
   setSkyMapOpen: (open: boolean) => void;
   setSourceDirectoryOpen: (open: boolean) => void;
@@ -133,6 +137,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   baselines: null,
   spaceWeather: null,
   fires: null,
+  activity: null,
   isInitialized: false,
   hasEverConnected: false,
   skyMapOpen: false,
@@ -157,7 +162,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     const featuredEvent =
       events.find((e) => e.id === get().featuredEvent?.id) ??
       selectFeaturedEvent(onDisplay(events, rotation));
-    set({ events, featuredEvent, historicalRotation: markSeen(rotation, featuredEvent) });
+    set({
+      events,
+      featuredEvent,
+      historicalRotation: markSeen(rotation, featuredEvent),
+      // The server sends its log right after this. An older server has none, so drop the last one.
+      activity: null,
+    });
   },
 
   addEvents: (newEvents, expired = []) => {
@@ -246,6 +257,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setSpaceWeather: (spaceWeather) => set({ spaceWeather }),
 
   setFires: (fires) => set({ fires }),
+  setActivity: (activity) => set({ activity }),
 
   setInitialized: (initialized) => set({ isInitialized: initialized }),
 

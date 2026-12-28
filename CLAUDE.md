@@ -175,6 +175,7 @@ The state file is at `.agentx/state/agent-status.json`. It records `{ role, stat
 | **Format code** | `npm run format` |
 | **Type check** | `npm run typecheck` |
 | **Full validation** | `npm run validate` |
+| **Success measures report** | `npm run measures` (after `build:renderer`; see `docs/measures/README.md`) |
 | **Build all** | `npm run build` |
 | **Build Electron** | `npm run build:electron` |
 
@@ -291,6 +292,7 @@ The GitHub Actions CI (`.github/workflows/ci.yml`) runs on pushes/PRs to `main` 
 2. **TypeCheck** — `tsc --noEmit`
 3. **Test** — Vitest with coverage, uploaded to Codecov
 4. **Build** — Full production build (depends on all above passing)
+5. **Success measures** — on PRs, one comment that reports against PRD section 5; never blocks
 
 Additional workflows: `security.yml` (npm audit, CodeQL — weekly, on push and on PRs), `release.yml` (Electron builds on version tags).
 
@@ -301,7 +303,7 @@ Additional workflows: `security.yml` (npm audit, CodeQL — weekly, on push and 
 3. Implement `fetch()` (returns `Event[]`) and `validate()`.
 4. Add the corresponding `EventType` to `src/shared/types.ts` if new.
 5. Create a typed event interface extending `Event` in `src/shared/types.ts`.
-6. Register the collector in `src/server/index.ts`.
+6. Register the collector in `src/server/index.ts`. For a new type, decide in `src/shared/activity.ts` how the counting widgets count it.
 7. Add a test file `src/server/collectors/<name>.test.ts`.
 
 ## Environment Variables
@@ -341,6 +343,7 @@ Copy `.env.example` to `.env.local` (gitignored) and fill in API keys:
 | `baselines:update` | Server → Client | `BaselinesPayload`: today against the rolling median, per type. Sent on connect (once computed) and every 5 minutes; `baselines` is empty without history (ADR-400) |
 | `space-weather:update` | Server → Client | `SpaceWeather`: solar wind, Bz and X-ray class, each with its own time. Sent on connect (once read) and every 5 minutes; Kp is in the `aurora` event (ADR-412) |
 | `fires:update` | Server → Client | `FiresPayload`: heat detections of the last 24 hours in up to 1,000 groups, strongest first. Sent on connect (once read) and every hour (ADR-409) |
+| `activity:update` | Server → Client | `ActivityPayload`: id, type, time and severity of every recent event, on display or not. For the counting widgets (ADR-559) |
 
 ## Workflow Orchestration (for AI Agents)
 

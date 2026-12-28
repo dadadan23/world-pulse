@@ -1,4 +1,4 @@
-import { useAppStore } from '../../../store/useAppStore';
+import { useActivity } from '../../../hooks/useActivity';
 import { getEventIndicator } from '../../../utils/eventIndicators';
 import { SegBar } from '../SegBar';
 import { severityTier } from '../severityTier';
@@ -7,7 +7,7 @@ const SEGMENTS = 20;
 
 /** Left column widget: event counts grouped by type, sorted by volume. */
 export function TypeDistWidget() {
-  const events = useAppStore((state) => state.events);
+  const events = useActivity();
 
   if (events.length === 0) return null;
 
@@ -45,7 +45,7 @@ export function TypeDistWidget() {
             <div key={type} className="flex items-center gap-2">
               <span className="ob-label w-4 shrink-0 text-center">{symbol}</span>
               <SegBar total={SEGMENTS} filled={(count / maxCount) * SEGMENTS} color={tier} />
-              <span className="ob-label w-5 shrink-0 text-right text-ob-text-dim">{count}</span>
+              <span className="ob-label w-7 shrink-0 text-right text-ob-text-dim">{count}</span>
             </div>
           );
         })}

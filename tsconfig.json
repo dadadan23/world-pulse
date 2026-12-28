@@ -28,6 +28,6 @@
     },
     "types": ["vite/client", "node"]
   },
-  "include": ["src"],
+  "include": ["src", "scripts/measures"],
   "exclude": ["node_modules", "dist"]
 }

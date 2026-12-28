@@ -16,6 +16,7 @@ import { PlanetCollector } from './collectors/planets';
 import { WeatherCollector } from './collectors/weather';
 import { HistoricalCollector } from './collectors/historical';
 import { NewsCollector } from './collectors/news';
+import { ActivityLog } from './activityLog';
 import { HistoryStore } from './history/historyStore';
 import { parseWindowDays, startBaselineJob } from './baselines/baselineJob';
 import type { CollectorManifest } from '@shared/types';
@@ -37,6 +38,7 @@ const {
   setBaselines,
   setSpaceWeather,
   setFires,
+  setActivity,
   setCollectors,
   startSweep,
   stopSweep,
@@ -238,9 +240,14 @@ httpServer.listen(PORT, () => {
 
   setCollectors(collectors, registry.getSkippedManifests());
 
-  // Wire history and disable notifications
+  const activityLog = new ActivityLog();
+
+  // Wire history, activity and disable notifications
   for (const c of collectors) {
-    c.onSuccess = (events) => store.record(c.type, events);
+    c.onSuccess = (events) => {
+      store.record(c.type, events);
+      if (activityLog.record(c.type, events)) setActivity(activityLog.list());
+    };
     c.onDisabled = (reason?: string) => {
       console.warn(`[Server] Collector disabled: ${c.name} (${reason || 'unknown'})`);
       try {

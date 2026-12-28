@@ -6,6 +6,7 @@ import { armChimeOnFirstInteraction, playChime, shouldPlayChime } from '../utils
 import { useAlertStore } from '../alert/useAlertStore';
 import { SERVER_URL } from '../config';
 import type {
+  ActivityPayload,
   BaselinesPayload,
   Event,
   EventsUpdate,
@@ -132,6 +133,10 @@ export function useSocket() {
 
     socket.on('fires:update', (data: FiresPayload) => {
       useAppStore.getState().setFires(data);
+    });
+
+    socket.on('activity:update', (data: ActivityPayload) => {
+      useAppStore.getState().setActivity(data.entries);
     });
 
     // Cleanup on unmount

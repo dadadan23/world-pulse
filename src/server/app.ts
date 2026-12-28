@@ -7,6 +7,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import type {
+  ActivityEntry,
+  ActivityPayload,
   BaselinesPayload,
   Event,
   EventsUpdate,
@@ -78,6 +80,7 @@ export function createApp(options?: {
   let baselines: BaselinesPayload | null = null;
   let spaceWeather: SpaceWeather | null = null;
   let fires: FiresPayload | null = null;
+  let activity: ActivityPayload | null = null;
   let collectors: BaseCollector[] = [];
   let skippedManifests: CollectorManifest[] = [];
   let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -310,6 +313,7 @@ export function createApp(options?: {
     if (baselines) socket.emit('baselines:update', baselines);
     if (spaceWeather) socket.emit('space-weather:update', spaceWeather);
     if (fires) socket.emit('fires:update', fires);
+    if (activity) socket.emit('activity:update', activity);
 
     socket.on('disconnect', () => {
       // Client disconnected
@@ -346,6 +350,11 @@ export function createApp(options?: {
     setFires(payload: FiresPayload) {
       fires = payload;
       io.emit('fires:update', payload);
+    },
+    /** Sends the counted events to every client, and to later ones when they connect. */
+    setActivity(entries: ActivityEntry[]) {
+      activity = { entries, timestamp: Date.now() };
+      io.emit('activity:update', activity);
     },
     getEventCache() {
       return eventCache.events;

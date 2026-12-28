@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import { useAppStore } from '../../../store/useAppStore';
+import { isActivity } from '@shared/activity';
+import { useActivity } from '../../../hooks/useActivity';
 
 const BUCKET_COUNT = 24;
 const BUCKET_MS = 60 * 60 * 1000;
@@ -16,12 +17,13 @@ const SPARKLINE_DASH_LENGTH = 400;
 
 /** Left column widget: event volume over the last 24h as an hourly sparkline. */
 export function EventRateWidget() {
-  const events = useAppStore((state) => state.events);
+  const events = useActivity();
 
   const buckets = useMemo(() => {
     const now = Date.now();
     const counts = new Array(BUCKET_COUNT).fill(0) as number[];
     for (const event of events) {
+      if (!isActivity(event.type)) continue;
       const age = now - event.timestamp;
       if (age < 0 || age >= BUCKET_COUNT * BUCKET_MS) continue;
       const bucketsAgo = Math.floor(age / BUCKET_MS);
