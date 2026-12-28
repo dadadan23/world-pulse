@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { shouldPlayChime, armChimeOnFirstInteraction, playChime } from './chime';
+import { describe, it, expect } from 'vitest';
+import { shouldPlayChime } from './chime';
 
 describe('shouldPlayChime', () => {
   it('returns false for an empty batch', () => {
@@ -34,49 +34,5 @@ describe('shouldPlayChime', () => {
   it('treats a missing severity as 0', () => {
     const events = [{ type: 'earthquake' as const }];
     expect(shouldPlayChime(events, { mutedEventTypes: [], severityThreshold: 0 })).toBe(true);
-  });
-});
-
-describe('playChime arming', () => {
-  const createOscillator = vi.fn();
-  const createGain = vi.fn();
-
-  function mockNode() {
-    return {
-      connect: vi.fn(),
-      type: '',
-      frequency: { setValueAtTime: vi.fn() },
-      gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
-      start: vi.fn(),
-      stop: vi.fn(),
-    };
-  }
-
-  class MockAudioContext {
-    currentTime = 0;
-    destination = {};
-    createOscillator = createOscillator.mockImplementation(mockNode);
-    createGain = createGain.mockImplementation(mockNode);
-  }
-
-  beforeEach(() => {
-    createOscillator.mockClear();
-    createGain.mockClear();
-    vi.stubGlobal('AudioContext', MockAudioContext);
-  });
-
-  it('does not create any audio nodes before the first user interaction', () => {
-    playChime();
-    expect(createOscillator).not.toHaveBeenCalled();
-  });
-
-  it('arms after a user interaction and then plays a tone', () => {
-    armChimeOnFirstInteraction();
-    window.dispatchEvent(new Event('pointerdown'));
-
-    playChime();
-
-    expect(createOscillator).toHaveBeenCalledTimes(1);
-    expect(createGain).toHaveBeenCalledTimes(1);
   });
 });

@@ -115,7 +115,7 @@ These are on by default and can be changed in Settings (the gear icon):
 - **Critical alerts** start at severity 7 and last 45 seconds. **Run alert drill** shows what one looks like.
 - **The Mode Deck** shrinks after 6 seconds without input.
 
-Settings also has event mutes, ticker speed, display quality, an audio chime and your location.
+Settings also has event mutes, ticker speed, display quality, an audio chime, a sound for mode changes and your location.
 
 The foot of Settings says what is running. A release shows its version and commit. Any other build is
 marked `DEV BUILD` and adds its branch, commit time and `LOCAL EDITS` if app files changed since the
@@ -206,8 +206,7 @@ The [documentation index](./docs/README.md) lists everything. Most used:
 
 ## Roadmap
 
-**Next:** performance check on every pull request, optional sounds  
-**Later:** ISS passes over your location, disaster alerts  
+**Next:** ISS passes over your location, storm and flood alerts  
 **Blocked:** macOS app (Apple signing, #533); Raspberry Pi tuning (hardware, #540)
 
 Details and reasons are in the [PRD](./docs/prd/PRD-world-pulse.md#6-roadmap).

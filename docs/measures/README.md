@@ -10,7 +10,7 @@ The [PRD](../prd/PRD-world-pulse.md) (section 5) says how we know World Pulse is
 | Any branch | Actions > Success Measures > Run workflow |
 | Your machine | `npm run build:renderer && npm run measures`, which writes `measures-report/` |
 
-It never blocks a merge or a release.
+It never blocks a merge or a release. If the rendering work can't be counted, for example because two canvases draw at once, the report says so and that step shows as failed, but the check still passes.
 
 ## What is automatic, and what is not
 
@@ -19,7 +19,7 @@ It never blocks a merge or a release.
 | Quality gate | Results of the CI checks for the commit | Nothing |
 | Unattended run | The real server and page with synthetic updates: 1 day's worth on a pull request, 7 on a release. Looks for growing memory and page elements, crashes, reloads and errors | A real 7-day run |
 | Alert load | Alerts a week, from replaying the same 91 days of real earthquakes through the app's alert rules | Whether people keep alerts on. The target of 7 a week does not count storms or volcanoes |
-| Frame rate | Draw calls, triangles, shader programs and textures, against [SPEC-384](../specs/SPEC-384.md) section 3 | Frame rate on real hardware (#434, #540, #549) |
+| Frame rate | Draw calls, triangles, shader programs, textures and post-processing passes at Full and Lite quality, against [SPEC-384](../specs/SPEC-384.md) section 3 | Frame rate on real hardware (#434, #540, #549) |
 | Glance test | Nothing | People |
 | 60-second test | Nothing | People |
 

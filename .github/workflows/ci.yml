@@ -23,7 +23,7 @@ jobs:
         run: npm ci
 
       - name: Run ESLint
-        run: npx eslint src --max-warnings 0
+        run: npx eslint src scripts/perf scripts/measures --max-warnings 0
 
       - name: Check formatting
         run: npx prettier --check "src/**/*.{ts,tsx,json,css,md}"
@@ -74,7 +74,7 @@ jobs:
           retention-days: 3
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v5
         continue-on-error: true
         with:
           files: ./coverage/coverage-final.json

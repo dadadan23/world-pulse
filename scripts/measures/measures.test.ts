@@ -170,13 +170,20 @@ describe('parseResults', () => {
 
 describe('report', () => {
   const steady = { first: 11, last: 11.2, growth: 0.1, growing: false };
+  const light = {
+    drawCalls: 44,
+    triangles: 38032,
+    shaderPrograms: 11,
+    textureMiB: 55.8,
+    postPasses: 0,
+  };
   const input: ReportInput = {
     kind: 'release',
     version: '0.4.0',
     commit: 'abcdef1234',
     gate: { value: { passed: GATE_CHECKS, failed: [], missing: [] } },
     renderCost: {
-      value: { drawCalls: 44, triangles: 38032, shaderPrograms: 11, textureMiB: 55.8 },
+      value: { costs: { full: light, lite: light }, textureUploadMiB: { full: 60.1, lite: 55.8 } },
     },
     soak: {
       value: {
@@ -250,8 +257,25 @@ describe('report', () => {
     expect(statusOf({ soak: { unavailable: 'The page crashed' } }, 'Unattended run')).toBe(
       'attention'
     );
-    const heavy = { drawCalls: 121, triangles: 1, shaderPrograms: 1, textureMiB: 1 };
-    expect(statusOf({ renderCost: { value: heavy } }, 'Frame rate')).toBe('attention');
+  });
+
+  it('holds each quality to its own rendering ceilings', () => {
+    const textureUploadMiB = { full: 60, lite: 60 };
+    // 100 draw calls are fine at Full quality and too many at Lite.
+    const busy = { ...light, drawCalls: 100 };
+    const at = (full: typeof light, lite: typeof light) => ({
+      renderCost: { value: { costs: { full, lite }, textureUploadMiB } },
+    });
+    expect(statusOf(at(busy, light), 'Frame rate')).toBe('not-measured');
+    expect(statusOf(at(light, busy), 'Frame rate')).toBe('attention');
+    const report = renderReport({ ...input, ...at(busy, busy) });
+    expect(report).toContain('| Draw calls per frame | 100 of 120 | ⚠️ 100 of 80 |');
+  });
+
+  it('flags rendering work that could not be counted', () => {
+    const renderCost = { unavailable: 'Expected one drawing canvas at lite quality, found 2' };
+    expect(statusOf({ renderCost }, 'Frame rate')).toBe('attention');
+    expect(renderReport({ ...input, renderCost })).not.toContain('### Rendering work');
   });
 
   it('misses the alert target only above 7 a week', () => {

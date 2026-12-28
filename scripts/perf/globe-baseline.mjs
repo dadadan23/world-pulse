@@ -103,7 +103,10 @@ function startProc(cmd, args, readyRe) {
       stopProc(p);
       reject(new Error(`${cmd} not ready`));
     }, 30000);
+    let ready = false;
     const onData = (d) => {
+      // From here on it is only logging, and a line that looks like a failure must not stop it.
+      if (ready) return;
       const text = d.toString();
       if (FAILED_RE.test(text)) {
         clearTimeout(timer);
@@ -114,6 +117,7 @@ function startProc(cmd, args, readyRe) {
           )
         );
       } else if (readyRe.test(text)) {
+        ready = true;
         clearTimeout(timer);
         resolve(p);
       }

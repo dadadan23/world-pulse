@@ -7,8 +7,10 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 10
-    reviewers:
-      - "dan.goldman" # Update with actual GitHub username
+    # Every Dependabot pull request goes to the owner. GitHub removed the
+    # `reviewers` option from this file, so assignment is what surfaces them.
+    assignees:
+      - "dadadan23"
     labels:
       - "dependencies"
       - "automated"
@@ -40,6 +42,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    assignees:
+      - "dadadan23"
     labels:
       - "dependencies"
       - "github-actions"

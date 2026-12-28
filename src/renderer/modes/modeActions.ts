@@ -2,6 +2,7 @@ import { useAppStore } from '../store/useAppStore';
 import { selectModeChosen, useSettingsStore } from '../store/useSettingsStore';
 import { getMode, type ModeId } from './registry';
 import { getScene, resolveScene, SCENES, type SceneId } from './scenes';
+import { playModeSound } from './modeSound';
 import { useModeFeedback } from './useModeFeedback';
 
 const labelOf = (id: ModeId) => getMode(id)?.label ?? id;
@@ -59,6 +60,7 @@ export function toggleMode(id: ModeId): void {
   if (!selectModeChosen(id)(useSettingsStore.getState()) && refuseUnavailable(id)) return;
   useSettingsStore.getState().toggleMode(id);
   const on = selectModeChosen(id)(useSettingsStore.getState());
+  playModeSound(on);
   const label = labelOf(id);
   useModeFeedback.getState().show({
     text: `${on ? 'ENGAGED' : 'STANDBY'} // ${label}`,

@@ -13,11 +13,11 @@ World Pulse is a real-time information radiator that visualizes global events on
 | Area | Status | Notes |
 |---|---|---|
 | Documents | Current | `docs/README.md` is the index and says which files are historical. `docs/prd/PRD-world-pulse.md` has the status of every requirement; `SPEC.md` is as built, with known limits. |
-| Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines, space weather, wildfires. Open: sound #377, sweep #360, phosphor #362, ISS passes #366, disaster alerts #369. |
+| Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines, space weather, wildfires, mode sound. Open: sweep #360, phosphor #362, ISS passes #366, disaster alerts #369. |
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336; typescript-eslint peer `<6.1.0`) and eslint 10 (eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
 | `CHANGELOG.md` | Current | Unreleased covers work since v0.3.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
 
-Suggested next: CI performance probe #448 (architect review), then sound #377. #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
+Suggested next: ISS passes #408 (`docs/adr/ADR-407.md`), then storms and floods #369 (`docs/adr/ADR-415.md`), both with architect review. #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
 
 **Keep documents true:** a change to behaviour, defaults, configuration or API updates the PRD status, `SPEC.md` and the README in the same PR.
 
@@ -73,7 +73,7 @@ This is enforced in `.agentx/workflows/story.toml`, `bug.toml`, and `docs.toml` 
 
 ## Critical Path
 
-The foundation of the next phase (quality profile, instancing, mode registry, Mode Deck, alerts, baselines) is complete. What remains is ISS passes (#366) and disaster alerts (#369), spikes first. Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
+The foundation of the next phase (quality profile, instancing, mode registry, Mode Deck, alerts, baselines) is complete. What remains is ISS passes (#366) and disaster alerts (#369); the spikes recommend building both (ADR-407, ADR-415). Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
 
 ## Issue Lifecycle (REQUIRED — automated via `.github/workflows/pr-issue-link.yml`)
 
@@ -104,6 +104,7 @@ Closes #160
 ### PRs without a story (owner decisions, 2026-12-01)
 
 - **Dependabot PRs:** the linked-issue check exempts `dependabot[bot]` (see `pr-issue-link.yml`). If a Dependabot PR still needs a link (e.g. before the exemption is on its base), create a `[Task]` issue for it (`type:chore`, `theme:ci`/`priority:p2`) and add `Closes #N` **without asking**. Dependabot keeps updates flowing as long as tests pass and the app works; Dependabot rewrites PR bodies on rebase, so the link may need re-adding.
+- **Dependabot PRs are always assigned to the owner** (owner decision, 2026-12-28, #577): `dependabot.yml` sets `dadadan23` as assignee. If one is open without an assignee, assign it. Assignment is not approval to merge or close it.
 - **Everything else (human or agent PRs with no story):** ask the owner before creating an issue to link, then create it and use `Closes #N`.
 
 ### What the workflow does automatically
