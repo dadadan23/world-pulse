@@ -1,8 +1,8 @@
 # Notes for the next release
 
-Draft of the GitHub release text for the work merged since v0.3.0 (PRs #545, #550, #552 and #557). Nothing here is published. These are new features, so the version should be **0.4.0**.
+Draft of the GitHub release text for the work merged since v0.3.0 (PRs #545 to #567 and the sound and performance sprint). Nothing here is published. These are new features, so the version should be **0.4.0**.
 
-Before publishing, check the known limits against the open issues, confirm that PR #557 is merged (the last three fixes come from it), add fixes merged since, replace `v0.4.0` if another version is chosen, and follow [`RELEASE.md`](../RELEASE.md). Copy everything below the line.
+Before publishing, check the known limits against the open issues, add fixes merged since, replace `v0.4.0` if another version is chosen, and follow [`RELEASE.md`](../RELEASE.md). Copy everything below the line.
 
 ---
 
@@ -31,6 +31,7 @@ These things are on by default after this update. The first three can be changed
 - **Scenes:** Ambient, Analyst, Cinema and Storm switch a whole set of modes at once (keys Q, W, E and R).
 - **Preview a mode** by holding its key or chip. It reverts when you let go.
 - **Display quality setting:** Auto, Full or Lite.
+- **Sound when a mode changes:** a short rising or falling tone. Off until you turn it on in Settings.
 - **Alert drill:** see what an alert looks like, from Settings.
 
 ## Fixed

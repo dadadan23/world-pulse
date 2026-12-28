@@ -4,7 +4,9 @@
  * Usage: npm run measures -- [--kind pr|release] [--days 1] [--out measures-report]
  *
  * Needs `npm run build:renderer` first. GITHUB_TOKEN, GITHUB_REPOSITORY and MEASURES_COMMIT are
- * needed for the quality gate row. Exits with 0 whatever the results are: it reports, it never blocks.
+ * needed for the quality gate row. Exits with 0 whatever the results are: it reports, it never
+ * blocks. The one exception is rendering work that could not be counted, which exits with 1 after
+ * the report is written. The workflow shows that step as failed and carries on.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -81,3 +83,4 @@ mkdirSync(values.out, { recursive: true });
 writeFileSync(path.join(values.out, 'success-measures.md'), report);
 writeFileSync(path.join(values.out, 'success-measures.json'), JSON.stringify(input, null, 2));
 process.stdout.write(report);
+if ('unavailable' in renderCost) process.exitCode = 1;

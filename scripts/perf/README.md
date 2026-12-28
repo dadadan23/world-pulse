@@ -52,7 +52,7 @@ Run on each candidate device (see SPEC-384 section 2). Takes about 10 minutes pe
      [iPad] > page.
 4. Let the globe run for 2 minutes after load (warm-up; thermals matter for always-on use). Keep the
    Sky Map modal closed during measurement: it is a second WebGL canvas and the probe counts draws from
-   every context.
+   every context. Keep the page visible too: browsers slow or stop drawing in a hidden tab.
 5. Paste the full contents of `probe.js` into the console, then run:
    `__wpPerf.start(); setTimeout(() => { const r = __wpPerf.stop(); console.table(r.summary); console.table(r.perTag); copy && copy(JSON.stringify(r)); }, 60000);`
    (`copy` exists in Chromium DevTools only; on Safari, expand and copy the logged object.)
@@ -97,6 +97,6 @@ launches: readiness is the `localhost:4173` line from vite (`--strictPort`), and
 Notes: the probe patches WebGL only after it is pasted, so draw-call counts start from the next
 frame, which is fine. The renderer string is read from the app's own context on the first
 `useProgram` after pasting. Texture allocation totals and `programsCreated` are only complete when
-the probe is injected before load (Playwright path); texture totals are cumulative allocations
-(`deleteTexture` is not subtracted). Per-element (`perTag`) draw calls sum exactly to
+the probe is injected before load (Playwright path). `textureLiveMiB` leaves out textures that were
+deleted or replaced; `textureUploadMiB` counts every allocation. Per-element (`perTag`) draw calls sum exactly to
 `drawCallsPerFrame`.

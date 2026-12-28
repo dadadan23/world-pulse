@@ -61,7 +61,9 @@
     programsUsed: null,
     programsUsedCount: 0,
     attribution: false,
-    textures: [],
+    textures: [], // every allocation; `live` turns false once it is deleted or replaced
+    texturesByObject: new WeakMap(),
+    framebuffer: null,
     firstDrawAt: null,
     drawContexts: [],
   };
@@ -111,6 +113,8 @@
       tris: 0,
       lineVerts: 0,
       points: 0,
+      passes: 0, // runs of draws into the same framebuffer
+      passTarget: undefined,
       tagCalls: {},
       tagPrims: {},
       tagGpuMs: {},
@@ -124,6 +128,10 @@
     if (!state.sampling || !state.cur) return;
     var n = count * (instances || 1);
     state.cur.calls++;
+    if (state.cur.passTarget !== state.framebuffer) {
+      state.cur.passTarget = state.framebuffer;
+      state.cur.passes++;
+    }
     state.cur.tagCalls[tag] = (state.cur.tagCalls[tag] || 0) + 1;
     state.cur.tagPrims[tag] = (state.cur.tagPrims[tag] || 0) + (mode === 4 ? n / 3 : n);
     if (mode === 4)
@@ -181,6 +189,43 @@
     wrapDraw('drawArraysInstanced', 2, 3);
     wrapDraw('drawElementsInstanced', 1, 4);
 
+    var origBindFramebuffer = P.bindFramebuffer;
+    P.bindFramebuffer = function (target, framebuffer) {
+      if (target !== this.READ_FRAMEBUFFER) state.framebuffer = framebuffer || null;
+      return origBindFramebuffer.apply(this, arguments);
+    };
+
+    // The texture that an allocation on `target` goes to. Asking WebGL is slow, but allocations are
+    // rare and never part of a steady frame.
+    function boundTexture(gl, target) {
+      if (target === gl.TEXTURE_2D) return gl.getParameter(gl.TEXTURE_BINDING_2D);
+      var isCube =
+        target === gl.TEXTURE_CUBE_MAP ||
+        (target >= gl.TEXTURE_CUBE_MAP_POSITIVE_X && target <= gl.TEXTURE_CUBE_MAP_NEGATIVE_Z);
+      return isCube ? gl.getParameter(gl.TEXTURE_BINDING_CUBE_MAP) : null;
+    }
+    function allocated(gl, target, w, h, levels, bytes) {
+      var entry = { w: w, h: h, levels: levels, bytes: bytes, live: true };
+      state.textures.push(entry);
+      var texture = boundTexture(gl, target);
+      if (!texture) return;
+      var images = state.texturesByObject.get(texture) || {};
+      if (images[target]) images[target].live = false; // the new image replaces it
+      images[target] = entry;
+      state.texturesByObject.set(texture, images);
+    }
+    var origDeleteTexture = P.deleteTexture;
+    P.deleteTexture = function (texture) {
+      var images = texture && state.texturesByObject.get(texture);
+      if (images) {
+        Object.keys(images).forEach(function (target) {
+          images[target].live = false;
+        });
+        state.texturesByObject.delete(texture);
+      }
+      return origDeleteTexture.apply(this, arguments);
+    };
+
     // Texture allocation accounting. three.js on WebGL2 allocates with
     // texStorage2D (levels, format, w, h) and uploads via texSubImage2D;
     // texImage2D is still hooked for other paths. Assumes 4 bytes/texel.
@@ -189,7 +234,8 @@
       P.texStorage2D = function (target, levels, fmt, w, h) {
         var bytes = 0;
         for (var l = 0; l < levels; l++) bytes += Math.max(1, w >> l) * Math.max(1, h >> l) * 4;
-        state.textures.push({ w: w, h: h, levels: levels, bytes: bytes });
+        if (target === this.TEXTURE_CUBE_MAP) bytes *= 6;
+        allocated(this, target, w, h, levels, bytes);
         return origStorage.apply(this, arguments);
       };
     }
@@ -206,7 +252,7 @@
         w = a[5].width || a[5].videoWidth || 0;
         h = a[5].height || a[5].videoHeight || 0;
       }
-      if (level === 0 && w && h) state.textures.push({ w: w, h: h, levels: 1, bytes: w * h * 4 });
+      if (level === 0 && w && h) allocated(this, a[0], w, h, 1, w * h * 4);
       return origTex.apply(this, arguments);
     };
   }
@@ -318,9 +364,12 @@
           gpuMsPerFrame: state.attribution ? Math.round((gpu[k] / frames) * 100) / 100 : null,
         };
       });
-      var texBytes = state.textures.reduce(function (t, x) {
-        return t + x.bytes;
-      }, 0);
+      var texBytes = 0;
+      var liveTexBytes = 0;
+      state.textures.forEach(function (x) {
+        texBytes += x.bytes;
+        if (x.live) liveTexBytes += x.bytes;
+      });
       var mem = performance.memory;
       if (state.drawContexts.length > 1 && typeof console !== 'undefined') {
         console.warn(
@@ -385,6 +434,15 @@
               return f.points;
             })
           ),
+          // Draws into another framebuffer after the first one are post-processing. A shadow map
+          // would count too; the app has none.
+          postPassesPerFrame: mean(
+            state.perFrame.map(function (f) {
+              return Math.max(0, f.passes - 1);
+            })
+          ),
+          // Allocated and not deleted since, against everything ever allocated.
+          textureLiveMiB: Math.round((liveTexBytes / 1048576) * 10) / 10,
           textureUploadMiB: Math.round((texBytes / 1048576) * 10) / 10,
           textureCount: state.textures.length,
           programsCreated: state.programsCreated,

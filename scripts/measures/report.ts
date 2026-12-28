@@ -2,7 +2,7 @@
 import { ALERT_PERIOD, MAX_ALERTS_PER_WEEK, type AlertLoad } from './alertLoad';
 import type { QualityGate } from './checks';
 import type { Growth } from './growth';
-import { RENDER_CEILINGS, type RenderCost } from './renderCost';
+import { RENDER_CEILINGS, type Quality, type RenderCost, type RenderCosts } from './renderCost';
 import type { RecordedMeasure, RecordedResult } from './results';
 import type { SoakResult } from './soak';
 
@@ -14,7 +14,7 @@ export interface ReportInput {
   version: string;
   commit: string;
   gate: Measured<QualityGate>;
-  renderCost: Measured<RenderCost>;
+  renderCost: Measured<RenderCosts>;
   soak: Measured<SoakResult>;
   alertLoad: Measured<AlertLoad>;
   results: Measured<readonly RecordedResult[]>;
@@ -83,23 +83,51 @@ function withStandIn(
   };
 }
 
+const COSTS: { key: keyof RenderCost; label: string }[] = [
+  { key: 'drawCalls', label: 'Draw calls per frame' },
+  { key: 'triangles', label: 'Triangles per frame' },
+  { key: 'shaderPrograms', label: 'Shader programs' },
+  { key: 'textureMiB', label: 'Textures in memory, MiB' },
+  { key: 'postPasses', label: 'Post-processing passes per frame' },
+];
+const QUALITIES = ['full', 'lite'] as const satisfies readonly Quality[];
+const isOver = ({ costs }: RenderCosts, quality: Quality, key: keyof RenderCost) =>
+  costs[quality][key] > RENDER_CEILINGS[quality][key];
+
 function renderCostText(cost: ReportInput['renderCost']) {
   if ('unavailable' in cost) {
-    return { concern: false, text: `Rendering work was not counted: ${cost.unavailable}` };
+    // The probe refuses to count a page it can't trust, which is worth a look.
+    return { concern: true, text: `Rendering work was not counted: ${cost.unavailable}` };
   }
-  const { value } = cost;
-  const over = (Object.keys(RENDER_CEILINGS) as (keyof RenderCost)[]).some(
-    (key) => value[key] > RENDER_CEILINGS[key]
+  const over = QUALITIES.some((quality) =>
+    COSTS.some(({ key }) => isOver(cost.value, quality, key))
   );
-  const part = (key: keyof RenderCost, unit: string) =>
-    `${count(value[key])} of ${count(RENDER_CEILINGS[key])} ${unit}`;
   return {
     concern: over,
-    text:
-      `Rendering work per frame is ${over ? 'over its ceiling' : 'within its ceilings'}: ` +
-      `${part('drawCalls', 'draw calls')}, ${part('triangles', 'triangles')}, ` +
-      `${part('shaderPrograms', 'shader programs')}, ${part('textureMiB', 'MiB of textures')}.`,
+    text: `Rendering work is ${over ? '**over a ceiling**' : 'within its ceilings'} (table below).`,
   };
+}
+
+/** Counts that are the same on any machine, for each display quality. */
+function renderCostTable(cost: ReportInput['renderCost']): string[] {
+  if ('unavailable' in cost) return [];
+  const { costs, textureUploadMiB } = cost.value;
+  const cellFor = (quality: Quality, key: keyof RenderCost) =>
+    `${isOver(cost.value, quality, key) ? '⚠️ ' : ''}${count(costs[quality][key])} of ${count(RENDER_CEILINGS[quality][key])}`;
+  return [
+    '### Rendering work, 50 events on the globe',
+    '',
+    '| Count | Full quality | Lite quality |',
+    '|---|---|---|',
+    ...COSTS.map(
+      ({ key, label }) => `| ${label} | ${cellFor('full', key)} | ${cellFor('lite', key)} |`
+    ),
+    '',
+    `Each is "measured of ceiling". Textures ever created, deleted ones included: ` +
+      `${count(textureUploadMiB.full)} MiB Full, ${count(textureUploadMiB.lite)} MiB Lite. ` +
+      'Frame times are left out, because CI has no graphics hardware.',
+    '',
+  ];
 }
 
 function growthText(name: string, { first, last, growing }: Growth, digits: number, unit = '') {
@@ -192,6 +220,7 @@ export function renderReport(input: ReportInput): string {
     '|---|---|---|---|',
     ...rows.map((r) => `| ${r.measure} | ${r.target} | ${LABEL[r.status]} | ${cell(r.detail)} |`),
     '',
+    ...renderCostTable(input.renderCost),
     'This report never blocks a merge or a release. "Not measured" is not a pass: those measures need ' +
       'people, real hardware or a real week. How to run and record them: ' +
       '[docs/measures](https://github.com/dadadan23/world-pulse/blob/main/docs/measures/README.md).',

@@ -94,7 +94,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R4.3 | A featured event that the globe turns to, changing every 60 seconds among the top five | Shipped |
 | R4.4 | A callout that connects the featured event to its readout | Shipped, off by default |
 | R4.5 | Aurora shown as polar zones that brighten with severity and reach as far as the Kp index suggests | Shipped (#414) |
-| R4.6 | ISS ground track for the next 90 minutes | **Partial.** A great-circle approximation of about 7 minutes ahead. True passes are #366 |
+| R4.6 | ISS ground track for the next 90 minutes | **Partial.** A great-circle approximation of about 7 minutes ahead. The true track is #366 |
 | R4.7 | A live event stays until a newer, more relevant live event on the same continent replaces it | Shipped, with 12 places on each continent (#559, [ADR-559](../adr/ADR-559.md)) |
 | R4.8 | Historical events rotate: ones already shown or opened make way for others and can return in a later rotation. Those related to a live event come first where possible | Shipped. Six at a time, one changes every 2 minutes (#559) |
 
@@ -118,7 +118,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R6.3 | Four scenes that each switch a set of modes | Shipped with placeholder contents. See OQ-3 |
 | R6.4 | Showtime cycles the scenes when nobody is there and restores the viewer's modes on any input | Shipped, on by default after 30 seconds |
 | R6.5 | The deck shrinks when idle | Shipped, after 6 seconds |
-| R6.6 | Optional sound when a mode changes (#377) | Open |
+| R6.6 | Optional sound when a mode changes (#377) | Shipped, off by default. Reduced motion keeps it silent |
 
 ### R7: Critical event alerts (#361)
 
@@ -137,7 +137,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R8.1 | Compare the last 24 hours with the median day for earthquakes, Kp index and volcano alerts | Shipped, off by default |
 | R8.2 | Never show "normal" before there is enough history; show progress instead | Shipped: 7 days, or 14 for volcanoes |
 | R8.3 | Show an outage as unknown, never as a quiet day | Shipped |
-| R8.4 | Predict ISS passes over the viewer (#366) | Open; spike first |
+| R8.4 | Predict ISS passes over the viewer (#366) | Open. Feasible from NASA's trajectory file ([ADR-407](../adr/ADR-407.md)); ready to build as #408 |
 
 ### R9: New data (epic #350)
 
@@ -145,7 +145,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 |---|---|---|
 | R9.1 | Space weather: Kp, solar wind, flares (#368) | Shipped as Space Wx mode, off by default ([ADR-412](../adr/ADR-412.md)). No scene includes it yet |
 | R9.2 | Wildfires from NASA FIRMS (#367) | Shipped as Fires mode, off by default; needs a free key ([ADR-409](../adr/ADR-409.md)). Not yet run against live data. No scene includes it yet |
-| R9.3 | Disaster alerts from GDACS or EONET (#369) | Open; spike first |
+| R9.3 | Disaster alerts from GDACS or EONET (#369) | Open. Recommended: tropical cyclones and floods from GDACS ([ADR-415](../adr/ADR-415.md)) |
 
 ### R10: Performance
 
@@ -192,8 +192,7 @@ Every pull request and release gets a [report on these measures](../measures/REA
 
 | Order | Work | Depends on |
 |---|---|---|
-| Next | CI performance probe (#448), deck sound (#377) | Architect review for #448 |
-| Later | ISS passes (#366), disaster alerts (#369) | Their spikes (#407, #415) |
+| Next | ISS passes (#408), disaster alerts (#369) | Architect review: both change the server |
 | Blocked | Sweep (#360), phosphor and burn-in drift (#362) | Test on real hardware (#437), then Pi setup (#540) |
 | Blocked | macOS app | Apple Developer signing (#533) |
 

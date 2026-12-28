@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { knownEvents, newOrWorse, useAppStore } from '../store/useAppStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { armChimeOnFirstInteraction, playChime, shouldPlayChime } from '../utils/chime';
+import { armAudioOnFirstInteraction } from '../utils/audio';
+import { playChime, shouldPlayChime } from '../utils/chime';
 import { useAlertStore } from '../alert/useAlertStore';
 import { SERVER_URL } from '../config';
 import type {
@@ -29,8 +30,8 @@ export function useSocket() {
     useAppStore();
 
   useEffect(() => {
-    // Arm the opt-in audio chime as soon as the user first interacts with the page
-    armChimeOnFirstInteraction();
+    // Sounds are opt-in, and browsers allow them only after the user interacts with the page
+    armAudioOnFirstInteraction();
 
     // Fetch initial server status
     const checkServerStatus = async () => {

@@ -79,8 +79,9 @@ export function sanitizeAlertSettings(
 export function sanitizeDeckSettings(
   stored: Partial<Record<keyof DeckSettings, unknown>>
 ): DeckSettings {
-  const { showtimeAuto } = stored;
+  const { showtimeAuto, modeSoundEnabled } = stored;
   return {
+    modeSoundEnabled: modeSoundEnabled === true,
     deckIdleSeconds: pick(DECK_IDLE_OPTIONS, stored.deckIdleSeconds, 6),
     showtimeAuto: typeof showtimeAuto === 'boolean' ? showtimeAuto : true,
     showtimeIdleSeconds: pick(SHOWTIME_IDLE_OPTIONS, stored.showtimeIdleSeconds, 30),
@@ -112,6 +113,8 @@ export const SHOWTIME_IDLE_OPTIONS = [30, 60, 300, 900] as const;
 export const SHOWTIME_CYCLE_OPTIONS = [8, 15, 30, 60] as const;
 
 interface DeckSettings {
+  /** Short sound when the viewer turns a mode on or off (#377). */
+  modeSoundEnabled: boolean;
   deckIdleSeconds: (typeof DECK_IDLE_OPTIONS)[number];
   showtimeAuto: boolean;
   showtimeIdleSeconds: (typeof SHOWTIME_IDLE_OPTIONS)[number];
