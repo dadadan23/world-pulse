@@ -12,6 +12,8 @@ import { CITIES } from './cityData';
 import { focusOrientation } from './globeFocus';
 import { lonToGlobeRotationY, shortestAngleDiff } from './globeRotation';
 import { buildIssGroundTrack, ISS_ARC_BACK_DEG, ISS_ARC_FORWARD_DEG } from './issGroundTrack';
+import { buildPredictedTrack } from '../../iss/predictedTrack';
+import type { GeoPoint } from '../../iss/orbit';
 import { auroraCap, auroraHemispheres, auroraZoneOpacity, GEOMAGNETIC_POLE } from './auroraZone';
 import { Terminator } from './Terminator';
 import { EventMarkers } from './EventMarkers';
@@ -272,47 +274,58 @@ function HomeBeacon({ reducedMotion }: { reducedMotion: boolean }) {
 
 const ISS_ARC_RADIUS_MULT = 1.012; // matches the primary EventMarker surface offset
 const ISS_ARC_TUBE_RADIUS = 0.0035;
-const ISS_ARC_TOTAL_DEG = ISS_ARC_BACK_DEG + ISS_ARC_FORWARD_DEG;
 /** Real ISS orbital angular speed (degrees/second), used to pace the leading-point sweep. */
 const ISS_ORBIT_DEG_PER_SEC = 360 / (92.68 * 60);
-/** Fraction of the rendered arc behind the ISS's current (live marker) position. */
-const ISS_ARC_START_FRACTION = ISS_ARC_BACK_DEG / ISS_ARC_TOTAL_DEG;
+/** Time in which the leading point goes from the station to the end of the bright stretch. */
+const ISS_SWEEP_SECONDS = ISS_ARC_FORWARD_DEG / ISS_ORBIT_DEG_PER_SEC;
+/** Fraction of the approximate arc behind the ISS's current (live marker) position. */
+const ISS_ARC_START_FRACTION = ISS_ARC_BACK_DEG / (ISS_ARC_BACK_DEG + ISS_ARC_FORWARD_DEG);
+
+const trackCurve = (points: GeoPoint[]) =>
+  new THREE.CatmullRomCurve3(
+    points.map((p) => latLonToVector3(p.lat, p.lon, GLOBE_RADIUS * ISS_ARC_RADIUS_MULT))
+  );
 
 /**
- * ISS ground-track arc: a short great-circle trail rendered through the ISS's
- * current position (see issGroundTrack.ts), with a bright point that sweeps
- * from the current position to the forward tip of the arc, paced at the ISS's
- * real orbital angular speed.
+ * ISS ground track: a bright stretch through the ISS's current position, with a point that sweeps
+ * from there to the forward tip at about the ISS's real speed, and the rest of the coming orbit
+ * dimmer behind it where that is known.
  */
-function IssOrbitArc({ event, reducedMotion }: { event: ISSEvent; reducedMotion: boolean }) {
+function IssOrbitArc({
+  near,
+  far = null,
+  startFraction,
+  reducedMotion,
+}: {
+  near: GeoPoint[];
+  far?: GeoPoint[] | null;
+  /** Where along `near` the ISS is now, 0 to 1. */
+  startFraction: number;
+  reducedMotion: boolean;
+}) {
   const leadRef = useRef<THREE.Mesh>(null);
-
-  const curve = useMemo(() => {
-    if (!event.location) return null;
-    const track = buildIssGroundTrack(event.location.lat, event.location.lon);
-    const vectors = track.map((p) =>
-      latLonToVector3(p.lat, p.lon, GLOBE_RADIUS * ISS_ARC_RADIUS_MULT)
-    );
-    return new THREE.CatmullRomCurve3(vectors);
-  }, [event.location]);
+  const nearCurve = useMemo(() => trackCurve(near), [near]);
+  const farCurve = useMemo(() => far && trackCurve(far), [far]);
 
   useFrame(({ clock }) => {
-    if (!leadRef.current || !curve) return;
-    const cycleSeconds = ISS_ARC_FORWARD_DEG / ISS_ORBIT_DEG_PER_SEC;
+    if (!leadRef.current) return;
     // With reduced motion the point stays at the ISS's current position.
-    const t = reducedMotion ? 0 : (clock.elapsedTime % cycleSeconds) / cycleSeconds;
-    const u = ISS_ARC_START_FRACTION + t * (1 - ISS_ARC_START_FRACTION);
-    leadRef.current.position.copy(curve.getPointAt(u));
+    const t = reducedMotion ? 0 : (clock.elapsedTime % ISS_SWEEP_SECONDS) / ISS_SWEEP_SECONDS;
+    leadRef.current.position.copy(nearCurve.getPointAt(startFraction + t * (1 - startFraction)));
   });
-
-  if (!curve) return null;
 
   return (
     <group>
       <mesh>
-        <tubeGeometry args={[curve, 48, ISS_ARC_TUBE_RADIUS, 6, false]} />
+        <tubeGeometry args={[nearCurve, 48, ISS_ARC_TUBE_RADIUS, 6, false]} />
         <meshBasicMaterial color={OB_COLORS.cyan} transparent opacity={0.45} />
       </mesh>
+      {farCurve && (
+        <mesh>
+          <tubeGeometry args={[farCurve, 160, ISS_ARC_TUBE_RADIUS * 0.7, 6, false]} />
+          <meshBasicMaterial color={OB_COLORS.cyan} transparent opacity={0.2} />
+        </mesh>
+      )}
       <mesh ref={leadRef}>
         <sphereGeometry args={[0.011, 10, 10]} />
         <meshBasicMaterial color={OB_COLORS.cyan} />
@@ -321,15 +334,43 @@ function IssOrbitArc({ event, reducedMotion }: { event: ISSEvent; reducedMotion:
   );
 }
 
-/** Finds the live ISS event (if any) and renders its orbital arc. */
+/** The live ISS event's track: NASA's prediction, or an approximation when there is none. */
 function IssOrbitArcLayer({ reducedMotion }: { reducedMotion: boolean }) {
   const issEvent = useAppStore((state) =>
     state.events.find((e): e is ISSEvent => e.type === 'iss')
   );
+  const trajectory = useAppStore((state) => state.issTrajectory);
+  const time = issEvent?.timestamp ?? 0;
+  // The path itself does not move, so it is enough to move its ends once a minute.
+  const minute = Math.floor(time / 60_000) * 60_000;
+  const predicted = useMemo(
+    () => trajectory && buildPredictedTrack(trajectory, minute),
+    [trajectory, minute]
+  );
+  const location = issEvent?.location;
+  const approximate = useMemo(
+    () => (location && !predicted ? buildIssGroundTrack(location.lat, location.lon) : null),
+    [location, predicted]
+  );
 
-  if (!issEvent?.location) return null;
-
-  return <IssOrbitArc event={issEvent} reducedMotion={reducedMotion} />;
+  if (predicted) {
+    return (
+      <IssOrbitArc
+        near={predicted.near}
+        far={predicted.far}
+        startFraction={(time - predicted.start) / (predicted.nearEnd - predicted.start)}
+        reducedMotion={reducedMotion}
+      />
+    );
+  }
+  if (!approximate) return null;
+  return (
+    <IssOrbitArc
+      near={approximate}
+      startFraction={ISS_ARC_START_FRACTION}
+      reducedMotion={reducedMotion}
+    />
+  );
 }
 
 const AURORA_RADIUS_MULT = 1.018;

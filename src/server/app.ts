@@ -13,6 +13,7 @@ import type {
   Event,
   EventsUpdate,
   FiresPayload,
+  IssTrajectory,
   CollectorHealth,
   CollectorHealthStatus,
   CollectorManifest,
@@ -80,6 +81,7 @@ export function createApp(options?: {
   let baselines: BaselinesPayload | null = null;
   let spaceWeather: SpaceWeather | null = null;
   let fires: FiresPayload | null = null;
+  let issTrajectory: IssTrajectory | null = null;
   let activity: ActivityPayload | null = null;
   let collectors: BaseCollector[] = [];
   let skippedManifests: CollectorManifest[] = [];
@@ -313,6 +315,7 @@ export function createApp(options?: {
     if (baselines) socket.emit('baselines:update', baselines);
     if (spaceWeather) socket.emit('space-weather:update', spaceWeather);
     if (fires) socket.emit('fires:update', fires);
+    if (issTrajectory) socket.emit('iss-trajectory:update', issTrajectory);
     if (activity) socket.emit('activity:update', activity);
 
     socket.on('disconnect', () => {
@@ -350,6 +353,11 @@ export function createApp(options?: {
     setFires(payload: FiresPayload) {
       fires = payload;
       io.emit('fires:update', payload);
+    },
+    /** Sends the ISS trajectory to every client, and to later ones when they connect. */
+    setIssTrajectory(payload: IssTrajectory) {
+      issTrajectory = payload;
+      io.emit('iss-trajectory:update', payload);
     },
     /** Sends the counted events to every client, and to later ones when they connect. */
     setActivity(entries: ActivityEntry[]) {

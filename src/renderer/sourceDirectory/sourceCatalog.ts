@@ -40,6 +40,15 @@ export const SOURCE_CATALOG: SourceCatalogEntry[] = [
     visualizationIdentity: 'Live-tracked orbit marker on the globe',
   },
   {
+    collectorName: 'ISS Trajectory',
+    eventType: 'iss',
+    displayName: 'NASA ISS Trajectory',
+    description: 'Planned path of the ISS for the coming days, from NASA flight controllers.',
+    sourceUrl:
+      'https://nasa-public-data.s3.amazonaws.com/iss-coords/current/ISS_OEM/ISS.OEM_J2K_EPH.txt',
+    visualizationIdentity: 'ISS track on the globe, and the next pass in the ISS panel',
+  },
+  {
     collectorName: 'Aurora/Space Weather',
     eventType: 'aurora',
     displayName: 'NOAA Aurora Forecast',

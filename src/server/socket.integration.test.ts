@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { io as Client, Socket } from 'socket.io-client';
 import { createApp } from './app';
-import type { Event, FiresPayload, SpaceWeather } from '@shared/types';
+import type { Event, FiresPayload, IssTrajectory, SpaceWeather } from '@shared/types';
 
 interface EventPayload {
   events: Array<{
@@ -121,6 +121,25 @@ describe('Socket.io integration', () => {
     clientSocket.disconnect();
     clientSocket = Client(url, { transports: ['websocket'] });
     expect(await waitForEvent(clientSocket, 'space-weather:update')).toEqual(reading);
+  });
+
+  it('sends the ISS trajectory when it changes, and to clients that connect later', async () => {
+    app = createApp({ corsOrigin: '*' });
+    const url = await startApp(app);
+    const trajectory: IssTrajectory = {
+      states: [[FIXED_TIMESTAMP, 6790, 0, 0, 0, 4.7, 6]],
+      publishedAt: FIXED_TIMESTAMP,
+    };
+
+    clientSocket = Client(url, { transports: ['websocket'] });
+    await waitForEvent(clientSocket, 'events:initial');
+    const live = waitForEvent(clientSocket, 'iss-trajectory:update');
+    app.setIssTrajectory(trajectory);
+    expect(await live).toEqual(trajectory);
+
+    clientSocket.disconnect();
+    clientSocket = Client(url, { transports: ['websocket'] });
+    expect(await waitForEvent(clientSocket, 'iss-trajectory:update')).toEqual(trajectory);
   });
 
   it('sends wildfires when they change, and to clients that connect later', async () => {

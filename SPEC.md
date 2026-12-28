@@ -57,6 +57,7 @@ One Node.js server polls the feeds and pushes events to any number of displays. 
 | Solar wind and X-rays (readings, not events) | NOAA SWPC | 5 min | No | Supplementary |
 | Wildfires (groups, not events) | NASA FIRMS | 1 h | `FIRMS_MAP_KEY` | Supplementary |
 | ISS position | wheretheiss.at, Open Notify | 10 s | No | Supplementary |
+| ISS trajectory (a path, not events) | NASA flight controllers | 6 h, only if changed | No | Supplementary |
 | Near-Earth asteroids | NASA NeoWs | 30 min | `NASA_API_KEY`, optional | Supplementary |
 | Planets and Moon | Computed on the server | 1 h | No | Supplementary |
 | Historical events (shipwrecks, battles) | Bundled data | 24 h | No | Supplementary |
@@ -121,6 +122,7 @@ The location is kept in server memory. The display sends it again when it reconn
 | `baselines:update` | `BaselinesPayload` | On connect once computed, then every 5 minutes |
 | `space-weather:update` | `SpaceWeather` | On connect once read, then every 5 minutes |
 | `fires:update` | `FiresPayload` | On connect once read, then every hour |
+| `iss-trajectory:update` | `IssTrajectory`: the coming 48 hours | On connect once read, then every 6 hours |
 | `activity:update` | `ActivityPayload` | On connect once known, then after each fetch of earthquakes, headlines, volcanoes or asteroids |
 | `collector:disabled` | `{ name, reason, timestamp }` | When a source is disabled |
 
@@ -157,6 +159,12 @@ Modes are declared in `src/renderer/modes/registry.ts`, each with its hotkey, de
 ### Space weather and the aurora zone
 
 Space Wx mode replaces the aurora widget with a panel of Kp, solar wind, Bz and X-ray class. A reading older than 30 minutes is marked as stale. The aurora zone's edge is at 66° magnetic latitude, less 2° for each Kp step, around the geomagnetic pole. Feeds, rule and limits: [ADR-412](./docs/adr/ADR-412.md).
+
+### ISS track and passes
+
+The server sends NASA's trajectory and the display does the rest (`src/renderer/iss/`), so the viewer's location is not needed on the server. The globe shows the ISS's path for the next 90 minutes, the first 7.5 of them brighter. The ISS panel shows the next visible pass: the ISS at least 10° up and in sunlight, the sun at least 6° down. It uses the location in settings, then the device's, and asks for one if there is neither.
+
+Without a trajectory, or once it has run out, the track is an approximation of about 7 minutes and the pass is hidden. Accuracy and limits: [ADR-407](./docs/adr/ADR-407.md).
 
 ### Wildfires
 
@@ -215,7 +223,8 @@ Development reads `.env.local`, then `.env`.
 
 | Limit | Effect | Tracking |
 |---|---|---|
-| ISS track is approximate | A few minutes ahead only; not for prediction | #366 |
+| ISS passes are known 48 hours ahead | Between periods of visible passes, the panel says that none is visible | None |
+| ISS trajectory has no fixed schedule | If NASA stops publishing, passes stop within 15 days ([ADR-407](./docs/adr/ADR-407.md)) | None |
 | No key entry in the installed app | Keys must be set in the environment | No issue yet |
 | Frame budgets are assumptions | No real device has been measured | #434, #549 |
 
