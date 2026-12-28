@@ -31,8 +31,8 @@ These things are on by default after this update. The first three can be changed
 - **Scenes:** Ambient, Analyst, Cinema and Storm switch a whole set of modes at once (keys Q, W, E and R).
 - **Preview a mode** by holding its key or chip. It reverts when you let go.
 - **Display quality setting:** Auto, Full or Lite.
-- **Running version:** at the foot of Settings.
 - **Alert drill:** see what an alert looks like, from Settings.
+- **Running version:** at the foot of Settings.
 
 ## Fixed
 

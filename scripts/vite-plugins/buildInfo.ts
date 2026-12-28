@@ -11,10 +11,23 @@ import {
 /** What ends up in the display. Edits elsewhere, such as a lockfile, don't change the build. */
 const APP_FILES = ['src', 'public', 'index.html', 'package.json'];
 
+/**
+ * The environment without git's own pointers. Inside a commit hook they name the repository being
+ * committed to and win over the working directory.
+ */
+export function gitEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  return env;
+}
+
 function git(root: string, ...args: string[]): string | null {
   try {
     return execFileSync('git', args, {
       cwd: root,
+      env: gitEnv(),
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();

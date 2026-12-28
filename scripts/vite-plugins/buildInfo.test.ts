@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { collectBuildInfo } from './buildInfo';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { collectBuildInfo, gitEnv } from './buildInfo';
 
 describe('collectBuildInfo', () => {
   let root: string;
@@ -20,7 +20,7 @@ describe('collectBuildInfo', () => {
         'commit.gpgsign=false',
         ...args,
       ],
-      { cwd: root, encoding: 'utf8', stdio: 'pipe' }
+      { cwd: root, env: gitEnv(), encoding: 'utf8', stdio: 'pipe' }
     ).trim();
 
   beforeEach(() => {
@@ -62,6 +62,14 @@ describe('collectBuildInfo', () => {
     expect(collectBuildInfo(root)).toMatchObject({ release: true, modified: false });
     writeFileSync(path.join(root, 'src/new.ts'), 'b');
     expect(collectBuildInfo(root)).toMatchObject({ release: false, modified: true });
+  });
+
+  it('reads its own folder when run from a git hook of another repository', () => {
+    commitAll();
+    vi.stubEnv('GIT_DIR', path.join(root, 'elsewhere'));
+    vi.stubEnv('GIT_INDEX_FILE', path.join(root, 'elsewhere/index'));
+    expect(collectBuildInfo(root)).toMatchObject({ branch: 'topic', modified: false });
+    vi.unstubAllEnvs();
   });
 
   it('still gives the version without git', () => {
