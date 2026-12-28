@@ -36,6 +36,10 @@ updates:
     ignore:
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 is blocked until typescript-eslint supports it (its latest
+      # peer range is typescript <6.1.0). Remove once it publishes support.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # Enable version updates for GitHub Actions
   - package-ecosystem: "github-actions"
