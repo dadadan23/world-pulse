@@ -94,7 +94,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R4.3 | A featured event that the globe turns to, changing every 60 seconds among the top five | Shipped |
 | R4.4 | A callout that connects the featured event to its readout | Shipped, off by default |
 | R4.5 | Aurora shown as polar zones that brighten with severity and reach as far as the Kp index suggests | Shipped (#414) |
-| R4.6 | ISS ground track for the next 90 minutes | **Partial.** A great-circle approximation of about 7 minutes ahead. The true track is #366 |
+| R4.6 | ISS ground track for the next 90 minutes | Shipped, from NASA's trajectory (#408). Without it, an approximation of about 7 minutes |
 | R4.7 | A live event stays until a newer, more relevant live event on the same continent replaces it | Shipped, with 12 places on each continent (#559, [ADR-559](../adr/ADR-559.md)) |
 | R4.8 | Historical events rotate: ones already shown or opened make way for others and can return in a later rotation. Those related to a live event come first where possible | Shipped. Six at a time, one changes every 2 minutes (#559) |
 
@@ -137,7 +137,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | R8.1 | Compare the last 24 hours with the median day for earthquakes, Kp index and volcano alerts | Shipped, off by default |
 | R8.2 | Never show "normal" before there is enough history; show progress instead | Shipped: 7 days, or 14 for volcanoes |
 | R8.3 | Show an outage as unknown, never as a quiet day | Shipped |
-| R8.4 | Predict ISS passes over the viewer (#366) | Open. Feasible from NASA's trajectory file ([ADR-407](../adr/ADR-407.md)); ready to build as #408 |
+| R8.4 | Predict ISS passes over the viewer (#366) | Shipped in the ISS panel, up to 48 hours ahead (#408, [ADR-407](../adr/ADR-407.md)). Needs a location |
 
 ### R9: New data (epic #350)
 
@@ -193,7 +193,7 @@ Every pull request and release gets a [report on these measures](../measures/REA
 
 | Order | Work | Depends on |
 |---|---|---|
-| Next | ISS passes (#408), disaster alerts (#369) | Architect review: both change the server |
+| Next | Disaster alerts (#369): collector (#581), then display (#582) | Architect review: it changes the server |
 | Blocked | Sweep (#360), phosphor and burn-in drift (#362) | Test on real hardware (#437), then Pi setup (#540) |
 | Blocked | macOS app | Apple Developer signing (#533) |
 
@@ -214,7 +214,7 @@ Decided by the owner on 2026-12-27:
 | OQ-4 | Which night-lights texture? | None. Keep the city points as they are (R3.4) |
 | OQ-5 | Which events should expire, and when? | A live event goes only when something newer and more relevant on its continent replaces it (R4.7). Historical events rotate, and those related to live events come first where possible (R4.8) |
 
-Closed: version 2.0 asked where the ISS track is computed. It is approximated in the browser (`src/renderer/components/Globe/issGroundTrack.ts`).
+Closed: version 2.0 asked where the ISS track is computed. The browser computes it from NASA's trajectory, which the server fetches ([ADR-407](../adr/ADR-407.md)).
 
 ## 8. What has not been verified
 

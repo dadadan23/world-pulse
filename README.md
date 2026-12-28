@@ -16,6 +16,7 @@ World Pulse is a 24/7 ambient display for a TV, tablet or spare monitor. It stre
 - 🚨 **Critical alerts:** a severe event takes over the display for a short, bounded time
 - 📊 **Now versus normal:** today against the median day of the past 30
 - ☀️ **Space weather:** Kp index, solar wind and solar flares, and an aurora zone that follows them
+- 🛰️ **ISS passes:** a countdown to the next time you can see the space station from where you are, and its path for the next 90 minutes
 - 🔥 **Wildfires:** heat seen by NASA satellites in the last 24 hours (free key)
 - 🎬 **Modes, scenes and Showtime:** change the look with one key, or let it cycle by itself
 - 🛰️ **Honest data:** every source shows whether it is live, stale or missing
@@ -206,7 +207,7 @@ The [documentation index](./docs/README.md) lists everything. Most used:
 
 ## Roadmap
 
-**Next:** ISS passes over your location, storm and flood alerts  
+**Next:** storm and flood alerts  
 **Blocked:** macOS app (Apple signing, #533); Raspberry Pi tuning (hardware, #540)
 
 Details and reasons are in the [PRD](./docs/prd/PRD-world-pulse.md#6-roadmap).

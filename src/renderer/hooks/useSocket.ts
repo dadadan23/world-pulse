@@ -12,6 +12,7 @@ import type {
   Event,
   EventsUpdate,
   FiresPayload,
+  IssTrajectory,
   SpaceWeather,
 } from '@shared/types';
 
@@ -134,6 +135,10 @@ export function useSocket() {
 
     socket.on('fires:update', (data: FiresPayload) => {
       useAppStore.getState().setFires(data);
+    });
+
+    socket.on('iss-trajectory:update', (data: IssTrajectory) => {
+      useAppStore.getState().setIssTrajectory(data);
     });
 
     socket.on('activity:update', (data: ActivityPayload) => {

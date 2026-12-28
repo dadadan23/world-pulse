@@ -102,7 +102,8 @@
   // mode and index count (geometry signatures from Globe.tsx segment counts).
   function refineBasic(mode, count) {
     if (mode === 1 /* LINES */) return 'wireframe';
-    if (count === 1728 || count === 540) return 'iss'; // tube 48x6, lead sphere 10x10
+    // Tubes 48x6 and 160x6, lead sphere 10x10
+    if (count === 1728 || count === 5760 || count === 540) return 'iss';
     return 'markers'; // marker spheres, rings, pulse rings, home beacon
   }
 

@@ -593,6 +593,32 @@ export interface SpaceWeather {
 }
 
 // ---------------------------------------------------------------------------
+// #408 - ISS trajectory (ADR-407)
+// ---------------------------------------------------------------------------
+
+/**
+ * Where the ISS is at one moment: time (Unix ms), position x, y, z (km) and velocity x, y, z (km/s),
+ * in the star-fixed J2000 frame of NASA's file.
+ */
+export type IssState = [
+  time: number,
+  x: number,
+  y: number,
+  z: number,
+  vx: number,
+  vy: number,
+  vz: number,
+];
+
+/** Payload of the `iss-trajectory:update` Socket.io event. */
+export interface IssTrajectory {
+  /** Oldest first, normally 4 minutes apart, from just before now to 48 hours ahead. */
+  states: IssState[];
+  /** When NASA made the file, Unix ms. */
+  publishedAt: number;
+}
+
+// ---------------------------------------------------------------------------
 // #409 - Wildfires (ADR-409)
 // ---------------------------------------------------------------------------
 
