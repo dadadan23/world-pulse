@@ -1,5 +1,5 @@
 import type { Event, EventType } from '@shared/types';
-import { UNDATED_TYPES, relevance } from '@shared/relevance';
+import { isUndated, relevance } from '@shared/relevance';
 import { continentOf } from './continents';
 
 /** Live events kept on each continent. */
@@ -29,7 +29,7 @@ export interface EventUpdate {
 }
 
 function relevanceOf({ event, seenAt }: CachedEvent, now: number): number {
-  return relevance(event, now, UNDATED_TYPES.has(event.type) ? seenAt : event.timestamp);
+  return relevance(event, now, isUndated(event) ? seenAt : event.timestamp);
 }
 
 /** The events that `event` competes with for room, and how much room they share. */

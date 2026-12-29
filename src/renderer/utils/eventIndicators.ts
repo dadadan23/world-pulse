@@ -17,6 +17,8 @@ export function getEventIndicator(
     news: '■', // square
     astronomy: '★', // star
     volcano: '△', // triangle up (hollow)
+    cyclone: '§', // two arms, like the storm symbol on the globe
+    flood: '≋', // three waves
     iss: '⌂', // house/station
     aurora: '≈', // wavy lines
     asteroid: '✶', // six-pointed star

@@ -97,6 +97,12 @@ describe('what triggers an alert', () => {
     expect(shown(give(INITIAL_ALERT_STATE, [storm]))).toBe('kp');
   });
 
+  it.each(['cyclone', 'flood'] as const)('accepts a %s updated up to six hours ago', (type) => {
+    const updated = (minutes: number) => event('d', 8, { type, timestamp: T0 - minutes * MIN });
+    expect(shown(give(INITIAL_ALERT_STATE, [updated(350)]))).toBe('d');
+    expect(shown(give(INITIAL_ALERT_STATE, [updated(370)]))).toBe('ambient');
+  });
+
   it('waits for an open dialog to close', () => {
     const busy = { ...settings, canStart: false };
     const state = give(INITIAL_ALERT_STATE, [event('a', 9)], T0, busy);

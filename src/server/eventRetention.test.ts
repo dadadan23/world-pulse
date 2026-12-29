@@ -136,4 +136,15 @@ describe('EventCache', () => {
     );
     expect(cache.add([headline('new', 0)], NOW).expired).toEqual(['h19']);
   });
+
+  it('keeps a serious flood of last week, and lets it go once its alert has ended', () => {
+    const flood = { id: 'flood', type: 'flood', severity: 6, timestamp: NOW - 170 * HOUR } as const;
+    const cache = new EventCache();
+    cache.add([makeEvent({ ...flood, data: { ended: false } })], NOW);
+    cache.add(many(EVENTS_PER_CONTINENT, 'first', { severity: 5 }), NOW);
+    expect(ids(cache)).toContain('flood');
+    const over = makeEvent({ ...flood, severity: 2, data: { ended: true } });
+    expect(cache.add([over], NOW).expired).toEqual([]);
+    expect(cache.add([makeEvent({ id: 'new', severity: 5 })], NOW).expired).toEqual(['flood']);
+  });
 });

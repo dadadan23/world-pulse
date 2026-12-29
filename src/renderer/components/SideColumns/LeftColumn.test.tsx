@@ -27,7 +27,7 @@ describe('LeftColumn', () => {
 
   it('renders all five widgets in landscape (default)', () => {
     render(<LeftColumn />);
-    expect(screen.getByText('◆ GEOLOGIC PULSE', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('◆ EARTH PULSE', { exact: false })).toBeInTheDocument();
     expect(screen.getByText('◆ SEISMIC ACTIVITY')).toBeInTheDocument();
     expect(screen.getByText('◆ EVENT RATE / 24H')).toBeInTheDocument();
     expect(screen.getByText('◆ BY TYPE')).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe('LeftColumn', () => {
 
   it('renders all five widgets in portrait, nothing dropped', () => {
     render(<LeftColumn isPortrait />);
-    expect(screen.getByText('◆ GEOLOGIC PULSE', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('◆ EARTH PULSE', { exact: false })).toBeInTheDocument();
     expect(screen.getByText('◆ SEISMIC ACTIVITY')).toBeInTheDocument();
     expect(screen.getByText('◆ EVENT RATE / 24H')).toBeInTheDocument();
     expect(screen.getByText('◆ BY TYPE')).toBeInTheDocument();

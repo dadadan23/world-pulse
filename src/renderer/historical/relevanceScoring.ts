@@ -35,6 +35,8 @@ export const DEFAULT_RELEVANCE_CONFIG: RelevanceConfig = {
 const CATEGORY_AFFINITY: Partial<Record<EventType, Partial<Record<HistoricalCategory, number>>>> = {
   earthquake: { disaster: 1 },
   volcano: { disaster: 1 },
+  cyclone: { disaster: 1 },
+  flood: { disaster: 1 },
   weather: { disaster: 0.5 },
   news: { conflict: 0.7, disaster: 0.5, other: 0.3 },
   ocean: { transport: 0.8, disaster: 0.4 },

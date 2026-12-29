@@ -157,13 +157,14 @@ function alertRow(input: ReportInput): Pick<Row, 'status' | 'detail'> {
   if ('unavailable' in load) {
     return { ...row, detail: `${row.detail} The replay did not run: ${load.unavailable}` };
   }
-  const { days, from, alerts, perWeek, busiestDay, quietDays } = load.value;
+  const { days, from, alerts, perWeek, busiestDay, quietDays, disasters } = load.value;
+  const gdacs = typeof disasters === 'number' ? ` and ${plural(disasters, 'Red GDACS alert')}` : '';
   return {
     status: row.status === 'missed' || perWeek > MAX_ALERTS_PER_WEEK ? 'missed' : 'met',
     detail:
       `**${perWeek.toFixed(1)} alerts a week**: ${plural(alerts, 'alert')} from ` +
-      `the real earthquakes of ${days} days from ${from}. At most ${busiestDay.alerts} in a day ` +
-      `(${busiestDay.date}), and none on ${plural(quietDays, 'day')}. Storms and volcanoes are not included.` +
+      `the real earthquakes${gdacs} of ${days} days from ${from}. At most ${busiestDay.alerts} in a day ` +
+      `(${busiestDay.date}), and none on ${plural(quietDays, 'day')}. Geomagnetic storms${gdacs ? '' : ', cyclones, floods'} and volcanoes are not included.` +
       (row.detail === 'Never run.' ? '' : ` ${row.detail}`),
   };
 }

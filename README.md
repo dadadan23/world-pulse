@@ -12,6 +12,7 @@
 World Pulse is a 24/7 ambient display for a TV, tablet or spare monitor. It streams live events and shows them on a dark 3D globe in the style of the film *Oblivion*.
 
 - 🌍 **Live events:** earthquakes, US volcanoes, aurora, the ISS, near-Earth asteroids, planets, local weather and headlines
+- 🌀 **Tropical cyclones and floods:** the serious ones worldwide, from [GDACS](https://www.gdacs.org/). For information, not for safety decisions
 - 🎯 **One thing at a time:** the globe turns to a featured event every 60 seconds
 - 🚨 **Critical alerts:** a severe event takes over the display for a short, bounded time
 - 📊 **Now versus normal:** today against the median day of the past 30

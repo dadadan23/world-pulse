@@ -52,19 +52,23 @@ function buildEvents(n) {
     const lon = (((((i * golden * 180) / Math.PI) % 360) + 360) % 360) - 180;
     // Severity spread over 0-9 so EventPulseRing (severity >= 5) is exercised.
     const severity = Math.round(rand() * 9 * 10) / 10;
-    const isVolcano = i % 3 === 0;
+    // A few of each symbol, so that their cost is measured too.
+    const disaster = { 4: 'cyclone', 9: 'flood' }[i % 10];
+    const isVolcano = !disaster && i % 3 === 0;
     events.push({
       id: `perf-${i}`,
       timestamp: now - i * 60_000,
-      type: isVolcano ? 'volcano' : 'earthquake',
+      type: disaster ?? (isVolcano ? 'volcano' : 'earthquake'),
       source: 'perf-mock',
       location: { lat, lon },
       severity,
       title: `Synthetic event ${i}`,
       // Realistic data payloads: side-column widgets dereference these fields.
-      data: isVolcano
-        ? { volcanoName: `Synthetic ${i}`, alertLevel: 'advisory', colorCode: 'yellow' }
-        : { magnitude: severity, depth: 10 + i, region: `Synthetic region ${i}` },
+      data: disaster
+        ? { name: `Synthetic ${disaster} ${i}`, alertLevel: 'orange', ended: false, peakWind: 180 }
+        : isVolcano
+          ? { volcanoName: `Synthetic ${i}`, alertLevel: 'advisory', colorCode: 'yellow' }
+          : { magnitude: severity, depth: 10 + i, region: `Synthetic region ${i}` },
     });
   }
   events.push({

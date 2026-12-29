@@ -1,4 +1,4 @@
-import { activityId, countsNow, isActivity } from '@shared/activity';
+import { EMPTY_MEANS_NONE, activityId, countsNow, isActivity } from '@shared/activity';
 import type { ActivityEntry, Event, EventType } from '@shared/types';
 import { validateEventPayload } from '@shared/types';
 
@@ -13,8 +13,7 @@ export class ActivityLog {
   /** Records one successful fetch. Returns false if it says nothing about activity. */
   record(type: EventType, events: Event[], now = Date.now()): boolean {
     if (!isActivity(type)) return false;
-    // Empty can also mean a source fault, except for volcanoes, whose collector throws on one.
-    if (events.length === 0 && type !== 'volcano') return false;
+    if (events.length === 0 && !EMPTY_MEANS_NONE.has(type)) return false;
 
     // Headlines are a short list of the latest, so they add up. The other sources send their whole
     // list each time, so anything missing from it was withdrawn or is over.

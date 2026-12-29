@@ -56,6 +56,8 @@ One Node.js server polls the feeds and pushes events to any number of displays. 
 | Aurora (Kp index) | NOAA SWPC | 5 min | No | Supplementary |
 | Solar wind and X-rays (readings, not events) | NOAA SWPC | 5 min | No | Supplementary |
 | Wildfires (groups, not events) | NASA FIRMS | 1 h | `FIRMS_MAP_KEY` | Supplementary |
+| Tropical cyclones at Orange or Red | GDACS | 30 min | No | Supplementary |
+| Floods at Orange or Red | GDACS, up to a week behind | 30 min | No | Supplementary |
 | ISS position | wheretheiss.at, Open Notify | 10 s | No | Supplementary |
 | ISS trajectory (a path, not events) | NASA flight controllers | 6 h, only if changed | No | Supplementary |
 | Near-Earth asteroids | NASA NeoWs | 30 min | `NASA_API_KEY`, optional | Supplementary |
@@ -123,7 +125,7 @@ The location is kept in server memory. The display sends it again when it reconn
 | `space-weather:update` | `SpaceWeather` | On connect once read, then every 5 minutes |
 | `fires:update` | `FiresPayload` | On connect once read, then every hour |
 | `iss-trajectory:update` | `IssTrajectory`: the coming 48 hours | On connect once read, then every 6 hours |
-| `activity:update` | `ActivityPayload` | On connect once known, then after each fetch of earthquakes, headlines, volcanoes or asteroids |
+| `activity:update` | `ActivityPayload` | On connect once known, then after each fetch of earthquakes, headlines, volcanoes, cyclones, floods or asteroids |
 | `collector:disabled` | `{ name, reason, timestamp }` | When a source is disabled |
 
 There is no authentication. The location endpoint can be changed by anyone who can reach the server, so do not expose it to the internet.
@@ -172,6 +174,10 @@ Fires mode draws satellite heat detections of the last 24 hours as amber squares
 
 A mode whose source is off or has no key can't be turned on; its chip shows NO DATA or NO KEY.
 
+### Cyclones and floods
+
+Current events that GDACS rates Orange (severity 6) or Red (severity 8) are ordinary events with their own symbol on the globe, always on unless muted. Their time is GDACS's last update. When an alert ends, the event says so, drops to severity 2 and stays until something more relevant needs its place. Often there are none. Rules and limits: [ADR-415](./docs/adr/ADR-415.md).
+
 ### Featured event
 
 Notable events (severity 5 and up, last 30 minutes) come first, by severity, then the rest by relevance: severity less a point for every four hours of age. Events with a location are preferred, and historical sites come last. The slot moves on every 60 seconds among the top five.
@@ -186,7 +192,7 @@ Live events have 12 places on each continent. When it is full, a new event repla
 
 ### Critical alerts
 
-`src/renderer/alert/alertMachine.ts` is a pure state machine: ambient, alert, cooldown (60 seconds). At most 3 alerts wait. An event older than an hour does not alert (6 hours for aurora), and one that already alerted does so again only if its severity rises by at least 1. Events already present when the display connects do not alert.
+`src/renderer/alert/alertMachine.ts` is a pure state machine: ambient, alert, cooldown (60 seconds). At most 3 alerts wait. An event older than an hour does not alert (6 hours for aurora, cyclones and floods), and one that already alerted does so again only if its severity rises by at least 1. Events already present when the display connects do not alert.
 
 ### Rendering quality
 

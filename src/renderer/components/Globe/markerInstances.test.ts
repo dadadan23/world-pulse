@@ -109,7 +109,9 @@ describe('pulse rings', () => {
   it('puts the featured event first and colours its ring by severity', () => {
     const [ring] = planPulseRings(markers([9, 8], 'e1'), still);
     expect(ring.marker.isFeatured).toBe(true);
-    expect(ring.color.getHexString()).toBe(new THREE.Color(OB_COLORS.danger).getHexString());
+    expect(ring.marker.severityColor.getHexString()).toBe(
+      new THREE.Color(OB_COLORS.danger).getHexString()
+    );
   });
 
   it('keeps one static ring per severe event under reduced motion', () => {

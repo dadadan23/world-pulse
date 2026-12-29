@@ -13,11 +13,11 @@ World Pulse is a real-time information radiator that visualizes global events on
 | Area | Status | Notes |
 |---|---|---|
 | Documents | Current | `docs/README.md` is the index and says which files are historical. `docs/prd/PRD-world-pulse.md` has the status of every requirement; `SPEC.md` is as built, with known limits. |
-| Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines, space weather, wildfires, mode sound, ISS passes (`src/renderer/iss/`). Open: sweep #360, phosphor #362, disaster alerts #369. |
+| Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines, space weather, wildfires, mode sound, ISS passes (`src/renderer/iss/`), cyclones and floods (`src/server/collectors/gdacs.ts`). Open: sweep #360, phosphor #362, both blocked. |
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336, #570; typescript-eslint peer `<6.1.0`; held in `dependabot.yml`) and eslint 10 with `@eslint/js` 10 (#585; eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
 | `CHANGELOG.md` | Current | Unreleased covers work since v0.3.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
 
-Suggested next: storms and floods #581, then #582 (`docs/adr/ADR-415.md`), with architect review. #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
+Nothing in the backlog is ready to build; see `BACKLOG.md`. #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
 
 **Keep documents true:** a change to behaviour, defaults, configuration or API updates the PRD status, `SPEC.md` and the README in the same PR.
 
@@ -73,7 +73,7 @@ This is enforced in `.agentx/workflows/story.toml`, `bug.toml`, and `docs.toml` 
 
 ## Critical Path
 
-The foundation of the next phase (quality profile, instancing, mode registry, Mode Deck, alerts, baselines) is complete. What remains is disaster alerts (#369), which the spike recommends building (ADR-415). Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
+The foundation of the next phase (quality profile, instancing, mode registry, Mode Deck, alerts, baselines) is complete. Disaster alerts (#369) are built: tropical cyclones and floods from GDACS (ADR-415). Sweep (#360) and phosphor (#362) stay blocked until on-device sign-off (#437). **Raspberry Pi work is deferred (owner decision, 2026-12-26):** any performance feature that needs a Pi is blocked by Pi setup (#540); mark new ones the same way, and do not pick up issues labelled `status:deferred`. Performance budgets and the degrade ladder are in `docs/specs/SPEC-384.md`. See "Next Phase".
 
 ## Issue Lifecycle (REQUIRED — automated via `.github/workflows/pr-issue-link.yml`)
 

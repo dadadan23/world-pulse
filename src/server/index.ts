@@ -13,6 +13,7 @@ import {
   WILDFIRE_SOURCE_NAME,
   WildfireCollector,
 } from './collectors/wildfires';
+import { GdacsCollector } from './collectors/gdacs';
 import { PlanetCollector } from './collectors/planets';
 import { WeatherCollector } from './collectors/weather';
 import { HistoricalCollector } from './collectors/historical';
@@ -66,6 +67,7 @@ const manifests: {
     | typeof AsteroidCollector
     | typeof VolcanoCollector
     | typeof WildfireCollector
+    | typeof GdacsCollector
     | typeof PlanetCollector
     | typeof WeatherCollector
     | typeof HistoricalCollector
@@ -177,6 +179,32 @@ const manifests: {
       requiredEnvVars: [WILDFIRE_KEY_VARIABLE],
     },
     factory: () => new WildfireCollector(setFires),
+  },
+  {
+    manifest: {
+      id: 'cyclones',
+      version: '1.0.0',
+      displayName: 'GDACS Tropical Cyclones',
+      capabilities: ['cyclone'],
+      qualityTier: 'supplementary',
+      enabledByDefault: true,
+      description: 'Current tropical cyclones that GDACS rates Orange or Red.',
+      sourceUrl: 'https://www.gdacs.org/',
+    },
+    factory: () => new GdacsCollector('cyclone'),
+  },
+  {
+    manifest: {
+      id: 'floods',
+      version: '1.0.0',
+      displayName: 'GDACS Floods',
+      capabilities: ['flood'],
+      qualityTier: 'supplementary',
+      enabledByDefault: true,
+      description: 'Current floods that GDACS rates Orange or Red.',
+      sourceUrl: 'https://www.gdacs.org/',
+    },
+    factory: () => new GdacsCollector('flood'),
   },
   {
     manifest: {

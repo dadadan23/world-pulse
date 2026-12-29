@@ -97,6 +97,18 @@ export function createTraffic(seed = 1): (tick: number, now: number) => Event[][
             data: { volcanoName: name, alertLevel: 'advisory', colorCode: 'yellow' },
           };
         }),
+        [
+          {
+            id: 'gdacs-TC-soak',
+            timestamp: now,
+            type: 'cyclone',
+            source: 'soak',
+            location: { lat: 15 + (tick % 1000) / 100, lon: 140 - (tick % 1000) / 50 },
+            severity: 6,
+            title: 'Cyclone SYNTHETIC',
+            data: { name: 'Cyclone SYNTHETIC', alertLevel: 'orange', ended: false, peakWind: 180 },
+          },
+        ],
         Array.from({ length: 10 }, (_, i): Event => {
           const headline = `Synthetic headline ${tick}-${i}`;
           return {

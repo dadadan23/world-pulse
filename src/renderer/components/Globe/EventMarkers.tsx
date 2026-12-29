@@ -5,6 +5,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useVisibleEvents } from '../../hooks/useVisibleEvents';
 import { selectLadderLevel, useSettingsStore } from '../../store/useSettingsStore';
 import { atLeast } from '../../quality/qualityProfile';
+import { glyphGeometry, glyphKind, isMirrored } from './disasterGlyphs';
 import {
   MARKER_SIZE,
   MAX_MARKERS,
@@ -81,9 +82,12 @@ function writeInstance(
   index: number,
   position: THREE.Vector3,
   orientation: THREE.Quaternion,
-  color: THREE.Color
+  color: THREE.Color,
+  mirrored = false
 ) {
-  matrix.compose(position, orientation, scale.setScalar(frame.scale));
+  scale.setScalar(frame.scale);
+  if (mirrored) scale.x *= -1;
+  matrix.compose(position, orientation, scale);
   layer.mesh.setMatrixAt(index, matrix);
   layer.color.setXYZ(index, color.r, color.g, color.b);
   layer.opacity.setX(index, frame.opacity);
@@ -99,8 +103,8 @@ function commit(layer: Layer, count: number) {
 const NO_ROTATION = new THREE.Quaternion();
 
 /**
- * All event markers: dots, rings and pulse rings as three instanced meshes
- * driven by a single `useFrame`.
+ * All event markers: dots, rings, pulse rings and the symbols of cyclones and floods, each an
+ * instanced mesh, driven by a single `useFrame`. They share one shader.
  */
 export function EventMarkers({
   radius,
@@ -131,6 +135,8 @@ export function EventMarkers({
       markers: createLayer(new THREE.SphereGeometry(MARKER_SIZE, 12, 12), false),
       rings: createLayer(new THREE.RingGeometry(0.02, 0.035, 24), true),
       pulses: createLayer(new THREE.RingGeometry(0.03, 0.035, 24), true),
+      cyclone: createLayer(glyphGeometry('cyclone'), true),
+      flood: createLayer(glyphGeometry('flood'), true),
     }),
     []
   );
@@ -157,6 +163,7 @@ export function EventMarkers({
 
   useFrame(({ clock }) => {
     const time = clock.elapsedTime;
+    const counts = { rings: 0, cyclone: 0, flood: 0 };
     for (let i = 0; i < instances.length; i++) {
       const marker = instances[i];
       let spawned = spawnTimes.current.get(marker.event.id);
@@ -168,17 +175,29 @@ export function EventMarkers({
       markerFrame(frame, marker.isFeatured, time, time - spawned, reducedMotion);
       writeInstance(layers.markers, i, marker.markerPosition, NO_ROTATION, marker.color);
 
-      ringFrame(frame, marker.isFeatured, time, reducedMotion);
-      writeInstance(layers.rings, i, marker.ringPosition, marker.orientation, marker.color);
+      const { event, ringPosition, orientation, color, severityColor } = marker;
+      const glyph = glyphKind(event);
+      if (glyph) {
+        // Holds still, and keeps the opacity of the dot, so that it can be read from a distance.
+        frame.scale = marker.isFeatured ? 1.3 : 1;
+        const index = counts[glyph]++;
+        const mirrored = isMirrored(event);
+        writeInstance(layers[glyph], index, ringPosition, orientation, severityColor, mirrored);
+      } else {
+        ringFrame(frame, marker.isFeatured, time, reducedMotion);
+        writeInstance(layers.rings, counts.rings++, ringPosition, orientation, color);
+      }
     }
     for (let i = 0; i < pulseRings.length; i++) {
       const ring = pulseRings[i];
       const { pulsePosition, orientation } = ring.marker;
       pulseRingFrame(frame, ring, time, reducedMotion || degraded);
-      writeInstance(layers.pulses, i, pulsePosition, orientation, ring.color);
+      writeInstance(layers.pulses, i, pulsePosition, orientation, ring.marker.severityColor);
     }
     commit(layers.markers, instances.length);
-    commit(layers.rings, instances.length);
+    commit(layers.rings, counts.rings);
+    commit(layers.cyclone, counts.cyclone);
+    commit(layers.flood, counts.flood);
     commit(layers.pulses, pulseRings.length);
   });
 
@@ -196,6 +215,8 @@ export function EventMarkers({
       <primitive object={layers.markers.mesh} onClick={handleClick} />
       <primitive object={layers.rings.mesh} />
       <primitive object={layers.pulses.mesh} />
+      <primitive object={layers.cyclone.mesh} />
+      <primitive object={layers.flood.mesh} />
     </group>
   );
 }

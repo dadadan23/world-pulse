@@ -82,6 +82,8 @@ export type EventType =
   | 'astronomy'
   | 'volcano'
   | 'wildfire'
+  | 'cyclone'
+  | 'flood'
   | 'iss'
   | 'aurora'
   | 'asteroid'
@@ -166,6 +168,34 @@ export interface VolcanoEvent extends Event {
     alertLevel: 'normal' | 'advisory' | 'watch' | 'warning';
     colorCode: 'green' | 'yellow' | 'orange' | 'red';
   };
+}
+
+/** GDACS alert level: expected humanitarian impact. Green events are not shown. */
+export type DisasterAlertLevel = 'orange' | 'red';
+
+/** What cyclones and floods from GDACS have in common (ADR-415). */
+interface DisasterData extends Record<string, unknown> {
+  /** For example 'Cyclone CHAMPI' or 'Flood in Nepal'. */
+  name: string;
+  /** Level of the latest episode, or the last one before the alert ended. */
+  alertLevel: DisasterAlertLevel;
+  /** True once the event is over or below Orange. It stays until something needs its place. */
+  ended: boolean;
+}
+
+/** Tropical cyclone. The timestamp is when GDACS last updated it. */
+export interface CycloneEvent extends Event {
+  type: 'cyclone';
+  data: DisasterData & {
+    /** Strongest wind of the whole storm so far, km/h. */
+    peakWind: number | null;
+  };
+}
+
+/** Flood. The timestamp is when GDACS last updated it, which can be days ago. */
+export interface FloodEvent extends Event {
+  type: 'flood';
+  data: DisasterData;
 }
 
 /**

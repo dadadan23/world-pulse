@@ -56,7 +56,7 @@ describe('ActivityLog', () => {
     expect(log.list()).toHaveLength(2);
   });
 
-  it('takes an empty result as real for volcanoes only', () => {
+  it('takes an empty result as real only from sources that throw on a fault', () => {
     const log = new ActivityLog();
     log.record('volcano', [event('volcano', 'v')], NOW);
     log.record('earthquake', [event('earthquake', 'q')], NOW);
@@ -71,5 +71,13 @@ describe('ActivityLog', () => {
     expect(log.record('historical', [event('historical', 'h')], NOW)).toBe(false);
     log.record('news', [event('news', 'bad', NaN), event('news', 'good')], NOW);
     expect(log.list()).toHaveLength(1);
+  });
+
+  it('counts a cyclone for as long as it is listed', () => {
+    const log = new ActivityLog();
+    log.record('cyclone', [event('cyclone', 'c', NOW - 72 * HOUR)], NOW);
+    expect(log.list()).toHaveLength(1);
+    expect(log.record('cyclone', [], NOW)).toBe(true);
+    expect(log.list()).toHaveLength(0);
   });
 });
