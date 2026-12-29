@@ -1,10 +1,10 @@
 # World Pulse: Backlog
 
-**Updated:** 2026-12-28, after PR #590
+**Updated:** 2026-12-28, for the v0.4.0 release
 
 GitHub issues are the source of truth. This page explains the order. What each item is for is in the [PRD](./docs/prd/PRD-world-pulse.md).
 
-## Shipped since v0.3.0
+## Shipped in v0.4.0
 
 | PR | What |
 |---|---|
@@ -21,16 +21,22 @@ GitHub issues are the source of truth. This page explains the order. What each i
 | #576 | Rendering work counted at Full and Lite (#448), mode sound (#377), decisions on ISS passes (#407) and disaster feeds (#415) |
 | #579 | Running version in Settings (#578) |
 | #586 | ISS passes: next visible pass and the real 90-minute track (#408) |
+| #591 | Tropical cyclones and floods from GDACS (#581, #582) |
 
-These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
+[Release notes](./docs/release-notes/v0.4.0.md).
 
 ## In progress
 
-- #581 and #582 Tropical cyclones and floods from GDACS ([ADR-415](./docs/adr/ADR-415.md)).
+Release v0.4.0.
 
 ## Ready to pick up
 
-Nothing. Everything else waits for something below, or for a new story.
+| Issue | Priority | Notes |
+|---|---|---|
+| #593 Enter API keys in Settings in the installed app | P2 | Needs a short ADR, a layout and a security review first |
+| #592 Dark straight line across the Sahara and Asia | P3 | Likely cause is in the issue |
+
+Everything else waits for something below, or for a new story.
 
 ## Waiting
 
@@ -40,11 +46,6 @@ Nothing. Everything else waits for something below, or for a new story.
 | Apple Developer signing (#533) | Anything involving the macOS app |
 | A computer with a real GPU | #549 |
 | Upstream support in lint tools | TypeScript 7 (#336), eslint 10 (#496) |
-
-## Found while updating the documents, not filed
-
-- The installed app has no way to enter API keys.
-- The map has a dark straight line across the Sahara that is not a border.
 
 ## Tracker housekeeping
 

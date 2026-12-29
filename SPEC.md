@@ -1,6 +1,6 @@
 # World Pulse: Technical Specification
 
-**Describes:** `main` as of 2026-12-27 (v0.3.0 plus PRs #545, #550 and #552)
+**Describes:** v0.4.0
 **Status:** As built. The original plan (2026-01-31) is in the git history of this file
 
 What the product should do, and what is still open, is in the [PRD](./docs/prd/PRD-world-pulse.md). This document says how it works.

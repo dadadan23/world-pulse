@@ -14,7 +14,7 @@ Start with the row that matches your question. If a document disagrees with the 
 | How fast must it be? | [SPEC-384 display targets](./specs/SPEC-384.md), [performance scripts](../scripts/perf/README.md) |
 | How do I add a source or a layer? | [Extension authoring guide](./extensions/AUTHORING_GUIDE.md) |
 | Is it good enough to merge or release? | [Success measures report](./measures/README.md) |
-| What changed? | [Changelog](../CHANGELOG.md), [notes for the next release](./release-notes/next.md) |
+| What changed? | [Changelog](../CHANGELOG.md), [v0.4.0 notes](./release-notes/v0.4.0.md), [notes for the next release](./release-notes/next.md) |
 | How is it released or repaired? | [Release process](./RELEASE.md) |
 | What is planned? | [Backlog](../BACKLOG.md), [next-phase proposal](./proposals/NEXT-PHASE-EPICS.md) |
 

@@ -168,9 +168,9 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 
 | ID | Requirement | Status |
 |---|---|---|
-| R12.1 | Linux AppImage and `.deb` that update without asking | Shipped in v0.3.0. No real update between two published versions has happened yet |
+| R12.1 | Linux AppImage and `.deb` that update without asking | Shipped in v0.3.0. v0.4.0 is the first chance to see a real update. No real update between two published versions has happened yet |
 | R12.2 | macOS and Windows packages | Open. macOS is blocked by Apple Developer signing (#533) |
-| R12.3 | Enter API keys inside the installed app | Open; no issue yet. Keys come from environment variables |
+| R12.3 | Enter API keys inside the installed app | Open (#593). Keys come from environment variables |
 | R12.4 | One web server showing the display on other devices | Shipped with PR #557 |
 | R12.5 | Show which version is running, and for unreleased builds the exact branch and commit (owner, 2026-12-28) | Shipped at the foot of Settings (#578). It describes the display, not the server |
 
@@ -182,7 +182,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | Glance test | From 3 metres, a viewer can name the most important event within 5 seconds | Not run |
 | Frame rate | R10.1 on real devices | Blocked: Raspberry Pi (#540), other GPUs (#549) |
 | Unattended run | 7 days without a restart or growing memory | Not run |
-| Alert load | At most 7 a week at the default settings (owner, 2026-12-27), so that nobody turns them off | 5.5 a week, from replaying 91 days of real earthquakes. The report now adds Red cyclones and floods, expected to be about 0.2 a week. Geomagnetic storms and volcanoes are not counted. Not measured with live feeds |
+| Alert load | At most 7 a week at the default settings (owner, 2026-12-27), so that nobody turns them off | 5.8 a week, from replaying 91 days of real earthquakes and Red cyclones and floods. Geomagnetic storms and volcanoes are not counted. Not measured with live feeds |
 | Quality gate | `npm run validate` and end-to-end tests pass | Checked on every pull request |
 
 The owner agreed to the glance, unattended-run and alert-load measures on 2026-12-27.

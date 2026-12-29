@@ -4,7 +4,7 @@
 
 World Pulse is a real-time information radiator that visualizes global events on an interactive 3D globe. It is designed to run 24/7 as an ambient dashboard on dedicated hardware (TV, iPad, monitor). The app streams live data from multiple sources (earthquakes, ISS tracking, aurora, volcanoes, asteroids, planet visibility, weather, headlines) and renders them on a Three.js globe with a dark "Oblivion" aesthetic.
 
-**Current status:** v0.3.0 is released (Linux). Baselines, critical alerts, scenes and Showtime are merged and not released. Open work is under epics #347-#350; see `BACKLOG.md`.
+**Current status:** v0.4.0 is the current release (Linux). Open work is under epics #347-#350; see `BACKLOG.md`.
 
 ---
 
@@ -15,9 +15,9 @@ World Pulse is a real-time information radiator that visualizes global events on
 | Documents | Current | `docs/README.md` is the index and says which files are historical. `docs/prd/PRD-world-pulse.md` has the status of every requirement; `SPEC.md` is as built, with known limits. |
 | Next phase (#347-#350) | In progress | Built: Mode Deck (`src/renderer/modes/`), sun and terminator, callouts, pulse rings, quality governor, critical alerts (`src/renderer/alert/`), lineage, history, baselines, space weather, wildfires, mode sound, ISS passes (`src/renderer/iss/`), cyclones and floods (`src/server/collectors/gdacs.ts`). Open: sweep #360, phosphor #362, both blocked. |
 | Dependencies | Mostly current | Blocked upstream: TypeScript 7 (#336, #570; typescript-eslint peer `<6.1.0`; held in `dependabot.yml`) and eslint 10 with `@eslint/js` 10 (#585; eslint-plugin-react peer stops at 9.7). Remaining `npm audit` moderates have no non-breaking fix. |
-| `CHANGELOG.md` | Current | Unreleased covers work since v0.3.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
+| `CHANGELOG.md` | Current | Unreleased covers work since v0.4.0. Update `docs/release-notes/next.md` with anything a viewer would notice. |
 
-Nothing in the backlog is ready to build; see `BACKLOG.md`. #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
+Ready to build: #593 (API keys in Settings) and #592 (map line); see `BACKLOG.md`. #434 needs the owner's Raspberry Pi 5. Check GitHub for the state of each issue.
 
 **Keep documents true:** a change to behaviour, defaults, configuration or API updates the PRD status, `SPEC.md` and the README in the same PR.
 
