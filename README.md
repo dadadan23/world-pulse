@@ -2,8 +2,7 @@
 
 > A real-time information radiator visualizing global events on an interactive 3D globe.
 
-**Latest release:** [0.3.0](https://github.com/dadadan23/world-pulse/releases/latest) (Linux)  
-**On `main`, not released yet:** baselines, critical alerts, scenes and Showtime. See the [draft notes](./docs/release-notes/next.md)
+**Latest release:** [0.4.0](https://github.com/dadadan23/world-pulse/releases/latest) (Linux). See [what's new](./docs/release-notes/v0.4.0.md)
 
 ---
 
@@ -25,7 +24,7 @@ World Pulse is a 24/7 ambient display for a TV, tablet or spare monitor. It stre
 
 ![World Pulse with Callouts and Baselines on](./docs/screenshots/dashboard.png)
 
-_Current `main`, shown with sample data._
+_Shown with sample data._
 
 ---
 

@@ -7,6 +7,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+Linux only (`.AppImage` and `.deb`).
+
+**Known limits:**
+
+- Weather, headlines and wildfires need API keys, and the installed app has no screen for entering
+  them (#593). Set `OPENWEATHER_API_KEY`, `NEWSAPI_KEY` and `FIRMS_MAP_KEY` in the environment that
+  starts the app.
+- Wildfires have not been run against live NASA data yet.
+- The map has a dark straight line across the Sahara that is not a border (#592).
+
 ### Added
 
 - Baselines mode (key 7): the last 24 hours of earthquakes, Kp index and volcano alerts against
@@ -53,10 +65,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   the feed and in Settings. Red ones set off a critical alert. On by default, no key needed (#581, #582)
 - The alert load in the success measures report includes Red cyclones and floods (#581)
 
-### Changed
-
-- The Geologic Pulse panel is now Earth Pulse, because cyclones and floods are in it (#582)
-
 ### Fixed
 
 - On touch screens the audio chime could stay silent, because the browser had not allowed sound yet
@@ -84,6 +92,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- The Geologic Pulse panel is now Earth Pulse, because cyclones and floods are in it (#582)
 - A live event stays until a more relevant one needs its place on the same continent, instead of
   leaving when 100 newer events have arrived. Markers and the featured event favour recent events
   over strong old ones (#559)
@@ -94,6 +103,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The volcano source is credited to USGS, which it always came from, instead of Volcano Discovery
 - The PRD, specification, README and other documents describe the current product, with an index in
   `docs/README.md` (#555)
+- Major upgrades: Electron 45 (#569) and helmet 9 (#573)
 
 ## [0.3.0] - 2026-12-26
 
