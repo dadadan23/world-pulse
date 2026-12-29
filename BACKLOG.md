@@ -27,7 +27,7 @@ GitHub issues are the source of truth. This page explains the order. What each i
 
 ## In progress
 
-Release v0.4.0.
+- #594 Release v0.4.0.
 
 ## Ready to pick up
 
