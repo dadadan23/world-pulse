@@ -101,6 +101,14 @@ Closes #160
 - GitHub auto-closes the issues when the PR is merged.
 - The workflow also moves each issue to **"Done"** in the World Pulse! Projects v2 board on merge.
 
+### Draft until done (owner decision, 2026-12-28)
+
+- Open every pull request as a **draft**, and keep it a draft while work remains.
+- Mark it ready for review only when it is done: built, tested, reviewed where the Severity Gate asks for it, and every check green. CI runs on drafts, so the checks can finish first.
+- If a check fails or more work is needed after that, turn it back into a draft until it is done again.
+- Dependabot opens its own pull requests as ready; leave those as they are.
+- Ready for review means the owner can merge it. Only the owner decides to merge.
+
 ### PRs without a story (owner decisions, 2026-12-01)
 
 - **Dependabot PRs:** the linked-issue check exempts `dependabot[bot]` (see `pr-issue-link.yml`). If a Dependabot PR still needs a link (e.g. before the exemption is on its base), create a `[Task]` issue for it (`type:chore`, `theme:ci`/`priority:p2`) and add `Closes #N` **without asking**. Dependabot keeps updates flowing as long as tests pass and the app works; Dependabot rewrites PR bodies on rebase, so the link may need re-adding.

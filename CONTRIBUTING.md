@@ -104,14 +104,15 @@ TypeScript strict mode is enforced.
 2. **Make your changes** following code style
 3. **Add tests** for new functionality
 4. **Update documentation** if needed
-5. **Ensure CI passes:**
+5. **Open a draft PR** to `main`, with a `Closes #N` line for each issue. A check fails without one
+6. **Ensure CI passes.** It runs on drafts too:
    - Linting
    - Type checking
    - Tests
    - End-to-end tests
    - Security scan
-6. **Submit the PR** to `main`, with a `Closes #N` line for each issue. A check fails without one
-7. **Address review feedback**
+7. **Mark the PR ready for review** once it is done and every check is green. If more work is needed, turn it back into a draft
+8. **Address review feedback**
 
 ### PR Checklist
 

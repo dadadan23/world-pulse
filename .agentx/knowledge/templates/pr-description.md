@@ -1,6 +1,6 @@
 # PR Description Template
 
-Use this template for every pull request. Replace all `{{ }}` placeholders before submitting.
+Use this template for every pull request. Replace all `{{ }}` placeholders before submitting. Open the pull request as a draft, and mark it ready for review only when everything below is done and every check is green.
 
 ---
 

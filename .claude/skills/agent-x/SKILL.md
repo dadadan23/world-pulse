@@ -35,6 +35,7 @@ Engineer reports >3 files, new UX need, or an architecture decision → pause, r
 
 ## 5. Guardrails
 - Issue-first: no retroactive issues. Every PR body needs `Closes #N` (CI enforces).
+- Open PRs as drafts. Mark one ready for review only when it is built, tested and every check is green (see `CLAUDE.md`, "Draft until done").
 - Never create a PR, merge, push to `main`, or close an issue unless the user asks.
 - Comment on the issue when starting (CLAUDE.md "Issue Lifecycle"). Be frugal with other GitHub posts.
 - Errors: failing tests/CI → stop-the-line, back to engineer; blocked >30 min → report to user.
