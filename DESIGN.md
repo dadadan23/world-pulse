@@ -192,6 +192,8 @@ Applied to the root container. Provides depth without competing with data ink.
 - Event markers: instanced spheres, color by severity mapping above; the featured one is larger.
 - Background: `#050510` (not pure black -- always tint blacks).
 - Camera: `PerspectiveCamera` fov 45, auto-rotating unless user drags.
+- Cyclones and floods have a flat symbol around the dot in place of the ring: an eye with two
+  arms (mirrored south of the equator), or waves. It holds still and takes the severity color.
 - Pulse rings: severity 5+ gets 1, 7+ gets 2, 9+ gets 3, on the `--ob-timing-pulse`
   period, in the severity colour. At most 8 animate at once; 3 static ones from ladder L3.
 - Baseline gauge (`<BaselineGauge>`, Baselines mode): value for the last 24 hours, a bar with a

@@ -21,7 +21,12 @@ const clip = (text: string, max = 48) =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 
 /** Source data is loosely typed on the wire, so every field is checked before it is shown. */
-function typeDetails(event: Event): { headline: string; detail?: string } {
+function typeDetails(event: Event): {
+  headline: string;
+  details?: (string | undefined)[];
+  /** Instead of the event type. */
+  kind?: string;
+} {
   const data = event.data;
   const num = (key: string) => (typeof data[key] === 'number' ? (data[key] as number) : undefined);
   const text = (key: string) =>
@@ -34,29 +39,45 @@ function typeDetails(event: Event): { headline: string; detail?: string } {
       const depth = num('depth');
       return {
         headline: magnitude === undefined ? title : `M${magnitude.toFixed(1)}`,
-        detail: depth === undefined ? undefined : `DEPTH ${Math.round(depth)} KM`,
+        details: [depth === undefined ? undefined : `DEPTH ${Math.round(depth)} KM`],
       };
     }
     case 'volcano': {
       const alert = text('alertLevel');
       return {
         headline: clip(text('volcanoName') ?? title),
-        detail: alert && `ALERT ${alert.toUpperCase()}`,
+        details: [alert && `ALERT ${alert.toUpperCase()}`],
+      };
+    }
+    case 'cyclone':
+    case 'flood': {
+      const level = text('alertLevel');
+      const wind = num('peakWind');
+      return {
+        // The name already says which type it is.
+        kind: 'disaster',
+        headline: clip(text('name') ?? title),
+        // Names GDACS on every label, as credit and because the level is its judgement.
+        details: [
+          data.ended === true ? 'GDACS ALERT ENDED' : level && `GDACS ${level.toUpperCase()} ALERT`,
+          wind === undefined ? undefined : `PEAK WIND ${wind} KM/H`,
+        ],
       };
     }
     case 'asteroid': {
       const miss = num('missDistance');
       return {
         headline: clip(text('name') ?? title),
-        detail:
+        details: [
           miss === undefined ? undefined : `MISS ${Math.round(miss).toLocaleString('en-US')} KM`,
+        ],
       };
     }
     case 'iss': {
       const altitude = num('altitude');
       return {
         headline: title,
-        detail: altitude === undefined ? undefined : `ALTITUDE ${Math.round(altitude)} KM`,
+        details: [altitude === undefined ? undefined : `ALTITUDE ${Math.round(altitude)} KM`],
       };
     }
     case 'aurora': {
@@ -64,7 +85,7 @@ function typeDetails(event: Event): { headline: string; detail?: string } {
       const storm = text('stormLevel');
       return {
         headline: kp === undefined ? title : `KP ${kp}`,
-        detail: storm && storm.toUpperCase(),
+        details: [storm && storm.toUpperCase()],
       };
     }
     default:
@@ -80,16 +101,16 @@ export function formatCoordinates(lat: number, lon: number): string {
 
 /** `time` is the event's time line, from `formatEventTime`. */
 export function calloutContent(event: Event, time: string): CalloutContent {
-  const { headline, detail } = typeDetails(event);
+  const { headline, details = [], kind = event.type } = typeDetails(event);
   const lines = [
-    detail,
+    ...details,
     event.location && formatCoordinates(event.location.lat, event.location.lon),
     time.toUpperCase(),
   ].filter((line): line is string => Boolean(line));
 
   return {
     ...severityText(event.severity),
-    kind: event.type.toUpperCase(),
+    kind: kind.toUpperCase(),
     headline,
     lines,
   };

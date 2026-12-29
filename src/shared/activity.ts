@@ -10,6 +10,8 @@ const COUNTED: Record<EventType, 'day' | 'listed' | null> = {
   earthquake: 'day',
   news: 'day',
   volcano: 'listed',
+  cyclone: 'listed',
+  flood: 'listed',
   asteroid: 'listed',
   weather: null,
   iss: null,
@@ -22,6 +24,16 @@ const COUNTED: Record<EventType, 'day' | 'listed' | null> = {
   wildfire: null,
   calendar: null,
 };
+
+/**
+ * Types whose collector throws on a fault, so that an empty list means nothing is happening.
+ * From other sources an empty list can also be a fault.
+ */
+export const EMPTY_MEANS_NONE: ReadonlySet<EventType> = new Set<EventType>([
+  'volcano',
+  'cyclone',
+  'flood',
+]);
 
 export const isActivity = (type: EventType) => COUNTED[type] !== null;
 

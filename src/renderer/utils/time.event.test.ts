@@ -46,6 +46,12 @@ describe('formatEventTime', () => {
     expect(formatEventAge(event('asteroid', -6 * HOUR), NOW)).toBe('6h ago');
   });
 
+  it('says that the time of a cyclone or flood is an update, always with the date', () => {
+    expect(formatEventTime(event('cyclone', -5 * HOUR), NOW)).toBe(
+      'Updated 2 JAN 07:00 UTC // 5h ago'
+    );
+  });
+
   it('treats a future time on any other event as clock error', () => {
     expect(formatEventAge(event('earthquake', 2 * MIN), NOW)).toBe('now');
   });

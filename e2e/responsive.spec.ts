@@ -105,14 +105,14 @@ for (const viewport of VIEWPORTS) {
 
     test('HUD columns and ticker are visible and do not overlap each other', async ({ page }) => {
       await expect(page.getByText('WORLD PULSE')).toBeVisible();
-      await expect(page.getByText('◆ GEOLOGIC PULSE', { exact: false })).toBeVisible();
+      await expect(page.getByText('◆ EARTH PULSE', { exact: false })).toBeVisible();
       await expect(page.getByText('◆ NIGHT SKY', { exact: false })).toBeVisible();
 
       const ticker = page.getByText('LIVE FEED');
       await expect(ticker).toBeVisible();
 
       const geologicBox = await page
-        .getByText('◆ GEOLOGIC PULSE', { exact: false })
+        .getByText('◆ EARTH PULSE', { exact: false })
         .first()
         .boundingBox();
       const tickerBox = await ticker.boundingBox();
@@ -178,7 +178,7 @@ for (const viewport of VIEWPORTS) {
       await expect(panel).toBeVisible();
 
       const fontFamily = await page
-        .getByText('◆ GEOLOGIC PULSE', { exact: false })
+        .getByText('◆ EARTH PULSE', { exact: false })
         .first()
         .evaluate((el) => getComputedStyle(el).fontFamily);
       expect(fontFamily).toContain('JetBrains Mono');

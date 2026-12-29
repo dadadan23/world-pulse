@@ -60,4 +60,15 @@ describe('calloutContent', () => {
   it('formats southern and eastern coordinates', () => {
     expect(formatCoordinates(-12, 140.25)).toBe('12.0S 140.3E');
   });
+
+  it('credits GDACS with the alert level of a cyclone or flood', () => {
+    const storm = { name: 'Cyclone CHAMPI', alertLevel: 'red', ended: false, peakWind: 296 };
+    const content = calloutContent(event('cyclone', storm, 8), 'Updated 28 DEC');
+    expect(content).toMatchObject({ kind: 'DISASTER', headline: 'Cyclone CHAMPI', tone: 'danger' });
+    expect(content.lines.slice(0, 2)).toEqual(['GDACS RED ALERT', 'PEAK WIND 296 KM/H']);
+    expect(content.lines.at(-1)).toBe('UPDATED 28 DEC');
+
+    const flood = { name: 'Flood in Nepal', alertLevel: 'orange', ended: true };
+    expect(calloutContent(event('flood', flood, 2), 'now').lines[0]).toBe('GDACS ALERT ENDED');
+  });
 });

@@ -90,6 +90,24 @@ export const SOURCE_CATALOG: SourceCatalogEntry[] = [
     visualizationIdentity: 'Amber squares on the globe (Fires mode)',
   },
   {
+    collectorName: 'GDACS Cyclones',
+    eventType: 'cyclone',
+    displayName: 'GDACS Tropical Cyclones',
+    description:
+      'Current tropical cyclones rated Orange or Red for humanitarian impact. For information, not for safety decisions.',
+    sourceUrl: 'https://www.gdacs.org/',
+    visualizationIdentity: 'Storm symbol with two arms on the globe',
+  },
+  {
+    collectorName: 'GDACS Floods',
+    eventType: 'flood',
+    displayName: 'GDACS Floods',
+    description:
+      'Current floods rated Orange or Red for humanitarian impact. Can be days behind. For information, not for safety decisions.',
+    sourceUrl: 'https://www.gdacs.org/',
+    visualizationIdentity: 'Wave symbol on the globe',
+  },
+  {
     collectorName: 'Planet Visibility',
     eventType: 'planet',
     displayName: 'Planet Visibility',

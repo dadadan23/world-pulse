@@ -145,7 +145,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 |---|---|---|
 | R9.1 | Space weather: Kp, solar wind, flares (#368) | Shipped as Space Wx mode, off by default ([ADR-412](../adr/ADR-412.md)). No scene includes it yet |
 | R9.2 | Wildfires from NASA FIRMS (#367) | Shipped as Fires mode, off by default; needs a free key ([ADR-409](../adr/ADR-409.md)). Not yet run against live data. No scene includes it yet |
-| R9.3 | Disaster alerts from GDACS or EONET (#369) | Open. Recommended: tropical cyclones and floods from GDACS ([ADR-415](../adr/ADR-415.md)) |
+| R9.3 | Disaster alerts from GDACS or EONET (#369) | Shipped: tropical cyclones and floods that GDACS rates Orange or Red (#581, #582, [ADR-415](../adr/ADR-415.md)), on by default. Not yet seen with a live event |
 
 ### R10: Performance
 
@@ -182,7 +182,7 @@ Status: **Shipped**, **Partial**, **Open** (not built) or **Unverified** (built,
 | Glance test | From 3 metres, a viewer can name the most important event within 5 seconds | Not run |
 | Frame rate | R10.1 on real devices | Blocked: Raspberry Pi (#540), other GPUs (#549) |
 | Unattended run | 7 days without a restart or growing memory | Not run |
-| Alert load | At most 7 a week at the default settings (owner, 2026-12-27), so that nobody turns them off | 5.5 a week, from replaying 91 days of real earthquakes. Storms and volcanoes are not counted. Not measured with live feeds |
+| Alert load | At most 7 a week at the default settings (owner, 2026-12-27), so that nobody turns them off | 5.5 a week, from replaying 91 days of real earthquakes. The report now adds Red cyclones and floods, expected to be about 0.2 a week. Geomagnetic storms and volcanoes are not counted. Not measured with live feeds |
 | Quality gate | `npm run validate` and end-to-end tests pass | Checked on every pull request |
 
 The owner agreed to the glance, unattended-run and alert-load measures on 2026-12-27.
@@ -193,7 +193,6 @@ Every pull request and release gets a [report on these measures](../measures/REA
 
 | Order | Work | Depends on |
 |---|---|---|
-| Next | Disaster alerts (#369): collector (#581), then display (#582) | Architect review: it changes the server |
 | Blocked | Sweep (#360), phosphor and burn-in drift (#362) | Test on real hardware (#437), then Pi setup (#540) |
 | Blocked | macOS app | Apple Developer signing (#533) |
 

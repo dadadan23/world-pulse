@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Event } from '../../src/shared/types';
-import { DEFAULT_ALERTS, replayAlerts } from './alertLoad';
+import { DEFAULT_ALERTS, redDisasters, replayAlerts } from './alertLoad';
 import { GATE_CHECKS, summarizeChecks } from './checks';
 import { measureGrowth } from './growth';
 import { buildRows, renderReport, type ReportInput } from './report';
@@ -56,6 +56,28 @@ describe('replayAlerts', () => {
   });
 });
 
+describe('redDisasters', () => {
+  const period = { from: FROM, days: 3 };
+  const disaster = (eventid: number, fromdate: string, alertlevel = 'Red') => ({
+    geometry: null,
+    properties: { eventtype: 'TC', eventid, fromdate, alertlevel, name: `Cyclone ${eventid}` },
+  });
+
+  it('adds one alert for each that was ever Red in the period', () => {
+    const events = redDisasters(
+      [
+        disaster(1, '2025-12-20T00:00:00'), // already under way when the period starts
+        disaster(2, '2026-01-02T06:00:00'),
+        disaster(3, '2026-01-02T06:00:00', 'Orange'),
+        disaster(4, '2026-01-09T06:00:00'),
+      ],
+      period
+    );
+    expect(events.map((e) => e.id)).toEqual(['gdacs-TC-1', 'gdacs-TC-2']);
+    expect(replayAlerts(events, DEFAULT_ALERTS, period).alerts).toBe(2);
+  });
+});
+
 describe('measureGrowth', () => {
   const noise = [0, 0.4, -0.3, 0.2, -0.1, 0.5, -0.4, 0.1, 0.3, -0.2, 0, 0.2];
 
@@ -99,6 +121,7 @@ describe('createTraffic', () => {
       earthquake: 288,
       aurora: 288,
       volcano: 96,
+      cyclone: 96,
       news: 96,
     });
   });
@@ -288,6 +311,16 @@ describe('report', () => {
     expect(at(7.1)).toBe('missed');
     const results = { value: [{ ...passed('alert-load'), passed: false }] };
     expect(statusOf({ results }, 'Alert load')).toBe('missed');
+  });
+
+  it('says whether cyclones and floods are in the alert replay', () => {
+    const { value: load } = input.alertLoad as {
+      value: Extract<ReportInput['alertLoad'], { value: unknown }>['value'];
+    };
+    const report = (disasters: number | null) =>
+      renderReport({ ...input, alertLoad: { value: { ...load, disasters } } });
+    expect(report(4)).toContain('the real earthquakes and 4 Red GDACS alerts of 91 days');
+    expect(report(null)).toContain('storms, cyclones, floods and volcanoes are not included');
   });
 
   it('says so when something could not be measured', () => {

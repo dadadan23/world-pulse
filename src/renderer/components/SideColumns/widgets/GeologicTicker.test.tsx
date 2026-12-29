@@ -25,10 +25,10 @@ describe('GeologicTicker', () => {
     useSettingsStore.setState({ mutedEventTypes: [] });
   });
 
-  it('shows the NO ACTIVE EVENTS empty state and the GEOLOGIC PULSE header when there are no geologic events', () => {
+  it('shows the NO ACTIVE EVENTS empty state and the EARTH PULSE header when there are no geologic events', () => {
     render(<GeologicTicker />);
     expect(screen.getByText('NO ACTIVE EVENTS')).toBeInTheDocument();
-    expect(screen.getByText('◆ GEOLOGIC PULSE', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('◆ EARTH PULSE', { exact: false })).toBeInTheDocument();
   });
 
   it('only shows earthquake and volcano events, sorted by recency', () => {
@@ -45,6 +45,19 @@ describe('GeologicTicker', () => {
     expect(screen.queryByText('Sunny')).not.toBeInTheDocument();
     const titles = screen.getAllByText(/Old Quake|Volcano Alert/).map((el) => el.textContent);
     expect(titles[0]).toBe('Volcano Alert');
+  });
+
+  it('lists cyclones and floods, and mutes each on its own', () => {
+    useAppStore.setState({
+      events: [
+        mockEvent('storm', { type: 'cyclone', title: 'Cyclone CHAMPI' }),
+        mockEvent('flood', { type: 'flood', title: 'Flood in Nepal' }),
+      ],
+    });
+    useSettingsStore.setState({ mutedEventTypes: ['flood'] });
+    render(<GeologicTicker />);
+    expect(screen.getByText('Cyclone CHAMPI')).toBeInTheDocument();
+    expect(screen.queryByText('Flood in Nepal')).not.toBeInTheDocument();
   });
 
   it('excludes earthquake events when earthquake is muted in settings', () => {

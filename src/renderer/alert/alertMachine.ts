@@ -18,8 +18,15 @@ export const ALERT_QUEUE_LIMIT = 3;
 /** An event older than this when it arrives or gets its turn is not news. */
 const MAX_AGE_MS = 60 * 60_000;
 
-/** The Kp index covers three hours and is published after they end. */
-const MAX_AGE_BY_TYPE: Partial<Record<EventType, number>> = { aurora: 6 * 60 * 60_000 };
+/**
+ * The Kp index covers three hours and is published after they end. Cyclones and floods carry the
+ * time of their last update, and cyclones get one about every six hours.
+ */
+const MAX_AGE_BY_TYPE: Partial<Record<EventType, number>> = {
+  aurora: 6 * 60 * 60_000,
+  cyclone: 6 * 60 * 60_000,
+  flood: 6 * 60 * 60_000,
+};
 
 /** How long an ended episode is remembered, so that one that flickers does not alert again. */
 export const ALERT_MEMORY_MS = 24 * 60 * 60_000;

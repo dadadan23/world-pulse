@@ -1,4 +1,4 @@
-import type { Event } from '@shared/types';
+import type { Event, EventType } from '@shared/types';
 
 /** Format a timestamp as a human-readable relative time string. */
 export function formatRelativeTime(timestamp: number, now = Date.now()): string {
@@ -56,9 +56,13 @@ export function formatEventAge(event: Event, now = Date.now()): string {
   return formatRelativeTime(event.timestamp, now);
 }
 
+/** Types whose timestamp is the source's last update, not the moment something happened. */
+const UPDATED_TYPES: ReadonlySet<EventType> = new Set<EventType>(['cyclone', 'flood']);
+
 /**
  * When an event happened, in full: `14:05 UTC // 5m ago`, with the date once it is a day away.
- * UTC, to match the header clock.
+ * UTC, to match the header clock. Cyclones and floods last for days, so theirs always has the date
+ * and says what it is: `Updated 28 DEC 14:05 UTC // 5h ago`.
  */
 export function formatEventTime(event: Event, now = Date.now()): string {
   const date = historicalDate(event);
@@ -67,9 +71,10 @@ export function formatEventTime(event: Event, now = Date.now()): string {
   if (Number.isNaN(at.getTime())) return '--';
   const clock = `${at.toISOString().slice(11, 16)} UTC`;
   let day = '';
-  if (Math.abs(now - event.timestamp) >= DAY_MS) {
+  const updated = UPDATED_TYPES.has(event.type);
+  if (updated || Math.abs(now - event.timestamp) >= DAY_MS) {
     day = `${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]} `;
     if (at.getUTCFullYear() !== new Date(now).getUTCFullYear()) day += `${at.getUTCFullYear()} `;
   }
-  return `${day}${clock} // ${formatEventAge(event, now)}`;
+  return `${updated ? 'Updated ' : ''}${day}${clock} // ${formatEventAge(event, now)}`;
 }

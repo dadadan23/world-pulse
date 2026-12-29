@@ -26,6 +26,8 @@ export interface MarkerInstance {
   event: Event;
   isFeatured: boolean;
   color: THREE.Color;
+  /** Severity colour, even for the featured event, whose dot is amber. */
+  severityColor: THREE.Color;
   /** Marker, ring and pulse-ring centres sit at slightly different heights. */
   markerPosition: THREE.Vector3;
   ringPosition: THREE.Vector3;
@@ -97,6 +99,7 @@ export function buildMarkerInstances(
       event,
       isFeatured,
       color: new THREE.Color(getMarkerColor(event.severity, isFeatured)),
+      severityColor: new THREE.Color(getMarkerColor(event.severity)),
       markerPosition,
       ringPosition: latLonToVector3(lat, lon, radius * 1.008),
       pulsePosition: latLonToVector3(lat, lon, radius * 1.006),
@@ -165,8 +168,6 @@ export function pulseRingParams(
 
 export interface PulseRing {
   marker: MarkerInstance;
-  /** Severity colour, even for the featured event whose dot is amber. */
-  color: THREE.Color;
   /** Offset within the period, 0 to 1, that spaces an event's rings apart. */
   phase: number;
   maxScale: number;
@@ -188,9 +189,8 @@ export function planPulseRings(
     if (budget === 0) break;
     const { count, maxScale } = pulseRingParams(marker.event.severity, marker.isFeatured);
     const granted = Math.min(isStatic ? Math.min(count, 1) : count, budget);
-    const color = new THREE.Color(getMarkerColor(marker.event.severity));
     for (let i = 0; i < granted; i++) {
-      rings.push({ marker, color, phase: i / granted, maxScale });
+      rings.push({ marker, phase: i / granted, maxScale });
     }
     budget -= granted;
   }

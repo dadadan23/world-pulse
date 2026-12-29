@@ -1,13 +1,19 @@
 import { useVisibleEvents } from '../../../hooks/useVisibleEvents';
+import type { EventType } from '@shared/types';
 import { VerticalEventTicker } from './VerticalEventTicker';
 
-/** Left column widget: scrolling feed of recent earthquake + volcano events. */
+const TYPES: ReadonlySet<EventType> = new Set<EventType>([
+  'earthquake',
+  'volcano',
+  'cyclone',
+  'flood',
+]);
+
+/** Left column widget: scrolling feed of earthquakes, volcanoes, cyclones and floods. */
 export function GeologicTicker() {
   const events = useVisibleEvents();
 
-  const quakesAndVolcanoes = events
-    .filter((e) => e.type === 'earthquake' || e.type === 'volcano')
-    .sort((a, b) => b.timestamp - a.timestamp);
+  const shown = events.filter((e) => TYPES.has(e.type)).sort((a, b) => b.timestamp - a.timestamp);
 
-  return <VerticalEventTicker headerLabel="◆ GEOLOGIC PULSE" events={quakesAndVolcanoes} />;
+  return <VerticalEventTicker headerLabel="◆ EARTH PULSE" events={shown} />;
 }

@@ -77,4 +77,20 @@ describe('sortBySeverityThenRecency', () => {
 
     expect(result.map((e) => e.id)).toEqual(['medium', 'low']);
   });
+
+  it('puts a cyclone under way between severe events and small earthquakes', () => {
+    const storm = { ...mockEvent('storm', -20 * HOUR, 6), type: 'cyclone' as const };
+    const over = {
+      ...mockEvent('over', -30 * HOUR, 2),
+      type: 'flood' as const,
+      data: { ended: true },
+    };
+    const result = sortBySeverityThenRecency([
+      mockEvent('new', 0, 2),
+      over,
+      storm,
+      mockEvent('severe', -HOUR, 8),
+    ]);
+    expect(result.map((e) => e.id)).toEqual(['severe', 'storm', 'new', 'over']);
+  });
 });

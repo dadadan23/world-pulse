@@ -49,6 +49,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   directions and height, from NASA's own trajectory. Without a location it asks for one (#408)
 - The ISS track on the globe is the real path for the next 90 minutes. Without NASA's data it falls back
   to the earlier approximation of about 7 minutes (#408)
+- Tropical cyclones and floods that GDACS rates Orange or Red, each with its own symbol on the globe, in
+  the feed and in Settings. Red ones set off a critical alert. On by default, no key needed (#581, #582)
+- The alert load in the success measures report includes Red cyclones and floods (#581)
+
+### Changed
+
+- The Geologic Pulse panel is now Earth Pulse, because cyclones and floods are in it (#582)
 
 ### Fixed
 

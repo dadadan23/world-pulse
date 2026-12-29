@@ -1,6 +1,6 @@
 # World Pulse: Backlog
 
-**Updated:** 2026-12-28, after PR #584
+**Updated:** 2026-12-28, after PR #590
 
 GitHub issues are the source of truth. This page explains the order. What each item is for is in the [PRD](./docs/prd/PRD-world-pulse.md).
 
@@ -20,19 +20,17 @@ GitHub issues are the source of truth. This page explains the order. What each i
 | #574 | Release rehearsal reads check results last |
 | #576 | Rendering work counted at Full and Lite (#448), mode sound (#377), decisions on ISS passes (#407) and disaster feeds (#415) |
 | #579 | Running version in Settings (#578) |
+| #586 | ISS passes: next visible pass and the real 90-minute track (#408) |
 
 These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## In progress
 
-- #408 ISS passes: next visible pass and the real 90-minute track.
+- #581 and #582 Tropical cyclones and floods from GDACS ([ADR-415](./docs/adr/ADR-415.md)).
 
 ## Ready to pick up
 
-| Priority | Issue | Note |
-|---|---|---|
-| P3 | #581 Storms and floods: collector | From GDACS ([ADR-415](./docs/adr/ADR-415.md)). Architect review |
-| P3 | #582 Storms and floods: markers and settings | After #581. UX review |
+Nothing. Everything else waits for something below, or for a new story.
 
 ## Waiting
 
@@ -50,4 +48,4 @@ These are not in a release yet. [Draft notes](./docs/release-notes/next.md).
 
 ## Tracker housekeeping
 
-Every story is done under features #351, #352, #353, #354, #355, #357, #358, #359, #361, #363, #364, #365, #366, #367 and #368, but the features are still open. They can be closed once the owner is happy with them.
+Every story is done under features #351, #352, #353, #354, #355, #357, #358, #359, #361, #363, #364, #365, #366, #367, #368 and #369, but the features are still open. They can be closed once the owner is happy with them.
